@@ -136,3 +136,6 @@ Desktop.ini
 # only exported assets go into Assets/
 /ArtSource/
  
+# Personal agent instruction overrides
+AGENTS.override.md
+CLAUDE.local.md
