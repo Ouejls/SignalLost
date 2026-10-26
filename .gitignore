@@ -115,3 +115,24 @@ InitTestScene*.unity*
 
 # Auto-generated cache in Assets folder
 /[Aa]ssets/[Ss]ceneDependencyCache*
+
+# ============================================================
+# Signal Lost - additions
+# ============================================================
+ 
+# OS junk
+Thumbs.db
+Desktop.ini
+.DS_Store
+ 
+# Other IDEs
+.idea/
+.vscode/
+ 
+# Claude Code personal settings (shared settings.json stays tracked)
+.claude/settings.local.json
+ 
+# Art source files live outside the repo (sync via cloud drive);
+# only exported assets go into Assets/
+/ArtSource/
+ 
