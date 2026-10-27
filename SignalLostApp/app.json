@@ -14,6 +14,11 @@
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       }
-    }
+    },
+    "plugins": [
+      "expo-sqlite",
+      ["expo-camera", { "recordAudioAndroid": false }],
+      "./plugins/with-cmake-object-path-max"
+    ]
   }
 }
