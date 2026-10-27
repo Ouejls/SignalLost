@@ -1,0 +1,22 @@
+{
+  "name": "signallost-mock-pc",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Mock PC server for Signal Lost protocol v1 (plays the opening incoming-call sequence)",
+  "type": "module",
+  "scripts": {
+    "start": "tsx src/index.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "qrcode-terminal": "^0.12.0",
+    "ws": "^8.22.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.2",
+    "@types/qrcode-terminal": "^0.12.2",
+    "@types/ws": "^8.18.2",
+    "tsx": "^4.23.15",
+    "typescript": "~6.0.3"
+  }
+}
