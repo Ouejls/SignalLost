@@ -21,3 +21,10 @@ Desktop.ini
 # Personal agent instruction overrides
 AGENTS.override.md
 CLAUDE.local.md
+
+# About Expo
+*.apk
+*.aab
+
+# Node dependencies (SignalLostApp, protocol/mock-pc, ...)
+node_modules/

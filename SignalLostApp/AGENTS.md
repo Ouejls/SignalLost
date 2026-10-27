@@ -9,6 +9,7 @@ Expo（React Native）App，作为游戏的"终端"。通用规则见仓库根�
 - Expo 每个 SDK 都有破坏性改动：写 Expo / RN API 前先看 `package.json` 里 `expo` 的主版本，查对应版本文档 `https://docs.expo.dev/versions/v<major>.0.0/`，不要凭记忆
 - 加依赖用 `npx expo install <package>`，不要直接 `npm install <package>`
 - `android/`、`ios/` 由 CNG 生成，不手改、不提交；原生配置写在 `app.json` 或 config plugin 里
+- 原生模块用 Expo Modules API 写在 `modules/` 目录，不要放进 `android/`
 
 ## 构建与调试
 
