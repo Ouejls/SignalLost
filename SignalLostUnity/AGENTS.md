@@ -7,6 +7,11 @@ Unity 工程，游戏本体 + WebSocket 服务器。通用规则见仓库根目�
 - Unity 6.3 LTS（6000.3），Windows 11
 - 可用 Unity CLI（例如 batchmode 跑编译、测试或 Editor 脚本）
 
+## 目录结构
+
+- `Assets/_Prototypes/<原型名>/`：每个原型一个文件夹，场景、脚本、素材都放在里面，命名空间 `SignalLost.Prototypes.<原型名>`
+- `Assets/_Core/`：真正确定要用的东西再从原型里迁过来，命名空间 `SignalLost.Core`
+
 ## 资源编辑
 
 - 场景、prefab、材质等 YAML 资源尽量不要手写编辑；需要批量改动时写 Editor 脚本
