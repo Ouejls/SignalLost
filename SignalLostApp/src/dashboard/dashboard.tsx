@@ -6,10 +6,14 @@ import { useLinkState } from '../net/hooks';
 import type { Widget } from '../net/protocol';
 import { colors, mono } from '../theme';
 import { getDashboard, subscribeDashboard } from './dashboard-store';
+import { isScrollLocked, subscribeScrollLock } from './scroll-lock';
 import { ButtonWidget } from './widgets/button-widget';
 import { GaugeWidget } from './widgets/gauge-widget';
 import { LedWidget } from './widgets/led-widget';
 import { LogWidget } from './widgets/log-widget';
+import { PadWidget } from './widgets/pad-widget';
+import { SliderWidget } from './widgets/slider-widget';
+import { SwitchWidget } from './widgets/switch-widget';
 import { TextWidget } from './widgets/text-widget';
 import { UnsupportedWidget } from './widgets/unsupported-widget';
 
@@ -27,6 +31,12 @@ function renderWidget(def: Widget, lines: string[] | undefined, incoming: boolea
       return <GaugeWidget def={def} />;
     case 'log':
       return <LogWidget def={def} lines={lines ?? NO_LINES} />;
+    case 'pad':
+      return <PadWidget def={def} />;
+    case 'slider':
+      return <SliderWidget def={def} />;
+    case 'switch':
+      return <SwitchWidget def={def} />;
     default:
       return <UnsupportedWidget def={def} />;
   }
@@ -75,6 +85,7 @@ function IncomingPulse() {
 /** 收到 screen 后整屏替换，控件按 span 排成两列网格 */
 export function Dashboard() {
   const state = useSyncExternalStore(subscribeDashboard, getDashboard);
+  const scrollLocked = useSyncExternalStore(subscribeScrollLock, isScrollLocked);
   const insets = useSafeAreaInsets();
   const { screen } = state;
   const incoming = screen?.theme === 'incoming';
@@ -95,6 +106,7 @@ export function Dashboard() {
         </View>
       ) : (
         <ScrollView
+          scrollEnabled={!scrollLocked}
           contentContainerStyle={{
             flexGrow: 1,
             justifyContent: incoming ? 'center' : 'flex-start',

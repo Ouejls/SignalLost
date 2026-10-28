@@ -1,6 +1,6 @@
 # mock-pc
 
-模拟 Unity 端的 WebSocket 服务器，让做手机端的人不开 Unity 也能联调。只实现 [`../PROTOCOL.md`](../PROTOCOL.md) 里写到的内容，剧本是文档里的「典型时序：开场来电」。
+模拟 Unity 端的 WebSocket 服务器，让做手机端的人不开 Unity 也能联调。只实现 [`../PROTOCOL.md`](../PROTOCOL.md) 里写到的内容。默认剧本是元件测试台，`--opening` 跑文档里的「典型时序：开场来电」。
 
 ## 运行
 
@@ -10,6 +10,12 @@
 cd protocol/mock-pc
 npm install
 npm start
+```
+
+跑开场来电流程而不是元件测试台：
+
+```bash
+npm start -- --opening
 ```
 
 固定配对码（方便测试，配对码为 4 位字母或数字）：
@@ -30,8 +36,17 @@ npm start -- --host 192.168.1.23
 
 - **Android 模拟器**：在 App 里手动输入 IP `10.0.2.2`（模拟器访问本机用的地址）和配对码。
 - **真机**：手机和电脑连同一个网络（建议手机热点或独立路由器），在 App 里扫码，或手动输入终端里打印的 IP 和配对码。第一次运行时 Windows 防火墙会询问是否允许 Node.js 通信，选「专用网络」。
+- **真机走 USB（没有可用的无线网时）**：先运行 `adb reverse tcp:8765 tcp:8765`，再 `npm start -- --host 127.0.0.1`，扫码或手动输入 IP `127.0.0.1`。终端里「不是本机网卡上的地址」的警告可以忽略；拔线重插后要重新运行 `adb reverse`。
 
 ## 剧本
+
+**元件测试台（默认）**：握手成功后（`welcome { motionHz: 30 }`）直接下发一屏测试界面 `screen bench`，回传的值合并后按 10Hz 用 `set` 发出：
+
+- 震动：拖「震动强度」滑杆（协议值 0–1）、拨「持续震动」开关、按六个预设按钮或「停止震动」，手机发 `input`，mock-pc 回 `vibrate`。持续震动是 `wave: [[1000, 强度]]`、`repeat: 0`，开着时拖滑杆会用新强度重发；按预设会打断持续震动并把开关关掉。「震动 · 回传」显示最近发出的震动
+- 陀螺仪：手机发的 `motion` 换算成角度，显示在「俯仰 β」「横滚 γ」两个表盘和「方位 α」「|g|」两个读数上
+- 触摸：在「触摸板」（`pad` 控件）里触摸，手机发 `touch`，「触摸 · 回传」显示阶段、手指 id 和坐标
+
+**开场来电（`npm start -- --opening`）**：文档里的「典型时序：开场来电」
 
 1. 握手成功 → `welcome { motionHz: 0 }`
 2. 来电界面 `screen incoming`（一个 `text` 和一个「接听」`button`）+ `vibrate { preset: "ring" }`
@@ -56,14 +71,17 @@ npm start -- --host 192.168.1.23
 [NET] → screen 2 {"id":"incoming","theme":"incoming",…}
 [NET] ← input 5 {"w":"answer","v":1}
 [NET] ← motion 1230 ×30/s g=[0.12,-9.71,0.83] r=[0.01,0.02,0.03]
+[NET] ← touch 1240 {"id":0,"p":0,"x":0.42,"y":0.77}
+[NET] ← touch 移动 1268 ×27/s 最近 #0 0.513,0.640
 ```
 
-`motion` 每秒只打印一条摘要（最后一条的序号、这一秒收到的条数和最后一次读数）。
+`motion` 和 `touch` 的移动每秒只打印一条摘要（最后一条的序号、这一秒收到的条数和最后一次读数）；`touch` 的按下和抬起照常逐条打印。测试区的回传 `set` 也合并成每秒一条 `[NET] → set 回传 … ×10/s`。
 
 ## 文件
 
 - `src/protocol.ts`：所有消息的类型定义，和 `SignalLostApp/src/net/protocol.ts` 保持完全一致
 - `src/index.ts`：命令行参数、服务器、握手校验、单连接
 - `src/session.ts`：单条连接的收发、心跳超时、日志
-- `src/script.ts`：开场来电剧本和游戏状态
+- `src/test-bench.ts`：元件测试台（默认剧本）
+- `src/script.ts`：开场来电剧本和游戏状态（`--opening`）
 - `src/lan.ts`：选择局域网 IPv4

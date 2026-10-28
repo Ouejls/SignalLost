@@ -10,6 +10,7 @@ import { DebugOverlay } from './src/debug/debug-overlay';
 import { FxLayer } from './src/fx/fx-layer';
 import { connection } from './src/net/connection';
 import { useLinkStatus } from './src/net/hooks';
+import { startMotionSender } from './src/net/motion-sender';
 import { ConnectScreen } from './src/screens/connect-screen';
 import { SignalLostScreen } from './src/screens/signal-lost-screen';
 import { colors } from './src/theme';
@@ -27,7 +28,7 @@ export default function App() {
 
   useEffect(() => {
     // 先订阅再连接，握手后紧跟着到的 screen 不会漏掉
-    const unsubscribers = [startDashboard(), startVibration()];
+    const unsubscribers = [startDashboard(), startVibration(), startMotionSender()];
     const appState = AppState.addEventListener('change', connection.handleAppState);
     connection.resume();
     return () => {

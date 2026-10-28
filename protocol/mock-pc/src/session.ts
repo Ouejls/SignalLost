@@ -10,6 +10,7 @@ import {
   type PcMessageType,
   type PhoneMessage,
   type PhoneMessageType,
+  type TouchData,
 } from './protocol';
 
 /** 任一方 6 秒没收到任何消息即判定断线 */
@@ -27,7 +28,7 @@ const KNOWN_FIELDS: Record<PhoneMessageType, readonly string[]> = {
 
 export interface SessionEvents {
   hello(session: Session, d: Partial<HelloData>): void;
-  /** 握手成功后收到的消息（ping 和 motion 已在会话内处理，不会转发） */
+  /** 握手成功后收到的消息（ping 已在会话内回 pong，不会转发） */
   message(session: Session, msg: PhoneMessage): void;
   closed(session: Session): void;
 }
@@ -36,8 +37,21 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function fmtVec(v: readonly number[] | undefined): string {
-  return v ? `[${v.map((n) => n.toFixed(2)).join(',')}]` : '[]';
+function isVec3(value: unknown): boolean {
+  return Array.isArray(value) && value.length === 3 && value.every((n) => typeof n === 'number' && Number.isFinite(n));
+}
+
+function isTouch(d: Record<string, unknown>): boolean {
+  return (
+    typeof d.id === 'number' &&
+    (d.p === 0 || d.p === 1 || d.p === 2) &&
+    typeof d.x === 'number' &&
+    typeof d.y === 'number'
+  );
+}
+
+function fmtVec(v: readonly unknown[] | undefined): string {
+  return v ? `[${v.map((n) => (typeof n === 'number' ? n.toFixed(2) : String(n))).join(',')}]` : '[]';
 }
 
 /** 一条 WebSocket 连接，从握手到关闭 */
@@ -50,6 +64,9 @@ export class Session {
   private readonly warned = new Set<string>();
   private readonly timer: NodeJS.Timeout;
   private motion = { count: 0, lastS: 0, last: undefined as MotionData | undefined, since: Date.now() };
+  private touchMoves = { count: 0, lastS: 0, last: undefined as TouchData | undefined };
+  /** 不逐条打日志的发送（高频回传）：摘要名 → 这一秒的条数和最后一条 */
+  private quietSends = new Map<string, { count: number; s: number; d: unknown }>();
 
   constructor(
     readonly id: number,
@@ -62,11 +79,23 @@ export class Session {
     this.timer = setInterval(() => this.tick(), 250);
   }
 
-  send<T extends PcMessageType>(t: T, d: DataOf<PcMessage, T>): void {
+  /** summary 不为空时不逐条打日志，每秒合并成一条摘要（用于测试区的高频回传） */
+  send<T extends PcMessageType>(t: T, d: DataOf<PcMessage, T>, summary?: string): void {
     if (this.closed || this.ws.readyState !== this.ws.OPEN) return;
     const msg = { t, s: ++this.seq, d };
     this.ws.send(JSON.stringify(msg));
-    logSent(msg);
+    if (summary === undefined) {
+      logSent(msg);
+      return;
+    }
+    const entry = this.quietSends.get(summary);
+    if (entry) {
+      entry.count += 1;
+      entry.s = msg.s;
+      entry.d = d;
+    } else {
+      this.quietSends.set(summary, { count: 1, s: msg.s, d });
+    }
   }
 
   /** 正常关闭（已排队的消息会先发完） */
@@ -83,13 +112,23 @@ export class Session {
     }
   }
 
-  /** motion 每秒只打印一条摘要 */
+  /** motion、touch 的移动和高频回传每秒只打印一条摘要 */
   private flushMotion(now: number): void {
+    for (const [summary, { count, s, d }] of this.quietSends) {
+      console.log(`[NET] → ${summary} ${s} ×${count}/s 最近 ${truncate(JSON.stringify(d))}`);
+    }
+    this.quietSends.clear();
     const { count, lastS, last } = this.motion;
     if (count > 0) {
       console.log(`[NET] ← motion ${lastS} ×${count}/s g=${fmtVec(last?.g)} r=${fmtVec(last?.r)}`);
     }
     this.motion = { count: 0, lastS, last, since: now };
+    const moves = this.touchMoves;
+    if (moves.count > 0 && moves.last) {
+      const { id, x, y } = moves.last;
+      console.log(`[NET] ← touch 移动 ${moves.lastS} ×${moves.count}/s 最近 #${id} ${x.toFixed(3)},${y.toFixed(3)}`);
+    }
+    this.touchMoves = { count: 0, lastS: moves.lastS, last: moves.last };
   }
 
   private receive(data: RawData, isBinary: boolean): void {
@@ -112,7 +151,8 @@ export class Session {
     }
 
     const { t, s, d } = parsed;
-    if (t !== 'motion') logRecv({ t, s, d });
+    const isTouchMove = t === 'touch' && isRecord(d) && d.p === 1;
+    if (t !== 'motion' && !isTouchMove) logRecv({ t, s, d });
     if (!(PHONE_MESSAGE_TYPES as readonly string[]).includes(t)) {
       warn(`未知消息类型 "${t}"，已忽略`);
       return;
@@ -128,11 +168,15 @@ export class Session {
       ...Object.keys(body).filter((k) => !KNOWN_FIELDS[type].includes(k)).map((k) => `d.${k}`),
     ]);
 
-    if (type === 'motion') {
+    // 只把格式正确的记进摘要；格式不对的在下面警告并忽略
+    if (type === 'motion' && isVec3(body.g) && isVec3(body.r)) {
       this.motion.count += 1;
       this.motion.lastS = typeof s === 'number' ? s : this.motion.lastS;
       this.motion.last = body as unknown as MotionData;
-      return;
+    } else if (isTouchMove && isTouch(body)) {
+      this.touchMoves.count += 1;
+      this.touchMoves.lastS = typeof s === 'number' ? s : this.touchMoves.lastS;
+      this.touchMoves.last = body as unknown as TouchData;
     }
 
     if (type === 'hello') {
@@ -141,7 +185,8 @@ export class Session {
       return;
     }
     if (!this.ready) {
-      warn(`握手完成前收到 ${t}，已忽略`);
+      // 握手前的 motion 直接丢掉，不逐条警告
+      if (type !== 'motion') warn(`握手完成前收到 ${t}，已忽略`);
       return;
     }
     if (type === 'ping') {
@@ -157,7 +202,22 @@ export class Session {
       warn(`lifecycle 的 state 只能是 active 或 background，收到 ${String(body.state)}，已忽略`);
       return;
     }
+    if (type === 'motion' && !(isVec3(body.g) && isVec3(body.r))) {
+      this.warnOnce('motion.shape', 'motion 的 g 和 r 需要各是 3 个数字的数组，已忽略');
+      return;
+    }
+    if (type === 'touch' && !isTouch(body)) {
+      warn('touch 需要 id（数字）、p（0 / 1 / 2）、x、y（数字），已忽略');
+      return;
+    }
     this.events.message(this, { t: type, s, d: body } as unknown as PhoneMessage);
+  }
+
+  /** 同一件事每条连接只警告一次 */
+  private warnOnce(key: string, text: string): void {
+    if (this.warned.has(key)) return;
+    this.warned.add(key);
+    warn(text);
   }
 
   /** 未知字段忽略并警告；同一字段每条连接只警告一次，免得 30Hz 的 motion 刷屏 */

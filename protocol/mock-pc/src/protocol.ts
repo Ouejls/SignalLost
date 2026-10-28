@@ -48,7 +48,7 @@ export interface MotionData {
 /** 0 按下、1 移动、2 抬起 */
 export type TouchPhase = 0 | 1 | 2;
 
-/** 坐标归一化到 0–1，左上角为原点 */
+/** 坐标是相对触摸区（全屏或 pad 控件）的 0–1，左上角为原点 */
 export interface TouchData {
   id: number;
   p: TouchPhase;
@@ -120,7 +120,10 @@ export interface PongData {
 
 export type Theme = 'normal' | 'alert' | 'dark' | 'incoming';
 
-/** 整屏替换。touch 为 true 时屏幕变成全屏触摸区，不显示控件，开始发 touch */
+/**
+ * 整屏替换。touch 为 true 时屏幕变成全屏触摸区，不显示控件，开始发 touch。
+ * 一屏最多一个触摸区：touch 和 pad 控件二选一
+ */
 export interface ScreenData {
   id: string;
   theme: Theme;
@@ -138,7 +141,8 @@ export type WidgetType =
   | 'button'
   | 'switch'
   | 'slider'
-  | 'knob';
+  | 'knob'
+  | 'pad';
 
 export type LedState = 'off' | 'ok' | 'warn' | 'crit' | 'blink';
 
@@ -220,6 +224,11 @@ export interface KnobWidget extends WidgetBase {
   value?: number;
 }
 
+/** 触摸板：在区域内按下才发 touch，坐标相对这块区域，移出后限制在 0–1；不发 input */
+export interface PadWidget extends WidgetBase {
+  type: 'pad';
+}
+
 export type Widget =
   | GaugeWidget
   | BarWidget
@@ -230,7 +239,8 @@ export type Widget =
   | ButtonWidget
   | SwitchWidget
   | SliderWidget
-  | KnobWidget;
+  | KnobWidget
+  | PadWidget;
 
 export type WidgetValue = number | string | boolean;
 

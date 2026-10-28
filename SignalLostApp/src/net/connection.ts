@@ -42,6 +42,11 @@ const KNOWN_FIELDS: Partial<Record<PcMessageType, readonly string[]>> = {
   config: ['motionHz', 'touchHz'],
 };
 
+/** 高频消息（motion、touch 的移动）不逐条打日志、不进调试记录，每秒打一条摘要 */
+function isHighFrequency(t: PhoneMessageType, d: unknown): boolean {
+  return t === 'motion' || (t === 'touch' && isRecord(d) && d.p === 1);
+}
+
 /**
  * idle：没有目标地址（显示连接界面）
  * connecting：正在连接一个还没成功过的地址（扫码或手动输入后）
@@ -109,6 +114,9 @@ class Connection {
   private watchdog: ReturnType<typeof setInterval> | null = null;
   private pingTimer: ReturnType<typeof setInterval> | null = null;
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
+  /** 高频消息这一秒发了几条、最后一条是什么 */
+  private readonly burst = new Map<string, { count: number; s: number; d: unknown }>();
+  private burstTimer: ReturnType<typeof setInterval> | null = null;
   private readonly stateListeners = new Set<Listener>();
   private readonly historyListeners = new Set<Listener>();
   private readonly messageListeners = new Set<MessageListener>();
@@ -175,9 +183,37 @@ class Connection {
     if (t !== 'hello' && this.state.status !== 'online') return false;
     const msg = { t, s: ++this.seq, d };
     ws.send(JSON.stringify(msg));
-    logSent(msg);
-    if (t !== 'ping') this.record('→', msg.t, msg.s, msg.d);
+    if (isHighFrequency(t, d)) {
+      this.countBurst(t === 'touch' ? 'touch 移动' : t, msg.s, d);
+    } else {
+      logSent(msg);
+      if (t !== 'ping') this.record('→', msg.t, msg.s, msg.d);
+    }
     return true;
+  }
+
+  private countBurst(key: string, s: number, d: unknown): void {
+    const entry = this.burst.get(key);
+    if (entry) {
+      entry.count += 1;
+      entry.s = s;
+      entry.d = d;
+    } else {
+      this.burst.set(key, { count: 1, s, d });
+    }
+    if (!this.burstTimer) this.burstTimer = setInterval(() => this.flushBurst(), 1000);
+  }
+
+  private flushBurst(): void {
+    if (this.burst.size === 0) {
+      if (this.burstTimer) clearInterval(this.burstTimer);
+      this.burstTimer = null;
+      return;
+    }
+    for (const [key, { count, s, d }] of this.burst) {
+      console.log(`[NET] → ${key} ${s} ×${count}/s 最近 ${truncate(JSON.stringify(d))}`);
+    }
+    this.burst.clear();
   }
 
   /** 前后台切换：在线时发 lifecycle；回到前台时如果在等重连，立即重试 */

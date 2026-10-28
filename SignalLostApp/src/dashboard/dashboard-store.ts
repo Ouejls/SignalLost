@@ -20,6 +20,7 @@ const TYPE_FIELDS: Record<WidgetType, readonly string[]> = {
   switch: [],
   slider: ['steps'],
   knob: ['steps'],
+  pad: [],
 };
 
 export interface DashboardState {
@@ -77,6 +78,7 @@ function acceptsValue(def: Widget, value: unknown): boolean {
     case 'log':
       return typeof value === 'string' || typeof value === 'number';
     case 'button':
+    case 'pad':
       return false;
   }
 }
@@ -101,6 +103,8 @@ function applyScreen(d: ScreenData): DashboardState {
     widgets: {},
     logs: {},
   };
+  // 一屏最多一个触摸区：全屏触摸区和 pad 控件二选一
+  let hasTouchArea = d.touch === true;
   for (const w of Array.isArray(d.widgets) ? (d.widgets as unknown[]) : []) {
     if (!isRecord(w) || typeof w.id !== 'string' || typeof w.type !== 'string') {
       warnNet('控件缺少 id 或 type，已忽略');
@@ -113,6 +117,13 @@ function applyScreen(d: ScreenData): DashboardState {
     if (next.widgets[w.id]) {
       warnNet(`控件 id 重复："${w.id}"，后一个已忽略`);
       continue;
+    }
+    if (w.type === 'pad') {
+      if (hasTouchArea) {
+        warnNet(`一屏最多一个触摸区，pad 控件 "${w.id}" 已忽略`);
+        continue;
+      }
+      hasTouchArea = true;
     }
     const def = w as unknown as Widget;
     checkFields(w, def.type);

@@ -82,7 +82,7 @@ signallost://connect?host=192.168.1.23&port=8765&code=K7QX
 { "t": "welcome", "s": 1, "d": { "proto": 1, "motionHz": 30, "touchHz": 30 } }
 ```
 
-- `amplitude`：手机马达是否支持调强度（Android `Vibrator.hasAmplitudeControl()`）。为 `false` 时 PC 仍照常发震动，手机把强度≥ 0.5 当作开、低于当作关
+- `amplitude`：手机马达是否支持调强度（Android `Vibrator.hasAmplitudeControl()`）。为 `false` 的手机暂不支持：PC 照常发震动，但强度会被系统当作开 / 关
 - 配对码错或版本不兼容：PC 回 `error` 后关闭连接
 
 **心跳**
@@ -104,7 +104,7 @@ signallost://connect?host=192.168.1.23&port=8765&code=K7QX
 | `t` | 频率 | `d` 内容 | 说明 |
 | --- | --- | --- | --- |
 | `motion` | `motionHz`，默认 30Hz | `{ "g": [x,y,z], "r": [α,β,γ] }` | `g` 含重力的加速度（m/s²），`r` 姿态角（弧度）；原样转发 `expo-sensors` 的 DeviceMotion 读数，不做换算 |
-| `touch` | 按下/抬起立即发，移动按 `touchHz` 节流 | `{ "id": 0, "p": 1, "x": 0.42, "y": 0.77 }` | `p`：0 按下、1 移动、2 抬起；只在当前屏幕声明了触摸区时发送 |
+| `touch` | 按下/抬起立即发，移动按 `touchHz` 节流 | `{ "id": 0, "p": 1, "x": 0.42, "y": 0.77 }` | `p`：0 按下、1 移动、2 抬起；只在当前屏幕有触摸区（`screen.touch` 为 `true`，或有 `pad` 控件）时发送，`x`/`y` 是相对触摸区的 0–1 坐标 |
 | `input` | 操作时 | `{ "w": "valve2", "v": 1 }` | `w` 为控件 id；`v` 的含义见「仪表盘控件规范」 |
 | `lifecycle` | 状态变化时 | `{ "state": "background" }` | `active` 或 `background` |
 | `ping` | 每 2 秒 | `{ "t": 1730000000000 }` | 见心跳 |
@@ -146,10 +146,10 @@ PC 通过 `screen` 决定手机显示什么、用 `set` 更新数值、用 `vibr
 { "t": "vibrate", "d": { "stop": true } }
 ```
 
-- `wave`：若干段 `[持续毫秒, 强度 0–1]`，强度 0 即停顿。对应 Android `VibrationEffect.createWaveform(timings, amplitudes, repeat)`，手机把强度乘 255 取整
+- `wave`：若干段 `[持续毫秒, 强度 0–1]`，强度 0 即停顿。对应 Android `VibrationEffect.createWaveform(timings, amplitudes, repeat)`，手机按感知曲线把强度换成马达值：0 不震，非 0 至少能感觉到，0.5 约为中等，1 最强（具体曲线由手机端真机调）
 - `repeat`：-1 播一次；≥ 0 表示播完后从第几段开始循环，直到收到 `stop` 或更高优先级的震动
 - `prio`：0 环境、1 普通（默认）、2 告警。新震动优先级 ≥ 正在播的才打断它，否则丢弃；`stop` 不论优先级一律生效
-- 原型阶段用 React Native 自带的 `Vibration` 实现（强度 > 0 当作开），之后换成 Kotlin 原生模块，协议不变
+- 手机用 Kotlin 原生模块播放；马达不能调强度的手机暂不支持（见握手的 `amplitude`）
 
 **预设**（名字写死在协议里，具体波形由手机端真机调）
 
@@ -213,6 +213,7 @@ PC 通过 `screen` 决定手机显示什么、用 `set` 更新数值、用 `vibr
 | `switch` | 拨动开关 | — | `true` / `false` | `true` / `false` |
 | `slider` | 滑杆 | `steps`（0 为连续） | 0–1 | 0–1，拖动中最多 10Hz，松手时再发一次 |
 | `knob` | 旋钮 | `steps` | 0–1 | 同 `slider` |
+| `pad` | 触摸板 | — | — | —（触摸时发 `touch`） |
 
 规则：
 
@@ -220,6 +221,8 @@ PC 通过 `screen` 决定手机显示什么、用 `set` 更新数值、用 `vibr
 - 用户操作控件时，手机先在本地立即更新显示并播 `tick`，再发 `input`；PC 若不同意（例如开关卡死），用 `set` 把值改回去
 - `enabled: false` 的控件显示为灰色，不发 `input`
 - `screen.touch` 为 `true` 时屏幕变成全屏触摸区，不显示控件，开始发 `touch`
+- 一屏最多一个触摸区：全屏触摸区（`screen.touch`）和 `pad` 控件二选一
+- `pad`：手指在区域内按下才发 `touch`，移出区域后坐标限制在 0–1；`enabled: false` 时不发
 - 文字由 PC 下发，手机端不写死任何剧情文案
 
 ## 典型时序：开场来电
