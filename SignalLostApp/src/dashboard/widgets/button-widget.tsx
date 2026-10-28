@@ -17,7 +17,8 @@ export const ButtonWidget = memo(function ButtonWidget({ def, incoming }: { def:
     connection.send('input', { w: def.id, v });
   };
 
-  const accent = enabled ? colors.cyan : colors.dim;
+  // 来电界面的按钮是实心主色胶囊，其他是细线框
+  const solid = incoming && enabled;
   return (
     <Pressable
       disabled={!enabled}
@@ -27,23 +28,30 @@ export const ButtonWidget = memo(function ButtonWidget({ def, incoming }: { def:
       accessibilityState={{ disabled: !enabled }}
       style={{
         flex: 1,
-        minHeight: incoming ? 72 : 56,
+        minHeight: incoming ? 64 : 56,
         alignItems: 'center',
         justifyContent: 'center',
         paddingHorizontal: 16,
         borderWidth: 1,
-        borderColor: pressed ? colors.text : accent,
-        borderRadius: incoming ? 36 : 6,
-        backgroundColor: pressed ? 'rgba(63, 208, 212, 0.28)' : enabled ? 'rgba(63, 208, 212, 0.08)' : colors.panel,
-        boxShadow: enabled && (incoming || pressed) ? '0 0 16px rgba(63, 208, 212, 0.45)' : undefined,
+        borderColor: enabled ? colors.accent : colors.border,
+        borderRadius: incoming ? 32 : 2,
+        backgroundColor: solid
+          ? pressed
+            ? colors.text
+            : colors.accent
+          : pressed
+            ? colors.accentPressed
+            : enabled
+              ? colors.accentSoft
+              : colors.panel,
         opacity: enabled ? 1 : 0.5,
       }}
     >
       <Text
         style={{
-          color: enabled ? (pressed ? colors.text : colors.cyan) : colors.dim,
+          color: solid ? colors.panel : enabled ? colors.accent : colors.dim,
           fontFamily: mono,
-          fontSize: incoming ? 24 : 16,
+          fontSize: incoming ? 22 : 15,
           letterSpacing: 2,
           textAlign: 'center',
         }}

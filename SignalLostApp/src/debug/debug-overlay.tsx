@@ -22,7 +22,7 @@ const STATUS_TEXT: Record<LinkState['status'], string> = {
 const STATUS_COLOR: Record<LinkState['status'], string> = {
   idle: colors.dim,
   connecting: colors.amber,
-  online: colors.cyan,
+  online: colors.accent,
   lost: colors.red,
   failed: colors.red,
 };
@@ -53,13 +53,15 @@ function DebugPanel({ onOpenLab }: { onOpenLab: () => void }) {
     <View
       style={{
         marginTop: 6,
-        alignSelf: 'stretch',
-        backgroundColor: 'rgba(5, 8, 10, 0.95)',
+        width: 440,
+        maxWidth: '100%',
+        backgroundColor: colors.overlay,
         borderWidth: 1,
         borderColor: colors.border,
-        borderRadius: 6,
+        borderRadius: 2,
         padding: 10,
         gap: 4,
+        boxShadow: '0 2px 8px rgba(0, 0, 0, 0.12)',
       }}
     >
       <Row
@@ -77,15 +79,15 @@ function DebugPanel({ onOpenLab }: { onOpenLab: () => void }) {
         color={playing ? colors.amber : undefined}
       />
       <Text style={{ color: colors.dim, fontFamily: mono, fontSize: 11, marginTop: 6 }}>
-        最近 {history.length} 条收发（不含心跳）
+        最近 {history.length} 条收发（不含心跳和高频消息）
       </Text>
-      <ScrollView style={{ maxHeight: 320 }}>
+      <ScrollView style={{ maxHeight: 110 }}>
         {history.map((entry) => (
           <Text
             key={entry.id}
             selectable
             numberOfLines={2}
-            style={{ color: entry.dir === '←' ? colors.cyan : colors.text, fontFamily: mono, fontSize: 10, marginTop: 2 }}
+            style={{ color: entry.dir === '←' ? colors.accent : colors.text, fontFamily: mono, fontSize: 10, marginTop: 2 }}
           >
             {clock(entry.at)} {entry.dir} {entry.t} {String(entry.s)}{' '}
             <Text style={{ color: colors.dim }}>{truncate(JSON.stringify(entry.d) ?? '', 120)}</Text>
@@ -110,8 +112,8 @@ export function DebugOverlay() {
       style={{
         position: 'absolute',
         top: insets.top + 6,
-        left: 8,
-        right: 8,
+        left: insets.left + 8,
+        right: insets.right + 8,
         alignItems: 'flex-end',
         pointerEvents: 'box-none',
       }}
@@ -126,12 +128,12 @@ export function DebugOverlay() {
           paddingHorizontal: 8,
           justifyContent: 'center',
           borderWidth: 1,
-          borderRadius: 4,
-          borderColor: open ? colors.cyan : colors.border,
-          backgroundColor: 'rgba(5, 8, 10, 0.85)',
+          borderRadius: 2,
+          borderColor: open ? colors.accent : colors.border,
+          backgroundColor: colors.overlay,
         }}
       >
-        <Text style={{ color: open ? colors.cyan : colors.dim, fontFamily: mono, fontSize: 11 }}>
+        <Text style={{ color: open ? colors.accent : colors.dim, fontFamily: mono, fontSize: 11 }}>
           {open ? '× DBG' : 'DBG'}
         </Text>
       </Pressable>

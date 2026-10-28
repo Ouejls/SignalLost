@@ -40,14 +40,14 @@ export const SliderWidget = memo(function SliderWidget({ def }: { def: SliderDef
   };
 
   return (
-    <Frame label={def.label} disabled={!enabled}>
+    <Frame label={def.label} code={def.id} disabled={!enabled}>
       <Text
         selectable
-        style={{ color: enabled ? colors.cyan : colors.dim, fontFamily: mono, fontSize: 22, fontVariant: ['tabular-nums'] }}
+        style={{ color: enabled ? colors.text : colors.dim, fontFamily: mono, fontSize: 22, fontVariant: ['tabular-nums'] }}
       >
         {value.toFixed(2)}
       </Text>
-      <Host matchContents={{ vertical: true }} colorScheme="dark" seedColor={colors.cyan} style={{ alignSelf: 'stretch' }}>
+      <Host matchContents={{ vertical: true }} colorScheme="light" seedColor={colors.accent} style={{ alignSelf: 'stretch' }}>
         <Slider
           value={value}
           min={0}

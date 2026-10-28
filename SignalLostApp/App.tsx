@@ -44,7 +44,8 @@ export default function App() {
         <FxLayer />
         <DebugOverlay />
       </View>
-      <StatusBar style="light" />
+      {/* 横屏下隐藏系统状态栏，多留一点纵向空间 */}
+      <StatusBar style="dark" hidden />
     </SafeAreaProvider>
   );
 }

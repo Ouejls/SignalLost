@@ -25,12 +25,12 @@ export const SwitchWidget = memo(function SwitchWidget({ def }: { def: SwitchDef
   };
 
   return (
-    <Frame label={def.label} disabled={!enabled}>
+    <Frame label={def.label} code={def.id} disabled={!enabled}>
       <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-        <Text style={{ color: on && enabled ? colors.cyan : colors.dim, fontFamily: mono, fontSize: 18, letterSpacing: 2 }}>
+        <Text style={{ color: on && enabled ? colors.accent : colors.dim, fontFamily: mono, fontSize: 18, letterSpacing: 2 }}>
           {on ? 'ON' : 'OFF'}
         </Text>
-        <Host matchContents colorScheme="dark" seedColor={colors.cyan}>
+        <Host matchContents colorScheme="light" seedColor={colors.accent}>
           <Switch value={on} onValueChange={toggle} disabled={!enabled} />
         </Host>
       </View>

@@ -20,18 +20,18 @@ export function TextButton({
       disabled={disabled}
       accessibilityRole="button"
       style={({ pressed }) => ({
-        minHeight: 48,
+        minHeight: 44,
         paddingHorizontal: 20,
         alignItems: 'center',
         justifyContent: 'center',
         borderWidth: 1,
-        borderRadius: 6,
-        borderColor: primary ? colors.cyan : colors.border,
-        backgroundColor: pressed ? 'rgba(63, 208, 212, 0.2)' : primary ? 'rgba(63, 208, 212, 0.08)' : 'rgba(5, 8, 10, 0.8)',
+        borderRadius: 2,
+        borderColor: primary ? colors.accent : colors.border,
+        backgroundColor: pressed ? colors.accentPressed : primary ? colors.accentSoft : colors.panel,
         opacity: disabled ? 0.5 : 1,
       })}
     >
-      <Text style={{ color: primary ? colors.cyan : colors.text, fontFamily: mono, fontSize: 15, letterSpacing: 1 }}>
+      <Text style={{ color: primary ? colors.accent : colors.text, fontFamily: mono, fontSize: 15, letterSpacing: 1 }}>
         {label}
       </Text>
     </Pressable>

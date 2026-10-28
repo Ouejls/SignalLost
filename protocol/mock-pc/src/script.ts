@@ -32,8 +32,8 @@ const INCOMING_SCREEN: ScreenData = {
   theme: 'incoming',
   touch: false,
   widgets: [
-    { id: 'caller', type: 'text', span: 2, value: '未知来电 · SL-1' },
-    { id: 'answer', type: 'button', span: 2, label: '接听' },
+    { id: 'caller', type: 'text', span: 4, value: '未知来电 · SL-1' },
+    { id: 'answer', type: 'button', span: 4, label: '接听' },
   ],
 };
 
@@ -143,6 +143,7 @@ export class OpeningScript {
       id: 'maint',
       theme: 'normal',
       touch: false,
+      // 四列网格：时钟 + 氧气 + 生命维持一行，阀门 + 通讯一行
       widgets: [
         { id: 'clock', type: 'text', span: 2, label: '任务时间', mono: true, value: clock(this.elapsed) },
         { id: 'o2', type: 'gauge', label: '氧气循环', unit: '%', min: 0, max: 100, warn: 40, crit: 20, value: this.o2 },
@@ -150,12 +151,11 @@ export class OpeningScript {
         {
           id: 'valve2',
           type: 'button',
-          span: 2,
           label: this.valveClosed ? '2 号阀门已关闭' : '关闭 2 号阀门',
           enabled: !this.valveClosed,
         },
         // 重连时把最近几行用换行拼起来作为初始值，log 历史不会丢
-        { id: 'comms', type: 'log', span: 2, label: '通讯', lines: LOG_LINES, value: this.log.join('\n') },
+        { id: 'comms', type: 'log', span: 3, label: '通讯', lines: LOG_LINES, value: this.log.join('\n') },
       ],
     };
   }

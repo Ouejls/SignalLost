@@ -22,7 +22,7 @@ function Field({ label, ...props }: { label: string } & TextInputProps) {
     <View style={{ gap: 6 }}>
       <Text style={{ color: colors.dim, fontFamily: mono, fontSize: 12, letterSpacing: 1 }}>{label}</Text>
       <TextInput
-        placeholderTextColor={colors.faint}
+        placeholderTextColor={colors.placeholder}
         autoCorrect={false}
         style={{
           color: colors.text,
@@ -30,10 +30,10 @@ function Field({ label, ...props }: { label: string } & TextInputProps) {
           fontSize: 18,
           borderWidth: 1,
           borderColor: colors.border,
-          borderRadius: 6,
+          borderRadius: 2,
           backgroundColor: colors.panel,
           paddingHorizontal: 12,
-          paddingVertical: 10,
+          paddingVertical: 8,
         }}
         {...props}
       />
@@ -50,7 +50,7 @@ function connectingText(link: LinkState, now: number): string {
   return '正在连接…';
 }
 
-/** 连接界面：扫码，或手动输入 IP 和配对码 */
+/** 连接界面（横屏左右两栏）：扫码，或手动输入 IP 和配对码 */
 export function ConnectScreen() {
   const link = useLinkState();
   const insets = useSafeAreaInsets();
@@ -94,70 +94,81 @@ export function ConnectScreen() {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
           flexGrow: 1,
-          justifyContent: 'center',
-          gap: 18,
-          paddingHorizontal: 28,
-          paddingTop: insets.top + 40,
+          flexDirection: 'row',
+          gap: 40,
+          paddingLeft: insets.left + 40,
+          paddingRight: insets.right + 40,
+          paddingTop: insets.top + 24,
           paddingBottom: insets.bottom + 24,
         }}
       >
-        <View style={{ gap: 6, marginBottom: 8 }}>
-          <Text style={{ color: colors.cyan, fontFamily: mono, fontSize: 30, letterSpacing: 6 }}>SIGNAL LOST</Text>
+        {/* 左栏：标题 */}
+        <View style={{ flex: 1, justifyContent: 'center', gap: 8 }}>
+          <View style={{ width: 40, height: 3, backgroundColor: colors.accent }} />
+          <Text style={{ color: colors.text, fontFamily: mono, fontSize: 32, letterSpacing: 6 }}>SIGNAL LOST</Text>
           <Text style={{ color: colors.dim, fontFamily: mono, fontSize: 13, letterSpacing: 2 }}>终端配对</Text>
-        </View>
-
-        <TextButton primary label="扫描二维码" onPress={() => setScanning(true)} />
-
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <View style={{ flex: 1, height: 1, backgroundColor: colors.border }} />
-          <Text style={{ color: colors.dim, fontFamily: mono, fontSize: 12 }}>或手动输入</Text>
-          <View style={{ flex: 1, height: 1, backgroundColor: colors.border }} />
-        </View>
-
-        <Field
-          label="IP 地址"
-          value={host}
-          onChangeText={setHost}
-          placeholder="192.168.1.23"
-          keyboardType="url"
-          autoCapitalize="none"
-          returnKeyType="next"
-        />
-        <Field
-          label="配对码"
-          value={code}
-          onChangeText={(text) => setCode(text.toUpperCase())}
-          placeholder="K7QX"
-          autoCapitalize="characters"
-          maxLength={4}
-          returnKeyType="go"
-          onSubmitEditing={submit}
-        />
-        {formError ? <Text selectable style={{ color: colors.amber, fontFamily: mono, fontSize: 13 }}>{formError}</Text> : null}
-
-        <TextButton label={connecting ? '重新连接' : '连接'} onPress={submit} />
-
-        {connecting && link.target ? (
-          <View style={{ gap: 8, borderWidth: 1, borderColor: colors.border, borderRadius: 6, padding: 12 }}>
-            <Text selectable style={{ color: colors.text, fontFamily: mono, fontSize: 12 }}>
-              {wsUrl(link.target)}
-            </Text>
-            <Text selectable style={{ color: colors.dim, fontFamily: mono, fontSize: 12 }}>
-              {connectingText(link, now)}
-            </Text>
-            <TextButton label="取消" onPress={() => connection.disconnect()} />
-          </View>
-        ) : null}
-
-        {link.status === 'failed' && link.error ? (
-          <Text selectable style={{ color: colors.red, fontFamily: mono, fontSize: 13 }}>
-            {ERROR_TEXT[link.error.code] ?? '连接被拒绝'}（PC：{link.error.msg}）
+          <Text style={{ color: colors.dim, fontFamily: mono, fontSize: 11, marginTop: 20 }}>
+            模拟器连接本机的 mock-pc：IP 填 10.0.2.2
           </Text>
-        ) : null}
+        </View>
 
-        <Text style={{ color: colors.faint, fontFamily: mono, fontSize: 11, marginTop: 8 }}>
-          模拟器连接本机的 mock-pc：IP 填 10.0.2.2
-        </Text>
+        {/* 右栏：扫码和手动输入 */}
+        <View style={{ flex: 1.3, justifyContent: 'center', gap: 12 }}>
+          <TextButton primary label="扫描二维码" onPress={() => setScanning(true)} />
+
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <View style={{ flex: 1, height: 1, backgroundColor: colors.border }} />
+            <Text style={{ color: colors.dim, fontFamily: mono, fontSize: 12 }}>或手动输入</Text>
+            <View style={{ flex: 1, height: 1, backgroundColor: colors.border }} />
+          </View>
+
+          <View style={{ flexDirection: 'row', gap: 12 }}>
+            <View style={{ flex: 2 }}>
+              <Field
+                label="IP 地址"
+                value={host}
+                onChangeText={setHost}
+                placeholder="192.168.1.23"
+                keyboardType="url"
+                autoCapitalize="none"
+                returnKeyType="next"
+              />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Field
+                label="配对码"
+                value={code}
+                onChangeText={(text) => setCode(text.toUpperCase())}
+                placeholder="K7QX"
+                autoCapitalize="characters"
+                maxLength={4}
+                returnKeyType="go"
+                onSubmitEditing={submit}
+              />
+            </View>
+          </View>
+          {formError ? <Text selectable style={{ color: colors.amber, fontFamily: mono, fontSize: 13 }}>{formError}</Text> : null}
+
+          <TextButton label={connecting ? '重新连接' : '连接'} onPress={submit} />
+
+          {connecting && link.target ? (
+            <View style={{ gap: 8, borderWidth: 1, borderColor: colors.border, borderRadius: 2, padding: 12, backgroundColor: colors.panel }}>
+              <Text selectable style={{ color: colors.text, fontFamily: mono, fontSize: 12 }}>
+                {wsUrl(link.target)}
+              </Text>
+              <Text selectable style={{ color: colors.dim, fontFamily: mono, fontSize: 12 }}>
+                {connectingText(link, now)}
+              </Text>
+              <TextButton label="取消" onPress={() => connection.disconnect()} />
+            </View>
+          ) : null}
+
+          {link.status === 'failed' && link.error ? (
+            <Text selectable style={{ color: colors.red, fontFamily: mono, fontSize: 13 }}>
+              {ERROR_TEXT[link.error.code] ?? '连接被拒绝'}（PC：{link.error.msg}）
+            </Text>
+          ) : null}
+        </View>
       </ScrollView>
     </KeyboardAvoidingView>
   );

@@ -34,7 +34,12 @@ function presetSummary(name: VibratePreset): string {
 }
 
 function SectionTitle({ children }: { children: string }) {
-  return <Text style={{ color: colors.dim, fontFamily: mono, fontSize: 12, letterSpacing: 1 }}>{children}</Text>;
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+      <View style={{ width: 3, height: 11, backgroundColor: colors.accent }} />
+      <Text style={{ color: colors.dim, fontFamily: mono, fontSize: 12, letterSpacing: 1 }}>{children}</Text>
+    </View>
+  );
 }
 
 function InfoRow({ k, v, color }: { k: string; v: string; color: string }) {
@@ -56,17 +61,17 @@ function PresetButton({ name, active, onPress }: { name: VibratePreset; active: 
       style={({ pressed }) => ({
         flexBasis: '30%',
         flexGrow: 1,
-        minHeight: 56,
+        minHeight: 52,
         alignItems: 'center',
         justifyContent: 'center',
         gap: 2,
         borderWidth: 1,
-        borderRadius: 6,
-        borderColor: active ? colors.cyan : colors.border,
-        backgroundColor: pressed ? 'rgba(63, 208, 212, 0.2)' : 'rgba(5, 8, 10, 0.8)',
+        borderRadius: 2,
+        borderColor: active ? colors.accent : colors.border,
+        backgroundColor: pressed ? colors.accentPressed : active ? colors.accentSoft : colors.panel,
       })}
     >
-      <Text style={{ color: active ? colors.cyan : colors.text, fontFamily: mono, fontSize: 15 }}>{name}</Text>
+      <Text style={{ color: active ? colors.accent : colors.text, fontFamily: mono, fontSize: 15 }}>{name}</Text>
       <Text style={{ color: colors.dim, fontFamily: mono, fontSize: 11 }}>{presetSummary(name)}</Text>
     </Pressable>
   );
@@ -136,72 +141,72 @@ export function VibrationLab({ onClose }: { onClose: () => void }) {
     <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: colors.bg }}>
       <ScrollView
         contentContainerStyle={{
-          paddingTop: insets.top + 16,
-          paddingBottom: insets.bottom + 24,
-          paddingHorizontal: 20,
-          gap: 24,
+          paddingTop: insets.top + 12,
+          paddingBottom: insets.bottom + 16,
+          paddingLeft: insets.left + 24,
+          paddingRight: insets.right + 24,
+          gap: 14,
         }}
       >
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Text style={{ color: colors.cyan, fontFamily: mono, fontSize: 18, letterSpacing: 2 }}>震动测试</Text>
+          <Text style={{ color: colors.text, fontFamily: mono, fontSize: 18, letterSpacing: 2 }}>震动测试</Text>
           <TextButton label="关闭" onPress={onClose} />
         </View>
 
-        <View style={{ gap: 8 }}>
-          <InfoRow
-            k="原生模块"
-            v={isNativeVibratorAvailable ? '已加载' : '未加载：装的是旧版本，需要重新构建 App'}
-            color={isNativeVibratorAvailable ? colors.cyan : colors.red}
-          />
-          <InfoRow
-            k="调强度"
-            v={amplitudeControl ? '支持' : '不支持：这类手机暂不支持，强度会被当作开 / 关'}
-            color={amplitudeControl ? colors.cyan : colors.amber}
-          />
-        </View>
+        <View style={{ flexDirection: 'row', gap: 28 }}>
+          {/* 左栏：模块状态和持续震动 */}
+          <View style={{ flex: 1, gap: 12 }}>
+            <View style={{ gap: 6 }}>
+              <InfoRow
+                k="原生模块"
+                v={isNativeVibratorAvailable ? '已加载' : '未加载：装的是旧版本，需要重新构建 App'}
+                color={isNativeVibratorAvailable ? colors.accent : colors.red}
+              />
+              <InfoRow
+                k="调强度"
+                v={amplitudeControl ? '支持' : '不支持：这类手机暂不支持，强度会被当作开 / 关'}
+                color={amplitudeControl ? colors.accent : colors.amber}
+              />
+            </View>
 
-        <View style={{ gap: 10 }}>
-          <SectionTitle>持续震动 · 直接设马达值</SectionTitle>
-          <Text selectable style={{ color: colors.text, fontFamily: mono, fontSize: 40, fontVariant: ['tabular-nums'] }}>
-            {amplitude}
-            <Text style={{ color: colors.dim, fontSize: 16 }}>
-              {' '}
-              / {MAX_AMPLITUDE} · {percent}%
+            <SectionTitle>持续震动 · 直接设马达值</SectionTitle>
+            <Text selectable style={{ color: colors.text, fontFamily: mono, fontSize: 32, fontVariant: ['tabular-nums'] }}>
+              {amplitude}
+              <Text style={{ color: colors.dim, fontSize: 14 }}>
+                {' '}
+                / {MAX_AMPLITUDE} · {percent}%
+              </Text>
             </Text>
-          </Text>
-          <Host matchContents={{ vertical: true }} colorScheme="dark" seedColor={colors.cyan} style={{ alignSelf: 'stretch' }}>
-            <Slider value={amplitude} min={0} max={MAX_AMPLITUDE} onValueChange={(v) => setAmplitude(Math.round(v))} />
-          </Host>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            <Text style={{ color: colors.dim, fontFamily: mono, fontSize: 12 }}>0 · 不震</Text>
-            <Text style={{ color: colors.dim, fontFamily: mono, fontSize: 12 }}>{MAX_AMPLITUDE} · 最强</Text>
+            <Host matchContents={{ vertical: true }} colorScheme="light" seedColor={colors.accent} style={{ alignSelf: 'stretch' }}>
+              <Slider value={amplitude} min={0} max={MAX_AMPLITUDE} onValueChange={(v) => setAmplitude(Math.round(v))} />
+            </Host>
+            <TextButton
+              primary
+              label={running ? '停止持续震动' : '开始持续震动'}
+              onPress={toggleRunning}
+              disabled={!isNativeVibratorAvailable}
+            />
           </View>
-          <TextButton
-            primary
-            label={running ? '停止持续震动' : '开始持续震动'}
-            onPress={toggleRunning}
-            disabled={!isNativeVibratorAvailable}
-          />
-        </View>
 
-        <View style={{ gap: 10 }}>
-          <SectionTitle>预设 · 和 PC 下发的一样，强度按曲线换算</SectionTitle>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-            {PRESET_NAMES.map((name) => (
-              <PresetButton key={name} name={name} active={playing?.label === name} onPress={() => playPreset(name)} />
-            ))}
-          </View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <Text selectable style={{ flex: 1, color: playing ? colors.amber : colors.dim, fontFamily: mono, fontSize: 13 }}>
-              {playing ? `正在播 ${playing.label}${playing.loop ? ' · 循环' : ''}` : '没有在播的预设'}
+          {/* 右栏：预设 */}
+          <View style={{ flex: 1, gap: 12 }}>
+            <SectionTitle>预设 · 和 PC 下发的一样，强度按曲线换算</SectionTitle>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+              {PRESET_NAMES.map((name) => (
+                <PresetButton key={name} name={name} active={playing?.label === name} onPress={() => playPreset(name)} />
+              ))}
+            </View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <Text selectable style={{ flex: 1, color: playing ? colors.amber : colors.dim, fontFamily: mono, fontSize: 13 }}>
+                {playing ? `正在播 ${playing.label}${playing.loop ? ' · 循环' : ''}` : '没有在播的预设'}
+              </Text>
+              <TextButton label="停止" onPress={() => stopVibration('测试面板')} disabled={!playing} />
+            </View>
+            <Text style={{ color: colors.dim, fontSize: 12, lineHeight: 18 }}>
+              关闭面板或切到后台会停止持续震动。PC 发来的震动会打断这里的震动。
             </Text>
-            <TextButton label="停止" onPress={() => stopVibration('测试面板')} disabled={!playing} />
           </View>
         </View>
-
-        <Text style={{ color: colors.dim, fontSize: 13, lineHeight: 20 }}>
-          关闭面板或切到后台会停止持续震动。PC 发来的震动会打断这里的震动。
-        </Text>
       </ScrollView>
     </View>
   );

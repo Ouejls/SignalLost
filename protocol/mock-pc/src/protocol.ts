@@ -146,11 +146,11 @@ export type WidgetType =
 
 export type LedState = 'off' | 'ok' | 'warn' | 'crit' | 'blink';
 
-/** 通用字段：id 全屏唯一；span 为 1 或 2 列，默认 1；enabled 默认 true */
+/** 通用字段：id 全屏唯一；span 占四列网格里的 1–4 列，默认 1；enabled 默认 true */
 interface WidgetBase {
   id: string;
   label?: string;
-  span?: 1 | 2;
+  span?: 1 | 2 | 3 | 4;
   enabled?: boolean;
 }
 

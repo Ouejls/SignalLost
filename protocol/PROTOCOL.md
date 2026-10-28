@@ -185,7 +185,7 @@ PC 通过 `screen` 决定手机显示什么、用 `set` 更新数值、用 `vibr
 
 ## 仪表盘控件规范
 
-仪表盘由 PC 用数据描述、手机按类型渲染，所以做新关卡只需在 Unity 里写一份控件列表。手机把 `widgets` 按顺序排进两列网格。
+仪表盘由 PC 用数据描述、手机按类型渲染，所以做新关卡只需在 Unity 里写一份控件列表。手机固定横屏，把 `widgets` 按顺序排进四列网格，一行排满换下一行，超出一屏时上下滚动。
 
 ```json
 { "t": "screen", "d": {
@@ -194,12 +194,12 @@ PC 通过 `screen` 决定手机显示什么、用 `set` 更新数值、用 `vibr
     { "id": "o2", "type": "gauge", "label": "氧气循环", "unit": "%", "min": 0, "max": 100, "warn": 40, "crit": 20, "value": 82 },
     { "id": "hullLed", "type": "led", "label": "舱体完整性", "value": "ok" },
     { "id": "valve2", "type": "button", "label": "关闭 2 号阀门", "span": 2 },
-    { "id": "comms", "type": "log", "label": "通讯", "span": 2, "value": "SL-1 已接入" }
+    { "id": "comms", "type": "log", "label": "通讯", "span": 4, "value": "SL-1 已接入" }
   ]
 } }
 ```
 
-**通用字段**：`id`（必填，全屏唯一）、`type`（必填）、`label`、`span`（1 或 2 列，默认 1）、`value`（初始值）、`enabled`（默认 true）。
+**通用字段**：`id`（必填，全屏唯一）、`type`（必填）、`label`、`span`（占 1–4 列，默认 1）、`value`（初始值）、`enabled`（默认 true）。
 
 | `type` | 显示 | 专有字段 | `value` / `set` | 发出的 `input.v` |
 | --- | --- | --- | --- | --- |

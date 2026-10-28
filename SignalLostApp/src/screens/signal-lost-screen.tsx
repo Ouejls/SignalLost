@@ -32,10 +32,10 @@ export function SignalLostScreen() {
       : '正在重新连接…';
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center', padding: 28, gap: 14 }}>
+    <View style={{ flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 10 }}>
       <Animated.Text style={{ color: colors.red, fontSize: 40, letterSpacing: 10, opacity: flicker }}>信号丢失</Animated.Text>
       <Text style={{ color: colors.dim, fontFamily: mono, fontSize: 13, letterSpacing: 6 }}>SIGNAL LOST</Text>
-      <View style={{ height: 24 }} />
+      <View style={{ width: 40, height: 3, backgroundColor: colors.red, marginVertical: 6 }} />
       <Text style={{ color: colors.text, fontFamily: mono, fontSize: 15 }}>{status}</Text>
       {link.target ? (
         <Text selectable style={{ color: colors.dim, fontFamily: mono, fontSize: 12 }}>
@@ -45,7 +45,7 @@ export function SignalLostScreen() {
       <Text selectable style={{ color: colors.dim, fontFamily: mono, fontSize: 12, textAlign: 'center' }}>
         已重试 {link.attempt} 次{link.reason ? ` · ${link.reason}` : ''}
       </Text>
-      <View style={{ height: 24 }} />
+      <View style={{ height: 8 }} />
       <TextButton label="重新配对" onPress={() => connection.disconnect()} />
     </View>
   );

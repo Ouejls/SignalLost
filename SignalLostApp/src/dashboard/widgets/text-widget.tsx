@@ -18,7 +18,7 @@ export const TextWidget = memo(function TextWidget({ def, incoming }: { def: Tex
           fontSize: 28,
           textAlign: 'center',
           letterSpacing: 2,
-          paddingVertical: 24,
+          paddingVertical: 16,
           opacity: disabled ? 0.45 : 1,
         }}
       >
@@ -27,13 +27,13 @@ export const TextWidget = memo(function TextWidget({ def, incoming }: { def: Tex
     );
   }
   return (
-    <Frame label={def.label} disabled={disabled}>
+    <Frame label={def.label} code={def.id} disabled={disabled}>
       <Text
         selectable
         style={{
           color: colors.text,
           fontFamily: def.mono ? mono : undefined,
-          fontSize: def.mono ? 26 : 20,
+          fontSize: def.mono ? 22 : 18,
           fontVariant: ['tabular-nums'],
         }}
       >

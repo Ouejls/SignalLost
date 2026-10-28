@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef, useState } from 'react';
+import { Fragment, memo, useEffect, useRef, useState } from 'react';
 import { View, type GestureResponderEvent, type LayoutChangeEvent } from 'react-native';
 
 import type { PadWidget as PadDef } from '../../net/protocol';
@@ -9,6 +9,9 @@ import { Frame } from './frame';
 
 type Point = { x: number; y: number };
 type Phase = 'down' | 'move' | 'up';
+
+/** 四分格线，中线深一点 */
+const GRID = [0.25, 0.5, 0.75];
 
 /** 触摸板：区域内按下才发 touch，坐标相对这块区域（0–1，移出后限制在边上）；本地画出手指位置 */
 export const PadWidget = memo(function PadWidget({ def }: { def: PadDef }) {
@@ -70,7 +73,7 @@ export const PadWidget = memo(function PadWidget({ def }: { def: PadDef }) {
   };
 
   return (
-    <Frame label={def.label} disabled={!enabled}>
+    <Frame label={def.label} code={def.id} disabled={!enabled}>
       <View
         onLayout={onLayout}
         onStartShouldSetResponder={() => enabled}
@@ -81,17 +84,40 @@ export const PadWidget = memo(function PadWidget({ def }: { def: PadDef }) {
         onTouchEnd={(e) => handle(e, 'up')}
         onTouchCancel={(e) => handle(e, 'up')}
         style={{
-          aspectRatio: def.span === 2 ? 1.6 : 1,
+          // 占几列就是几比一，免得横屏下把一屏的高度都占满
+          aspectRatio: Math.max(1, def.span ?? 1),
           borderWidth: 1,
-          borderRadius: 4,
-          borderColor: points.length > 0 ? colors.cyan : colors.border,
-          backgroundColor: 'rgba(63, 208, 212, 0.04)',
+          borderRadius: 2,
+          borderColor: points.length > 0 ? colors.accent : colors.border,
+          backgroundColor: colors.accentSoft,
           overflow: 'hidden',
         }}
       >
         <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, pointerEvents: 'none' }}>
-          <View style={{ position: 'absolute', left: '50%', top: 0, bottom: 0, width: 1, backgroundColor: colors.faint }} />
-          <View style={{ position: 'absolute', top: '50%', left: 0, right: 0, height: 1, backgroundColor: colors.faint }} />
+          {GRID.map((g) => (
+            <Fragment key={g}>
+              <View
+                style={{
+                  position: 'absolute',
+                  left: `${g * 100}%`,
+                  top: 0,
+                  bottom: 0,
+                  width: 1,
+                  backgroundColor: g === 0.5 ? colors.border : colors.faint,
+                }}
+              />
+              <View
+                style={{
+                  position: 'absolute',
+                  top: `${g * 100}%`,
+                  left: 0,
+                  right: 0,
+                  height: 1,
+                  backgroundColor: g === 0.5 ? colors.border : colors.faint,
+                }}
+              />
+            </Fragment>
+          ))}
           {points.map(([id, p]) => (
             <View
               key={id}
@@ -105,8 +131,8 @@ export const PadWidget = memo(function PadWidget({ def }: { def: PadDef }) {
                 marginTop: -18,
                 borderRadius: 18,
                 borderWidth: 2,
-                borderColor: colors.cyan,
-                boxShadow: '0 0 12px rgba(63, 208, 212, 0.6)',
+                borderColor: colors.accent,
+                boxShadow: `0 0 0 6px ${colors.accentPressed}`,
               }}
             />
           ))}

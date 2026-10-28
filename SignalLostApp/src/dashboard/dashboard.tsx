@@ -18,6 +18,13 @@ import { TextWidget } from './widgets/text-widget';
 import { UnsupportedWidget } from './widgets/unsupported-widget';
 
 const NO_LINES: string[] = [];
+/** 横屏四列网格（协议规定） */
+const COLUMNS = 4;
+
+function spanOf(def: Widget): number {
+  const span = Math.floor(def.span ?? 1);
+  return Number.isFinite(span) ? Math.min(COLUMNS, Math.max(1, span)) : 1;
+}
 
 function renderWidget(def: Widget, lines: string[] | undefined, incoming: boolean) {
   switch (def.type) {
@@ -42,14 +49,15 @@ function renderWidget(def: Widget, lines: string[] | undefined, incoming: boolea
   }
 }
 
-/** 顶部状态条：链路指示和往返延迟（右侧留给调试按钮） */
-function StatusBarRow() {
+/** 顶部状态条：链路指示、往返延迟和当前界面 id（右侧留给调试按钮） */
+function StatusBarRow({ screenId }: { screenId: string | undefined }) {
   const link = useLinkState();
   return (
-    <View style={{ height: 32, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 6 }}>
-      <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.cyan, boxShadow: `0 0 8px ${colors.cyan}` }} />
+    <View style={{ height: 30, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 5 }}>
+      <View style={{ width: 8, height: 8, backgroundColor: colors.accent }} />
       <Text style={{ color: colors.dim, fontFamily: mono, fontSize: 11, letterSpacing: 1 }}>
         LINK {link.rttMs === null ? '--' : `${link.rttMs}ms`}
+        {screenId ? `  ·  ${screenId.toUpperCase()}` : ''}
       </Text>
     </View>
   );
@@ -69,11 +77,11 @@ function IncomingPulse() {
     <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
       <Animated.View
         style={{
-          width: 260,
-          height: 260,
-          borderRadius: 130,
+          width: 220,
+          height: 220,
+          borderRadius: 110,
           borderWidth: 2,
-          borderColor: colors.cyan,
+          borderColor: colors.accent,
           opacity: t.interpolate({ inputRange: [0, 1], outputRange: [0.5, 0] }),
           transform: [{ scale: t.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1.5] }) }],
         }}
@@ -82,19 +90,20 @@ function IncomingPulse() {
   );
 }
 
-/** 收到 screen 后整屏替换，控件按 span 排成两列网格 */
+/** 收到 screen 后整屏替换，控件按 span 排成四列网格 */
 export function Dashboard() {
   const state = useSyncExternalStore(subscribeDashboard, getDashboard);
   const scrollLocked = useSyncExternalStore(subscribeScrollLock, isScrollLocked);
   const insets = useSafeAreaInsets();
   const { screen } = state;
   const incoming = screen?.theme === 'incoming';
+  const sides = { paddingLeft: insets.left + 10, paddingRight: insets.right + 10 };
 
   return (
     <View style={{ flex: 1, backgroundColor: incoming ? colors.bgIncoming : colors.bg }}>
       {incoming ? <IncomingPulse /> : null}
-      <View style={{ paddingTop: insets.top + 4, paddingHorizontal: 10 }}>
-        <StatusBarRow />
+      <View style={{ paddingTop: insets.top + 4, ...sides }}>
+        <StatusBarRow screenId={screen?.id} />
       </View>
       {!screen ? (
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
@@ -110,8 +119,8 @@ export function Dashboard() {
           contentContainerStyle={{
             flexGrow: 1,
             justifyContent: incoming ? 'center' : 'flex-start',
-            paddingHorizontal: 10,
-            paddingTop: 6,
+            ...sides,
+            paddingTop: 4,
             paddingBottom: insets.bottom + 16,
           }}
         >
@@ -119,7 +128,7 @@ export function Dashboard() {
             {state.order.map((id) => {
               const def = state.widgets[id];
               return (
-                <View key={id} style={{ width: def.span === 2 ? '100%' : '50%', padding: 5 }}>
+                <View key={id} style={{ width: `${(spanOf(def) / COLUMNS) * 100}%`, padding: 5 }}>
                   {renderWidget(def, state.logs[id], incoming)}
                 </View>
               );

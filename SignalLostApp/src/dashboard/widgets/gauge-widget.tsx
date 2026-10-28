@@ -7,7 +7,7 @@ import { colors, levelColor, mono, type Level } from '../../theme';
 import { Frame } from './frame';
 
 const SIZE = 132;
-const STROKE = 10;
+const STROKE = 8;
 const R = SIZE / 2 - STROKE / 2 - 4;
 const C = SIZE / 2;
 // 从左下（135°）顺时针扫 270° 到右下
@@ -53,6 +53,8 @@ export const GaugeWidget = memo(function GaugeWidget({ def }: { def: GaugeDef })
   const fraction = Math.min(1, Math.max(0, (value - min) / (max - min)));
   const level = gaugeLevel(value, min, max, def.warn, def.crit);
   const color = levelColor[level];
+  // 读数正常时用深色，进入警告或严重时才跟着变色
+  const numberColor = level === 'ok' ? colors.text : color;
   const angleOf = (v: number) => START + SWEEP * Math.min(1, Math.max(0, (v - min) / (max - min)));
 
   const ticks: { at: number; color: string }[] = [];
@@ -60,7 +62,7 @@ export const GaugeWidget = memo(function GaugeWidget({ def }: { def: GaugeDef })
   if (typeof def.crit === 'number') ticks.push({ at: angleOf(def.crit), color: colors.red });
 
   return (
-    <Frame label={def.label} disabled={def.enabled === false}>
+    <Frame label={def.label} code={def.id} disabled={def.enabled === false}>
       <View style={{ alignItems: 'center' }}>
         <View style={{ width: SIZE, height: SIZE }}>
           <Svg width={SIZE} height={SIZE}>
@@ -95,7 +97,7 @@ export const GaugeWidget = memo(function GaugeWidget({ def }: { def: GaugeDef })
           >
             <Text
               selectable
-              style={{ color, fontFamily: mono, fontSize: 28, fontVariant: ['tabular-nums'] }}
+              style={{ color: numberColor, fontFamily: mono, fontSize: 28, fontVariant: ['tabular-nums'] }}
             >
               {formatValue(value)}
             </Text>

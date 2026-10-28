@@ -8,7 +8,8 @@ import { truncate } from '../net/net-log';
 import { colors, mono } from '../theme';
 import { TextButton } from '../ui/text-button';
 
-const FRAME = 240;
+// 横屏高度有限，取景框小一点
+const FRAME = 200;
 
 /** 扫描游戏画面上的二维码：signallost://connect?host=…&port=…&code=… */
 export function QrScanner({ onScanned, onCancel }: { onScanned: (target: Target) => void; onCancel: () => void }) {
@@ -78,25 +79,26 @@ export function QrScanner({ onScanned, onCancel }: { onScanned: (target: Target)
         barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
         onBarcodeScanned={onBarcodeScanned}
       />
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 20 }}>
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 }}>
         <View
           style={{
             width: FRAME,
             height: FRAME,
             borderWidth: 2,
-            borderColor: colors.cyan,
-            borderRadius: 12,
+            borderColor: colors.accent,
+            borderRadius: 2,
             boxShadow: '0 0 0 2000px rgba(0, 0, 0, 0.45)',
           }}
         />
-        <Text style={{ color: colors.text, fontFamily: mono, fontSize: 13 }}>对准电脑屏幕上的二维码</Text>
+        {/* 相机画面偏暗，提示文字用面板的浅色 */}
+        <Text style={{ color: colors.panel, fontFamily: mono, fontSize: 13 }}>对准电脑屏幕上的二维码</Text>
         {hint ? (
           <Text selectable style={{ color: colors.amber, fontFamily: mono, fontSize: 12, paddingHorizontal: 24, textAlign: 'center' }}>
             {hint}
           </Text>
         ) : null}
       </View>
-      <View style={{ position: 'absolute', left: 24, right: 24, bottom: insets.bottom + 24 }}>
+      <View style={{ position: 'absolute', width: 160, right: insets.right + 24, bottom: insets.bottom + 24 }}>
         <TextButton label="取消" onPress={onCancel} />
       </View>
     </View>

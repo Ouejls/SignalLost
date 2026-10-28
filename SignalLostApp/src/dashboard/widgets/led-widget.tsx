@@ -7,12 +7,13 @@ import { Frame } from './frame';
 
 const LED_COLORS: Record<LedState, string> = {
   off: colors.faint,
-  ok: colors.cyan,
+  ok: colors.accent,
   warn: colors.amber,
   crit: colors.red,
   blink: colors.red,
 };
 
+/** 方形指示灯，blink 时一明一暗 */
 export const LedWidget = memo(function LedWidget({ def }: { def: LedDef }) {
   const state: LedState = def.value ?? 'off';
   const color = LED_COLORS[state] ?? colors.faint;
@@ -34,16 +35,17 @@ export const LedWidget = memo(function LedWidget({ def }: { def: LedDef }) {
   }, [state, opacity]);
 
   return (
-    <Frame label={def.label} disabled={def.enabled === false}>
+    <Frame label={def.label} code={def.id} disabled={def.enabled === false}>
       <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <Animated.View
           style={{
-            width: 18,
-            height: 18,
-            borderRadius: 9,
+            width: 14,
+            height: 14,
+            borderRadius: 2,
+            borderWidth: 1,
+            borderColor: colors.text,
             backgroundColor: color,
             opacity,
-            boxShadow: state === 'off' ? undefined : `0 0 12px ${color}`,
           }}
         />
         <Text style={{ color: state === 'off' ? colors.dim : color, fontFamily: mono, fontSize: 14, letterSpacing: 2 }}>
