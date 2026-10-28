@@ -22,6 +22,6 @@ Expo（React Native）App，作为游戏的"终端"。通用规则见仓库根�
 - 所有消息类型集中在 `protocol.ts`
 - 传感器和触摸的节流统一在发送层做，不分散在各个组件里
 - 手机端不写游戏逻辑和剧情文案：显示什么、何时震动都由 PC 下发
-- 震动：原型阶段用 RN 的 `Vibration`，之后换成 Kotlin 原生模块（`VibrationEffect.createWaveform`），协议不变
+- 震动用原生模块 `modules/vibrator`（Kotlin，`VibrationEffect.createWaveform`）；协议强度 0–1 按 `src/vibration/presets.ts` 里的曲线换成马达值 0–255。不能调强度的手机暂不支持
 - 用 `expo-keep-awake` 保持屏幕常亮
 - 日志格式与 PC 端一致：`[NET] → t s` / `[NET] ← t s`

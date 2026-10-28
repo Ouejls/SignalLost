@@ -1,13 +1,18 @@
 // 播放 vibrate：preset / wave / repeat / stop 和 prio 规则。
-// 原型阶段用 RN 的 Vibration（强度 > 0 一律当作开），之后换成 Kotlin 原生模块，协议不变。
+// 用原生模块 modules/vibrator（VibrationEffect.createWaveform）播放，强度按 presets.ts 里的曲线换成马达值。
+// 不能调强度的手机暂不支持：系统会把强度当作开 / 关，这里只在启动时警告一次。
 // 每次开始、结束、停止、丢弃都打一条 [VIB] 日志，模拟器上感觉不到震动时靠它确认逻辑。
 
-import { Vibration } from 'react-native';
-
+import {
+  cancelVibration,
+  hasAmplitudeControl,
+  isNativeVibratorAvailable,
+  vibrateWaveform,
+} from '../../modules/vibrator';
 import { connection } from '../net/connection';
 import { isRecord, warnNet, warnOnce } from '../net/net-log';
 import type { VibrateData, VibratePrio, WaveSegment } from '../net/protocol';
-import { PRESETS, type Waveform } from './presets';
+import { PRESETS, toMotorAmplitude, type Waveform } from './presets';
 
 export interface Playing {
   label: string;
@@ -45,22 +50,6 @@ export function subscribeVibration(listener: () => void): () => void {
   return () => listeners.delete(listener);
 }
 
-/** wave → RN Vibration 的 pattern：[等待, 震, 停, 震, ...]，相邻同状态的段合并 */
-export function toPattern(wave: WaveSegment[]): number[] {
-  const pattern = [0];
-  let on = false;
-  for (const [ms, amp] of wave) {
-    const duration = Math.max(0, Math.round(ms));
-    const segmentOn = amp > 0;
-    if (segmentOn === on) pattern[pattern.length - 1] += duration;
-    else {
-      pattern.push(duration);
-      on = segmentOn;
-    }
-  }
-  return pattern;
-}
-
 function totalMs(wave: WaveSegment[]): number {
   return wave.reduce((sum, [ms]) => sum + Math.max(0, ms), 0);
 }
@@ -83,12 +72,25 @@ function isValidWave(wave: unknown): wave is WaveSegment[] {
 }
 
 function start(label: string, { wave, repeat }: Waveform, prio: VibratePrio): void {
+  if (!isNativeVibratorAvailable) {
+    warnOnce('vibrator.native', '原生震动模块不可用（装的是旧版本 App），震动已忽略，需要重新构建');
+    return;
+  }
+  try {
+    // 新的波形直接替换正在播的；从第 repeat 段开始循环由系统处理
+    vibrateWaveform(
+      wave.map(([ms]) => ms),
+      wave.map(([, amplitude]) => toMotorAmplitude(amplitude)),
+      repeat,
+    );
+  } catch (e) {
+    warnNet(`播放 ${label} 失败：${e instanceof Error ? e.message : String(e)}`);
+    return;
+  }
   if (playing) log(`打断 ${playing.label}`);
   clearTimers();
-  Vibration.cancel();
-  const total = totalMs(wave);
   if (repeat < 0) {
-    Vibration.vibrate(toPattern(wave), false);
+    const total = totalMs(wave);
     setPlaying({ label, prio, loop: false, endsAt: Date.now() + total });
     log(`开始 ${label}（prio ${prio}，${total}ms）`);
     timers.push(
@@ -97,22 +99,15 @@ function start(label: string, { wave, repeat }: Waveform, prio: VibratePrio): vo
         setPlaying(null);
       }, total),
     );
-  } else if (repeat === 0) {
-    Vibration.vibrate(toPattern(wave), true);
-    setPlaying({ label, prio, loop: true, endsAt: Infinity });
-    log(`开始 ${label}（prio ${prio}，循环）`);
   } else {
-    // RN 只能从头循环：先完整播一遍，播完再从第 repeat 段开始循环
-    Vibration.vibrate(toPattern(wave), false);
-    timers.push(setTimeout(() => Vibration.vibrate(toPattern(wave.slice(repeat)), true), total));
     setPlaying({ label, prio, loop: true, endsAt: Infinity });
-    log(`开始 ${label}（prio ${prio}，播完后从第 ${repeat} 段循环）`);
+    log(`开始 ${label}（prio ${prio}，${repeat === 0 ? '循环' : `播完后从第 ${repeat} 段循环`}）`);
   }
 }
 
 export function stopVibration(reason: string): void {
   clearTimers();
-  Vibration.cancel();
+  cancelVibration();
   if (playing) log(`停止 ${playing.label}（${reason}）`);
   else log(`停止（${reason}，当前没有震动）`);
   setPlaying(null);
@@ -136,8 +131,8 @@ export function handleVibrate(d: VibrateData): void {
     label = d.preset;
     waveform = preset;
   } else if ('wave' in d) {
-    if (!isValidWave(d.wave)) {
-      warnNet('vibrate.wave 格式不对（需要 [毫秒, 强度 0–1] 的数组），已忽略');
+    if (!isValidWave(d.wave) || totalMs(d.wave) === 0) {
+      warnNet('vibrate.wave 格式不对（需要 [毫秒, 强度 0–1] 的数组，总时长大于 0），已忽略');
       return;
     }
     let repeat = typeof d.repeat === 'number' ? Math.trunc(d.repeat) : -1;
@@ -178,6 +173,9 @@ function handleHaptic(d: unknown): void {
 
 /** 开始接收 vibrate / haptic；断线时停止震动（重连后 PC 会重发需要的震动）。返回取消订阅函数 */
 export function startVibration(): () => void {
+  if (isNativeVibratorAvailable && !hasAmplitudeControl()) {
+    warnNet('这台手机的马达不能调强度（暂不支持），强度会被系统当作开 / 关');
+  }
   const offMessages = connection.subscribe((msg) => {
     if (msg.t === 'vibrate') handleVibrate(msg.d);
     else if (msg.t === 'haptic') handleHaptic(msg.d);

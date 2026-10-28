@@ -1,16 +1,25 @@
-// 震动预设：名字写死在协议里，具体波形在这里调手感。
+// 震动手感都在这里调：预设波形（名字写死在协议里），以及协议强度 0–1 换成马达值 0–255 的曲线。
 //
 // wave：若干段 [持续毫秒, 强度 0–1]，强度 0 即停顿（和协议里 vibrate.wave 的写法一样）
 // repeat：-1 播一次；≥ 0 表示播完后从第几段开始循环，直到 stop 或更高优先级的震动
-//
-// 原型阶段用 RN 的 Vibration，只能开关：强度 > 0 一律当作开，所以 impact 的「衰减」现在体现不出来。
-// 换成 Kotlin 原生模块（VibrationEffect.createWaveform）后强度才会生效，这里的数据不用改。
 
 import type { VibratePreset, WaveSegment } from '../net/protocol';
 
 export interface Waveform {
   wave: WaveSegment[];
   repeat: number;
+}
+
+// 强度曲线：马达值 = min + (max − min) × a^gamma，a 为 0 时不震。
+// vivo X200 Pro 实测（系统振动强度设置会再打约 7 折）：马达值 40 刚好能感觉到，120 算中等，255 不算太猛。
+// 曲线从「刚好能感觉到」起步，并让 a = 0.5 正好是「中等」，这样 PC 写的任何非 0 强度都能感觉到。
+export const AMPLITUDE_CURVE = { min: 40, max: 255, gamma: 1.43 };
+
+/** 协议强度 0–1 → 马达值 0–255 */
+export function toMotorAmplitude(a: number): number {
+  if (a <= 0) return 0;
+  const { min, max, gamma } = AMPLITUDE_CURVE;
+  return Math.round(min + (max - min) * Math.min(1, a) ** gamma);
 }
 
 export const PRESETS: Record<VibratePreset, Waveform> = {

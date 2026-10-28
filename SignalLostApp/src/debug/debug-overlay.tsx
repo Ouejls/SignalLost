@@ -7,7 +7,9 @@ import type { LinkState } from '../net/connection';
 import { useHistory, useLinkState } from '../net/hooks';
 import { truncate } from '../net/net-log';
 import { colors, mono } from '../theme';
+import { TextButton } from '../ui/text-button';
 import { getPlaying, subscribeVibration } from '../vibration/vibrator';
+import { VibrationLab } from './vibration-lab';
 
 const STATUS_TEXT: Record<LinkState['status'], string> = {
   idle: '未连接',
@@ -42,7 +44,7 @@ function Row({ k, v, color }: { k: string; v: string; color?: string }) {
   );
 }
 
-function DebugPanel() {
+function DebugPanel({ onOpenLab }: { onOpenLab: () => void }) {
   const link = useLinkState();
   const history = useHistory();
   const playing = useSyncExternalStore(subscribeVibration, getPlaying);
@@ -90,14 +92,19 @@ function DebugPanel() {
           </Text>
         ))}
       </ScrollView>
+      <View style={{ marginTop: 6 }}>
+        <TextButton label="震动测试" onPress={onOpenLab} />
+      </View>
     </View>
   );
 }
 
-/** 右上角的调试开关：连接状态、往返延迟、最近 20 条收发消息 */
+/** 右上角的调试开关：连接状态、往返延迟、最近 20 条收发消息，以及震动测试入口 */
 export function DebugOverlay() {
   const [open, setOpen] = useState(false);
+  const [lab, setLab] = useState(false);
   const insets = useSafeAreaInsets();
+  if (lab) return <VibrationLab onClose={() => setLab(false)} />;
   return (
     <View
       style={{
@@ -128,7 +135,7 @@ export function DebugOverlay() {
           {open ? '× DBG' : 'DBG'}
         </Text>
       </Pressable>
-      {open ? <DebugPanel /> : null}
+      {open ? <DebugPanel onOpenLab={() => setLab(true)} /> : null}
     </View>
   );
 }

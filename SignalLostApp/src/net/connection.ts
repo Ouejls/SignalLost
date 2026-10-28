@@ -3,6 +3,7 @@
 
 import { Dimensions, PixelRatio, Platform, type AppStateStatus } from 'react-native';
 
+import { hasAmplitudeControl } from '../../modules/vibrator';
 import { wsUrl, type Target } from './connect-url';
 import { isRecord, logRecv, logSent, truncate, warnNet, warnOnce } from './net-log';
 import {
@@ -275,8 +276,8 @@ class Connection {
     this.send('hello', {
       proto: PROTO_VERSION,
       code: target.code,
-      // 原型阶段用 RN Vibration，只能开关，不能调强度
-      device: { ...device, amplitude: false },
+      // 马达能不能调强度（震动走 modules/vibrator；不能调的手机暂不支持）
+      device: { ...device, amplitude: hasAmplitudeControl() },
       screen: { w: Math.round(width * scale), h: Math.round(height * scale) },
     });
   }
