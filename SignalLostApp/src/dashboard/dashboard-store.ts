@@ -6,7 +6,7 @@ import { isRecord, warnNet, warnOnce } from '../net/net-log';
 import type { LogWidget, ScreenData, SetData, Theme, Widget, WidgetType } from '../net/protocol';
 
 const DEFAULT_LOG_LINES = 6;
-const THEMES: readonly Theme[] = ['normal', 'alert', 'dark', 'incoming'];
+const THEMES: readonly Theme[] = ['normal', 'alert', 'dark'];
 
 const COMMON_FIELDS = ['id', 'type', 'label', 'span', 'value', 'enabled'];
 const TYPE_FIELDS: Record<WidgetType, readonly string[]> = {

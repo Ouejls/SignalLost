@@ -1,4 +1,4 @@
-// mock-pc：模拟 Unity 端的 WebSocket 服务器。默认是元件测试台，--opening 跑「开场来电」流程。用法见 README.md
+// mock-pc：模拟 Unity 端的 WebSocket 服务器。默认是元件测试台，--opening 跑「开场接入」流程。用法见 README.md
 
 import { randomInt } from 'node:crypto';
 
@@ -43,7 +43,7 @@ function usage(): string {
     '用法：npm start -- [--code K7QX] [--host 192.168.1.23] [--opening]',
     '  --code     固定 4 位配对码（默认每次启动随机生成）',
     '  --host     二维码里使用的 IP（默认自动选择局域网 IPv4，优先 Wi‑Fi / 热点网卡）',
-    '  --opening  跑「开场来电」流程（默认是元件测试台）',
+    '  --opening  跑「开场接入」流程（默认是元件测试台）',
   ].join('\n');
 }
 
@@ -134,7 +134,7 @@ function printBanner(): void {
   const candidates = lanAddresses();
   const host = options.host ?? candidates[0]?.address;
   console.log(`\nSignal Lost mock-pc · 协议 v${PROTO_VERSION}`);
-  console.log(`剧本：${options.opening ? '开场来电' : '元件测试台（--opening 切换到开场来电）'}`);
+  console.log(`剧本：${options.opening ? '开场接入' : '元件测试台（--opening 切换到开场接入）'}`);
   console.log(`WebSocket 服务已启动：ws://0.0.0.0:${DEFAULT_PORT}${WS_PATH}\n`);
   if (host) {
     const url = `${CONNECT_URL_PREFIX}?host=${host}&port=${DEFAULT_PORT}&code=${code}`;

@@ -1,4 +1,4 @@
-// 测试台（默认剧本）：连上后直接下发一屏元件测试界面，不走开场来电（那个用 --opening）。
+// 测试台（默认剧本）：连上后直接下发一屏元件测试界面，不走开场接入（那个用 --opening）。
 // 震动：手机拖滑杆、拨开关、按预设按钮发 input，这里回 vibrate；
 // 陀螺仪、触摸：手机发 motion / touch，这里换算后和震动的回传一起按 10Hz 用 set 回传。
 
@@ -23,7 +23,7 @@ const TOUCH_HZ = 30;
 /** 回传间隔：协议要求 set 合并后最多 15Hz */
 const ECHO_INTERVAL_MS = 100;
 const TOUCH_PHASE = ['按下', '移动', '抬起'];
-const PRESETS: readonly VibratePreset[] = ['ring', 'tick', 'confirm', 'warn', 'alarm', 'impact'];
+const PRESETS: readonly VibratePreset[] = ['tick', 'confirm', 'warn', 'alarm', 'impact'];
 /** 预设按钮的 id：前缀 + 预设名 */
 const PRESET_ID = 'vib-';
 
@@ -174,7 +174,8 @@ export class TestBench {
         { id: 'vibHold', type: 'switch', label: '持续震动', value: this.holding },
         { id: 'vibStop', type: 'button', label: '停止震动' },
         ...presetButtons,
-        { id: 'vibEcho', type: 'text', span: 2, label: '震动 · 回传', mono: true, value: this.vibText },
+        // 五个预设按钮排完一行还剩一个，回传占 3 列把这一行补满
+        { id: 'vibEcho', type: 'text', span: 3, label: '震动 · 回传', mono: true, value: this.vibText },
         // 陀螺仪：手机发 motion，这里换算后回传
         { id: 'pitch', type: 'gauge', label: '俯仰 β · 回传', unit: '°', min: -90, max: 90, value: Number(motion.pitch ?? 0) },
         { id: 'roll', type: 'gauge', label: '横滚 γ · 回传', unit: '°', min: -180, max: 180, value: Number(motion.roll ?? 0) },

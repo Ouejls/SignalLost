@@ -1,7 +1,7 @@
-// 剧本：PROTOCOL.md「典型时序：开场来电」
-// 来电界面 + ring → 等玩家接听 → 停震 + flash → 维护界面 → 每秒更新氧气表盘并追加一行 log
+// 剧本：PROTOCOL.md「典型时序：开场接入」
+// 握手成功即接入：flash → 维护界面 → 每秒更新氧气表盘并追加一行 log
 //
-// 游戏状态放在这里而不是连接里：终端断线重连后按当前阶段重发完整状态（screen + 全量 set）。
+// 游戏状态放在这里而不是连接里：终端断线重连后重发完整状态（screen + 全量 set）。
 
 import { info } from './netlog';
 import {
@@ -16,9 +16,8 @@ import {
 } from './protocol';
 import type { Session } from './session';
 
-type Phase = 'incoming' | 'maint';
-
 const LOG_LINES = 6;
+const MOTION_HZ = 30;
 const TOUCH_HZ = 30;
 
 function clock(seconds: number): string {
@@ -27,21 +26,11 @@ function clock(seconds: number): string {
   return `T+${mm}:${ss}`;
 }
 
-const INCOMING_SCREEN: ScreenData = {
-  id: 'incoming',
-  theme: 'incoming',
-  touch: false,
-  widgets: [
-    { id: 'caller', type: 'text', span: 4, value: '未知来电 · SL-1' },
-    { id: 'answer', type: 'button', span: 4, label: '接听' },
-  ],
-};
-
 export class OpeningScript {
-  private phase: Phase = 'incoming';
   private session: Session | null = null;
   private background = false;
-  private motionHz = 0;
+  /** 开场接入之后为 true：再握手就是断线重连 */
+  private started = false;
 
   // 维护界面的状态
   private elapsed = 0;
@@ -55,17 +44,19 @@ export class OpeningScript {
   }
 
   welcome(): WelcomeData {
-    return { proto: PROTO_VERSION, motionHz: this.motionHz, touchHz: TOUCH_HZ };
+    return { proto: PROTO_VERSION, motionHz: MOTION_HZ, touchHz: TOUCH_HZ };
   }
 
-  /** 握手成功（welcome 已发出）：按当前阶段发完整状态 */
+  /** 握手成功（welcome 已发出）：第一次是开场接入，之后是重连，发完整状态 */
   attach(session: Session): void {
     this.session = session;
     this.background = false;
-    if (this.phase === 'incoming') {
-      info('开场来电：等待玩家接听');
-      session.send('screen', INCOMING_SCREEN);
-      session.send('vibrate', { preset: 'ring', prio: 1 });
+    if (!this.started) {
+      this.started = true;
+      info('开场接入：终端已接入维修机器人，进入维护界面');
+      session.send('fx', { kind: 'flash', ms: 300 });
+      session.send('screen', this.maintScreen());
+      session.send('set', { comms: this.appendLog('例行维护任务已下发') });
     } else {
       info('终端重连：重发维护界面和全量 set，游戏继续');
       session.send('screen', this.maintScreen());
@@ -85,26 +76,12 @@ export class OpeningScript {
   }
 
   private onInput(w: string, v: InputValue): void {
-    if (this.phase === 'incoming' && w === 'answer' && v === 1) this.answer();
-    else if (this.phase === 'maint' && w === 'valve2' && v === 1 && !this.valveClosed) this.closeValve();
+    if (w === 'valve2' && v === 1 && !this.valveClosed) this.closeValve();
   }
 
   private onLifecycle(state: LifecycleState): void {
     this.background = state === 'background';
     info(this.background ? '终端切到后台，游戏暂停' : '终端回到前台，游戏继续');
-  }
-
-  private answer(): void {
-    const session = this.session;
-    if (!session) return;
-    info('玩家接听：停止响铃，进入维护界面');
-    this.phase = 'maint';
-    session.send('vibrate', { stop: true });
-    session.send('fx', { kind: 'flash', ms: 300 });
-    session.send('screen', this.maintScreen());
-    session.send('set', { comms: this.appendLog('例行维护任务已下发') });
-    this.motionHz = 30;
-    session.send('config', { motionHz: this.motionHz });
   }
 
   private closeValve(): void {
@@ -118,7 +95,7 @@ export class OpeningScript {
 
   /** 每秒一次：氧气缓慢起伏（90 秒一个周期，会穿过 warn / crit），并追加一行 log */
   private tick(): void {
-    if (!this.session || this.background || this.phase !== 'maint') return;
+    if (!this.session || this.background) return;
     this.elapsed += 1;
     const wave = 50 + 35 * Math.cos((2 * Math.PI * this.elapsed) / 90);
     this.o2 = Math.round((wave + (Math.random() - 0.5) * 0.6) * 10) / 10;
