@@ -23,16 +23,6 @@ export function toMotorAmplitude(a: number): number {
 }
 
 export const PRESETS: Record<VibratePreset, Waveform> = {
-  // 开场来电：类似手机来电的长震动，循环
-  ring: {
-    wave: [
-      [900, 1],
-      [500, 0],
-      [900, 1],
-      [1400, 0],
-    ],
-    repeat: 0,
-  },
   // 控件反馈、旋钮刻度：极短、清脆
   tick: { wave: [[15, 1]], repeat: -1 },
   // 操作成功、修复完成：两下轻快

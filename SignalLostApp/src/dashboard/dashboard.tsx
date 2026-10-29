@@ -1,5 +1,5 @@
-import { useEffect, useRef, useSyncExternalStore } from 'react';
-import { Animated, Easing, ScrollView, Text, View } from 'react-native';
+import { useSyncExternalStore } from 'react';
+import { ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useLinkState } from '../net/hooks';
@@ -26,12 +26,12 @@ function spanOf(def: Widget): number {
   return Number.isFinite(span) ? Math.min(COLUMNS, Math.max(1, span)) : 1;
 }
 
-function renderWidget(def: Widget, lines: string[] | undefined, incoming: boolean) {
+function renderWidget(def: Widget, lines: string[] | undefined) {
   switch (def.type) {
     case 'text':
-      return <TextWidget def={def} incoming={incoming} />;
+      return <TextWidget def={def} />;
     case 'button':
-      return <ButtonWidget def={def} incoming={incoming} />;
+      return <ButtonWidget def={def} />;
     case 'led':
       return <LedWidget def={def} />;
     case 'gauge':
@@ -63,45 +63,16 @@ function StatusBarRow({ screenId }: { screenId: string | undefined }) {
   );
 }
 
-/** 来电界面背后的脉冲光环 */
-function IncomingPulse() {
-  const t = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    const loop = Animated.loop(
-      Animated.timing(t, { toValue: 1, duration: 1800, easing: Easing.out(Easing.quad), useNativeDriver: true }),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [t]);
-  return (
-    <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
-      <Animated.View
-        style={{
-          width: 220,
-          height: 220,
-          borderRadius: 110,
-          borderWidth: 2,
-          borderColor: colors.accent,
-          opacity: t.interpolate({ inputRange: [0, 1], outputRange: [0.5, 0] }),
-          transform: [{ scale: t.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1.5] }) }],
-        }}
-      />
-    </View>
-  );
-}
-
 /** 收到 screen 后整屏替换，控件按 span 排成四列网格 */
 export function Dashboard() {
   const state = useSyncExternalStore(subscribeDashboard, getDashboard);
   const scrollLocked = useSyncExternalStore(subscribeScrollLock, isScrollLocked);
   const insets = useSafeAreaInsets();
   const { screen } = state;
-  const incoming = screen?.theme === 'incoming';
   const sides = { paddingLeft: insets.left + 10, paddingRight: insets.right + 10 };
 
   return (
-    <View style={{ flex: 1, backgroundColor: incoming ? colors.bgIncoming : colors.bg }}>
-      {incoming ? <IncomingPulse /> : null}
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <View style={{ paddingTop: insets.top + 4, ...sides }}>
         <StatusBarRow screenId={screen?.id} />
       </View>
@@ -117,8 +88,6 @@ export function Dashboard() {
         <ScrollView
           scrollEnabled={!scrollLocked}
           contentContainerStyle={{
-            flexGrow: 1,
-            justifyContent: incoming ? 'center' : 'flex-start',
             ...sides,
             paddingTop: 4,
             paddingBottom: insets.bottom + 16,
@@ -129,7 +98,7 @@ export function Dashboard() {
               const def = state.widgets[id];
               return (
                 <View key={id} style={{ width: `${(spanOf(def) / COLUMNS) * 100}%`, padding: 5 }}>
-                  {renderWidget(def, state.logs[id], incoming)}
+                  {renderWidget(def, state.logs[id])}
                 </View>
               );
             })}

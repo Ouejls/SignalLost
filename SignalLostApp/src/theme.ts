@@ -3,7 +3,6 @@
 
 export const colors = {
   bg: '#e8ebea',
-  bgIncoming: '#dde3e2',
   panel: '#f8f9f8',
   border: '#c4cccb',
   text: '#1b2225',

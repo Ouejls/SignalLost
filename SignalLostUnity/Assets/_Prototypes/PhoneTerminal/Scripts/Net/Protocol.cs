@@ -81,7 +81,6 @@ namespace SignalLost.Prototypes.PhoneTerminal
         public const string Normal = "normal";
         public const string Alert = "alert";
         public const string Dark = "dark";
-        public const string Incoming = "incoming";
     }
 
     // -------------------------------------------------------------------------
@@ -214,7 +213,6 @@ namespace SignalLost.Prototypes.PhoneTerminal
 
     public static class VibratePreset
     {
-        public const string Ring = "ring";
         public const string Tick = "tick";
         public const string Confirm = "confirm";
         public const string Warn = "warn";

@@ -1,6 +1,6 @@
 # mock-pc
 
-模拟 Unity 端的 WebSocket 服务器，让做手机端的人不开 Unity 也能联调。只实现 [`../PROTOCOL.md`](../PROTOCOL.md) 里写到的内容。默认剧本是元件测试台，`--opening` 跑文档里的「典型时序：开场来电」。
+模拟 Unity 端的 WebSocket 服务器，让做手机端的人不开 Unity 也能联调。只实现 [`../PROTOCOL.md`](../PROTOCOL.md) 里写到的内容。默认剧本是元件测试台，`--opening` 跑文档里的「典型时序：开场接入」。
 
 ## 运行
 
@@ -12,7 +12,7 @@ npm install
 npm start
 ```
 
-跑开场来电流程而不是元件测试台：
+跑开场接入流程而不是元件测试台：
 
 ```bash
 npm start -- --opening
@@ -42,25 +42,23 @@ npm start -- --host 192.168.1.23
 
 **元件测试台（默认）**：握手成功后（`welcome { motionHz: 30 }`）直接下发一屏测试界面 `screen bench`，回传的值合并后按 10Hz 用 `set` 发出：
 
-- 震动：拖「震动强度」滑杆（协议值 0–1）、拨「持续震动」开关、按六个预设按钮或「停止震动」，手机发 `input`，mock-pc 回 `vibrate`。持续震动是 `wave: [[1000, 强度]]`、`repeat: 0`，开着时拖滑杆会用新强度重发；按预设会打断持续震动并把开关关掉。「震动 · 回传」显示最近发出的震动
+- 震动：拖「震动强度」滑杆（协议值 0–1）、拨「持续震动」开关、按五个预设按钮或「停止震动」，手机发 `input`，mock-pc 回 `vibrate`。持续震动是 `wave: [[1000, 强度]]`、`repeat: 0`，开着时拖滑杆会用新强度重发；按预设会打断持续震动并把开关关掉。「震动 · 回传」显示最近发出的震动
 - 陀螺仪：手机发的 `motion` 换算成角度，显示在「俯仰 β」「横滚 γ」两个表盘和「方位 α」「|g|」两个读数上
 - 触摸：在「触摸板」（`pad` 控件）里触摸，手机发 `touch`，「触摸 · 回传」显示阶段、手指 id 和坐标
 
-**开场来电（`npm start -- --opening`）**：文档里的「典型时序：开场来电」
+**开场接入（`npm start -- --opening`）**：文档里的「典型时序：开场接入」
 
-1. 握手成功 → `welcome { motionHz: 0 }`
-2. 来电界面 `screen incoming`（一个 `text` 和一个「接听」`button`）+ `vibrate { preset: "ring" }`
-3. 收到 `input { w: "answer", v: 1 }` → `vibrate { stop: true }`、`fx { kind: "flash", ms: 300 }`
-4. 维护界面 `screen maint` → `set { comms: "例行维护任务已下发" }`、`config { motionHz: 30 }`
-5. 之后每秒一条 `set`：氧气表盘缓慢起伏（90 秒一个周期，会穿过 warn 和 crit 阈值），`comms` 追加一行；生命维持指示灯随氧气变化
-6. 按「关闭 2 号阀门」→ 用对象补丁把按钮改成灰色，并播 `confirm`
+1. 握手成功即接入 → `welcome { motionHz: 30 }`、`fx { kind: "flash", ms: 300 }`
+2. 维护界面 `screen maint` → `set { comms: "例行维护任务已下发" }`
+3. 之后每秒一条 `set`：氧气表盘缓慢起伏（90 秒一个周期，会穿过 warn 和 crit 阈值），`comms` 追加一行；生命维持指示灯随氧气变化
+4. 按「关闭 2 号阀门」→ 用对象补丁把按钮改成灰色，并播 `confirm`
 
 其他行为：
 
 - 校验 `hello` 的配对码和协议版本，不对就回 `error`（`badCode` / `badProto`）并断开
 - 同一时间只保留一个终端：新连接握手成功后，旧连接收到 `error { code: "replaced" }` 并被关闭
 - 回应 `ping`；6 秒收不到任何消息判定断线
-- 终端断线或切到后台时暂停剧本；重连握手成功后按当前阶段重发 `screen` 和全量 `set`
+- 终端断线或切到后台时暂停剧本；重连握手成功后按当前状态重发 `screen` 和全量 `set`
 - 未知消息类型、无法解析的 JSON、未知字段：打印警告并忽略，不会崩溃
 
 ## 日志
@@ -68,8 +66,8 @@ npm start -- --host 192.168.1.23
 和手机端格式一致，后面附上截断的 `d`：
 
 ```
-[NET] → screen 2 {"id":"incoming","theme":"incoming",…}
-[NET] ← input 5 {"w":"answer","v":1}
+[NET] → screen 2 {"id":"bench","theme":"normal",…}
+[NET] ← input 1187 {"w":"vib-tick","v":1}
 [NET] ← motion 1230 ×30/s g=[0.12,-9.71,0.83] r=[0.01,0.02,0.03]
 [NET] ← touch 1240 {"id":0,"p":0,"x":0.42,"y":0.77}
 [NET] ← touch 移动 1268 ×27/s 最近 #0 0.513,0.640
@@ -83,5 +81,5 @@ npm start -- --host 192.168.1.23
 - `src/index.ts`：命令行参数、服务器、握手校验、单连接
 - `src/session.ts`：单条连接的收发、心跳超时、日志
 - `src/test-bench.ts`：元件测试台（默认剧本）
-- `src/script.ts`：开场来电剧本和游戏状态（`--opening`）
+- `src/script.ts`：开场接入剧本和游戏状态（`--opening`）
 - `src/lan.ts`：选择局域网 IPv4
