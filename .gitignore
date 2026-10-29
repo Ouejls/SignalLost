@@ -28,3 +28,6 @@ CLAUDE.local.md
 
 # Node dependencies (SignalLostApp, protocol/mock-pc, ...)
 node_modules/
+
+# Hand page build output (copied into StreamingAssets/hand/)
+/SignalLostHand/dist/
