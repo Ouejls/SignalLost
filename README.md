@@ -34,6 +34,43 @@ npx expo run:android
 
 PC 和手机连同一个网络（建议用手机热点或独立路由器，避开校园 Wi‑Fi 的客户端隔离），在手机 App 里扫描游戏画面上的二维码连接。Windows 防火墙需要允许 Unity 在专用网络上通信。
 
+### Windows 防火墙（开发机，一次性设置）
+
+PC 是服务器，手机主动连进来，Windows 防火墙默认会拦。症状：App 填对了 IP 和端口仍然连不上，而 `adb reverse tcp:8765 tcp:8765` 后连 `127.0.0.1` 能通。
+
+1. 检查有没有遗留的阻止规则：「高级安全 Windows Defender 防火墙 → 入站规则」里找 `Unity 6000.3.xx Editor`。第一次启动 Editor 时防火墙弹窗被取消或没勾某类网络，就会留下一条红色的阻止规则。阻止规则优先于允许规则，但它只在对应的网络类型上生效：公用网络上的阻止可以保留，下面的做法不受它影响
+2. 把手机热点（以及 USB 网络共享，如果用的话）标成专用网络：设置 → 网络和 Internet → 点开该网络 → 网络配置文件类型 → 专用。Windows 按网络名分别记住，每个热点设一次
+3. 管理员 PowerShell 里加一条只放行 8765 端口、只允许同网段设备的规则（Unity 路径按本机版本改）：
+
+   ```powershell
+   New-NetFirewallRule -DisplayName 'SignalLost dev: Unity Editor 8765' -Direction Inbound -Action Allow -Program 'C:\Program Files\Unity\Hub\Editor\6000.3.27f1\Editor\Unity.exe' -Protocol TCP -LocalPort 8765 -RemoteAddress LocalSubnet -Profile Private
+   ```
+
+- 升级 Unity 后 `Unity.exe` 路径会变，规则要按新路径重加
+- 用 `protocol/mock-pc` 配合真机时，`node.exe` 同理
+- 验证：Unity 进入 Play 后，`adb shell "toybox nc -z -w 3 <PC 的 IP> 8765 && echo OK"`。超时既可能是被拦，也可能是端口上没有程序在监听（没进 Play，或端口不对），两种情况看起来一样。先在 PC 上用 `Get-NetTCPConnection -LocalPort 8765` 确认 Unity 在监听，再排查防火墙
+
+## 打包发布（Windows）
+
+打包后的游戏同样要监听 8765 端口等手机连入，防火墙问题会在玩家的电脑上重现。目标是装好就能玩，玩家不用碰防火墙设置。
+
+- **用安装程序加规则（推荐）**：安装程序本来就以管理员权限运行，安装时顺手给游戏 exe 加一条入站规则，卸载时删掉。以 Inno Setup 为例：
+
+  ```
+  [Run]
+  Filename: "netsh"; Parameters: "advfirewall firewall add rule name=""Signal Lost"" dir=in action=allow program=""{app}\SignalLost.exe"" protocol=TCP localport=8765 remoteip=localsubnet profile=private,public"; Flags: runhidden
+
+  [UninstallRun]
+  Filename: "netsh"; Parameters: "advfirewall firewall delete rule name=""Signal Lost"""; Flags: runhidden; RunOnceId: "RemoveFirewallRule"
+  ```
+
+  - 要包含 `public`：手机热点第一次连上时 Windows 往往把它识别成公用网络，只放行专用网络的话玩家还得自己改网络类型。用 `localport=8765` + `remoteip=localsubnet` + 限定 exe 把范围收窄：只有同网段设备能连这一个端口
+  - 规则绑定的是 exe 的绝对路径：exe 改名或安装目录被移动，规则就失效
+  - 在 Terminal 组件上改了端口的话，规则里的端口要一起改
+- **不做安装包（直接发 zip）**：游戏 exe 第一次监听端口时，Windows 会弹「允许访问」窗口，必须点允许，而且要勾上当前网络对应的类型（不确定就专用、公用都勾）。点了取消会留下阻止规则，之后再也不弹窗，只能去防火墙设置里删掉。建议在连接界面（`TerminalOverlay`）上写一句提示，告诉玩家这种情况怎么处理
+- **发布前自测**：在一台干净的 Windows 上（或先删掉本机针对游戏 exe 的所有规则），用手机热点按玩家流程走一遍：安装 → 启动 → 手机扫码，确认不用碰防火墙就能连上
+- 手势网页走 `localhost`，本机回环连接不经过防火墙，不受上面这些影响
+
 ## Git
 
 仓库使用 Git LFS 管理图片等二进制文件，克隆前请先运行 `git lfs install`。

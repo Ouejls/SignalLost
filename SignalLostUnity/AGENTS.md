@@ -24,3 +24,4 @@ Unity 工程，游戏本体 + WebSocket 服务器。通用规则见仓库根目�
 - JSON 用 Newtonsoft（`com.unity.nuget.newtonsoft-json`），不用 `JsonUtility`
 - 所有消息类型集中在 `Protocol.cs`；关卡代码通过 `Terminal.Set(...)`、`Terminal.Vibrate(...)` 这类封装发送，不直接拼 JSON
 - 日志格式：发送 `[NET] → t s`，接收 `[NET] ← t s`；高频的 `motion` 只每秒打一条摘要
+- 手机连不上但 `adb reverse` 能通，多半是 Windows 防火墙；开发机设置和打包时的放行方案见根目录 `README.md`「Windows 防火墙」「打包发布」
