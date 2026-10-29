@@ -118,7 +118,7 @@ export interface PongData {
   t: number;
 }
 
-export type Theme = 'normal' | 'alert' | 'dark' | 'incoming';
+export type Theme = 'normal' | 'alert' | 'dark';
 
 /**
  * 整屏替换。touch 为 true 时屏幕变成全屏触摸区，不显示控件，开始发 touch。
@@ -252,7 +252,7 @@ export type WidgetPatch = WidgetFields<Widget>;
 /** 控件 id → 新值；普通值更新 value，对象当作属性补丁 */
 export type SetData = Record<string, WidgetValue | WidgetPatch>;
 
-export type VibratePreset = 'ring' | 'tick' | 'confirm' | 'warn' | 'alarm' | 'impact';
+export type VibratePreset = 'tick' | 'confirm' | 'warn' | 'alarm' | 'impact';
 
 /** 0 环境、1 普通（默认）、2 告警 */
 export type VibratePrio = 0 | 1 | 2;

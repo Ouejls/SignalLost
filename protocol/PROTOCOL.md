@@ -135,7 +135,7 @@ PC 通过 `screen` 决定手机显示什么、用 `set` 更新数值、用 `vibr
 | `fx` | 任意时刻 | `{ "kind": "glitch", "ms": 600 }` | 屏幕特效：`glitch`、`flash`、`blackout`、`shake`；`ms` 为 0 表示持续到下一条 `fx` |
 | `config` | 需要时 | `{ "motionHz": 0, "touchHz": 60 }` | 只带要改的字段 |
 
-`theme` 控制整体氛围：`normal`、`alert`（红色告警）、`dark`（全黑，只留触摸区）、`incoming`（来电界面）。具体长什么样由手机端自己设计，协议只约定名字。
+`theme` 控制整体氛围：`normal`、`alert`（红色告警）、`dark`（全黑，只留触摸区）。具体长什么样由手机端自己设计，协议只约定名字。
 
 ## 震动规范
 
@@ -158,7 +158,6 @@ PC 通过 `screen` 决定手机显示什么、用 `set` 更新数值、用 `vibr
 
 | `preset` | 用途 | 手感方向 |
 | --- | --- | --- |
-| `ring` | 开场来电 | 类似手机来电的长震动，循环 |
 | `tick` | 控件反馈、旋钮刻度 | 极短、清脆 |
 | `confirm` | 操作成功、修复完成 | 两下轻快 |
 | `warn` | 数值异常 | 三下中等强度 |
@@ -339,19 +338,16 @@ PC 通过 `screen` 决定手机显示什么、用 `set` 更新数值、用 `vibr
 - **Unity 设置**：Player Settings 打开 Run In Background（`Application.runInBackground = true`），否则 Chrome 窗口获得焦点时 Unity 会停止 `Update()`；Unity 不使用 `WebCamTexture`，摄像头只由网页打开；给游戏限帧（例如 60fps），避免和 MediaPipe 抢 GPU
 - **摄像头被占用**：演示前关掉 Teams、微信视频、OBS、Windows 相机等程序；网页打不开摄像头时在页面上显示原因，并每 2 秒重试
 
-## 典型时序：开场来电
+## 典型时序：开场接入
 
-下面是从启动游戏到进入第一关的完整消息顺序，两端可以拿它做第一个联调测试。
+下面是从启动游戏到进入第一关的完整消息顺序，两端可以拿它做第一个联调测试。开场就是维修员用终端接入站上的维修机器人：握手成功即接入，直接进入第一关。
 
 1. PC 启动 WebSocket 服务，屏幕显示二维码和配对码
 2. 手机扫码、连接 → `hello`
-3. PC → `welcome { motionHz: 0 }`（开场不需要姿态数据）
-4. PC → `screen { id: "incoming", theme: "incoming" }`，控件为一个 `text`（“未知来电 · SL-1”）和一个 `button`（“接听”）
-5. PC → `vibrate { preset: "ring", prio: 1 }`，循环响铃
-6. 玩家按下接听 → `input { w: "answer", v: 1 }`
-7. PC → `vibrate { stop: true }`、`fx { kind: "flash", ms: 300 }`
-8. PC → `screen { id: "maint", theme: "normal" }`，带上第一关的仪表和 `log`
-9. PC → `set { comms: "例行维护任务已下发" }`、`config { motionHz: 30 }`，手机开始发 `motion`，进入正式游戏
+3. PC → `welcome { motionHz: 30 }`，手机开始发 `motion`
+4. PC → `fx { kind: "flash", ms: 300 }`，表示接入成功
+5. PC → `screen { id: "maint", theme: "normal" }`，带上第一关的仪表和 `log`
+6. PC → `set { comms: "例行维护任务已下发" }`，进入正式游戏
 
 之后每一关都是同样的套路：一条 `screen` 切界面，若干 `set` 和 `vibrate` 推进剧情，玩家通过 `input`、`motion`、`touch` 回应。
 

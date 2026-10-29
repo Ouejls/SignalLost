@@ -2,7 +2,7 @@
   "name": "signallost-mock-pc",
   "version": "1.0.0",
   "private": true,
-  "description": "Mock PC server for Signal Lost protocol v1 (plays the opening incoming-call sequence)",
+  "description": "Mock PC server for Signal Lost protocol v1 (component test bench, or the opening link-up sequence with --opening)",
   "type": "module",
   "scripts": {
     "start": "tsx src/index.ts",
