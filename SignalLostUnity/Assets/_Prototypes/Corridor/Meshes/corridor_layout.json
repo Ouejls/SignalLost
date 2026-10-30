@@ -1,0 +1,4824 @@
+{
+ "instances": [
+  {
+   "name": "SM_Wall_2x3_A_L00",
+   "mesh": "SM_Wall_2x3_A",
+   "position": [
+    2.0,
+    0.0,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_Wall_2x3_B_R00",
+   "mesh": "SM_Wall_2x3_B",
+   "position": [
+    -2.0,
+    0.0,
+    -2.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    8.742277657347586e-08,
+    0.0,
+    -1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_Cornice_2m_L00",
+   "mesh": "SM_Cornice_2m",
+   "position": [
+    2.0,
+    0.0,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_Cornice_2m_R00",
+   "mesh": "SM_Cornice_2m",
+   "position": [
+    -2.0,
+    0.0,
+    -2.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    8.742277657347586e-08,
+    0.0,
+    -1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_Floor_00",
+   "mesh": "SM_Floor_2x2",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_FloorSide_L00",
+   "mesh": "SM_Floor_Side_1x2",
+   "position": [
+    1.0,
+    0.0,
+    -2.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    8.742277657347586e-08,
+    0.0,
+    -1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_FloorSide_R00",
+   "mesh": "SM_Floor_Side_1x2",
+   "position": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_Ceiling_00",
+   "mesh": "SM_Ceiling_2x2_Light",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_CeilStrip_L00",
+   "mesh": "SM_CeilingStrip_05x2",
+   "position": [
+    1.5,
+    0.0,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_CeilStrip_R00",
+   "mesh": "SM_CeilingStrip_05x2",
+   "position": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_PipeRun_00",
+   "mesh": "SM_PipeRun_2m",
+   "position": [
+    1.5,
+    0.0,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_Wall_2x3_Door_L01",
+   "mesh": "SM_Wall_2x3_Door",
+   "position": [
+    2.0,
+    0.0,
+    -2.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_Wall_2x3_Access_R01",
+   "mesh": "SM_Wall_2x3_Access",
+   "position": [
+    -2.0,
+    0.0,
+    -4.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    8.742277657347586e-08,
+    0.0,
+    -1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_Cornice_2m_L01",
+   "mesh": "SM_Cornice_2m",
+   "position": [
+    2.0,
+    0.0,
+    -2.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_Cornice_2m_R01",
+   "mesh": "SM_Cornice_2m",
+   "position": [
+    -2.0,
+    0.0,
+    -4.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    8.742277657347586e-08,
+    0.0,
+    -1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_Floor_01",
+   "mesh": "SM_Floor_2x2",
+   "position": [
+    0.0,
+    0.0,
+    -2.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_FloorSide_L01",
+   "mesh": "SM_Floor_Side_1x2",
+   "position": [
+    1.0,
+    0.0,
+    -4.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    8.742277657347586e-08,
+    0.0,
+    -1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_FloorSide_R01",
+   "mesh": "SM_Floor_Side_1x2",
+   "position": [
+    -1.0,
+    0.0,
+    -2.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_Ceiling_01",
+   "mesh": "SM_Ceiling_2x2_Light",
+   "position": [
+    0.0,
+    0.0,
+    -2.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_CeilStrip_L01",
+   "mesh": "SM_CeilingStrip_05x2",
+   "position": [
+    1.5,
+    0.0,
+    -2.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_CeilStrip_R01",
+   "mesh": "SM_CeilingStrip_05x2",
+   "position": [
+    -1.0,
+    0.0,
+    -2.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_PipeRun_01",
+   "mesh": "SM_PipeRun_2m",
+   "position": [
+    1.5,
+    0.0,
+    -2.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_Wall_2x3_B_L02",
+   "mesh": "SM_Wall_2x3_B",
+   "position": [
+    2.0,
+    0.0,
+    -4.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_Wall_2x3_Terminal_R02",
+   "mesh": "SM_Wall_2x3_Terminal",
+   "position": [
+    -2.0,
+    0.0,
+    -6.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    8.742277657347586e-08,
+    0.0,
+    -1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_Cornice_2m_L02",
+   "mesh": "SM_Cornice_2m",
+   "position": [
+    2.0,
+    0.0,
+    -4.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_Cornice_2m_R02",
+   "mesh": "SM_Cornice_2m",
+   "position": [
+    -2.0,
+    0.0,
+    -6.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    8.742277657347586e-08,
+    0.0,
+    -1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_Floor_02",
+   "mesh": "SM_Floor_2x2",
+   "position": [
+    0.0,
+    0.0,
+    -4.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_FloorSide_L02",
+   "mesh": "SM_Floor_Side_1x2",
+   "position": [
+    1.0,
+    0.0,
+    -6.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    8.742277657347586e-08,
+    0.0,
+    -1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_FloorSide_R02",
+   "mesh": "SM_Floor_Side_1x2",
+   "position": [
+    -1.0,
+    0.0,
+    -4.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_Ceiling_02",
+   "mesh": "SM_Ceiling_2x2",
+   "position": [
+    0.0,
+    0.0,
+    -4.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_CeilStrip_L02",
+   "mesh": "SM_CeilingStrip_05x2",
+   "position": [
+    1.5,
+    0.0,
+    -4.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_CeilStrip_R02",
+   "mesh": "SM_CeilingStrip_05x2",
+   "position": [
+    -1.0,
+    0.0,
+    -4.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_PipeRun_02",
+   "mesh": "SM_PipeRun_2m",
+   "position": [
+    1.5,
+    0.0,
+    -4.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_Wall_2x3_A_L03",
+   "mesh": "SM_Wall_2x3_A",
+   "position": [
+    2.0,
+    0.0,
+    -6.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_Wall_2x3_Window_R03",
+   "mesh": "SM_Wall_2x3_Window",
+   "position": [
+    -2.0,
+    0.0,
+    -8.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    8.742277657347586e-08,
+    0.0,
+    -1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_Cornice_2m_L03",
+   "mesh": "SM_Cornice_2m",
+   "position": [
+    2.0,
+    0.0,
+    -6.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_Cornice_2m_R03",
+   "mesh": "SM_Cornice_2m",
+   "position": [
+    -2.0,
+    0.0,
+    -8.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    8.742277657347586e-08,
+    0.0,
+    -1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_Floor_03",
+   "mesh": "SM_Floor_2x2",
+   "position": [
+    0.0,
+    0.0,
+    -6.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_FloorSide_L03",
+   "mesh": "SM_Floor_Side_1x2",
+   "position": [
+    1.0,
+    0.0,
+    -8.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    8.742277657347586e-08,
+    0.0,
+    -1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_FloorSide_R03",
+   "mesh": "SM_Floor_Side_1x2",
+   "position": [
+    -1.0,
+    0.0,
+    -6.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_Ceiling_03",
+   "mesh": "SM_Ceiling_2x2_Light",
+   "position": [
+    0.0,
+    0.0,
+    -6.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_CeilStrip_L03",
+   "mesh": "SM_CeilingStrip_05x2",
+   "position": [
+    1.5,
+    0.0,
+    -6.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_CeilStrip_R03",
+   "mesh": "SM_CeilingStrip_05x2",
+   "position": [
+    -1.0,
+    0.0,
+    -6.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_PipeRun_03",
+   "mesh": "SM_PipeRun_2m",
+   "position": [
+    1.5,
+    0.0,
+    -6.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_Wall_2x3_Terminal_L04",
+   "mesh": "SM_Wall_2x3_Terminal",
+   "position": [
+    2.0,
+    0.0,
+    -8.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_Wall_2x3_Window_R04",
+   "mesh": "SM_Wall_2x3_Window",
+   "position": [
+    -2.0,
+    0.0,
+    -10.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    8.742277657347586e-08,
+    0.0,
+    -1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_Cornice_2m_L04",
+   "mesh": "SM_Cornice_2m",
+   "position": [
+    2.0,
+    0.0,
+    -8.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_Cornice_2m_R04",
+   "mesh": "SM_Cornice_2m",
+   "position": [
+    -2.0,
+    0.0,
+    -10.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    8.742277657347586e-08,
+    0.0,
+    -1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_Floor_04",
+   "mesh": "SM_Floor_2x2",
+   "position": [
+    0.0,
+    0.0,
+    -8.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_FloorSide_L04",
+   "mesh": "SM_Floor_Side_1x2",
+   "position": [
+    1.0,
+    0.0,
+    -10.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    8.742277657347586e-08,
+    0.0,
+    -1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_FloorSide_R04",
+   "mesh": "SM_Floor_Side_1x2",
+   "position": [
+    -1.0,
+    0.0,
+    -8.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_Ceiling_04",
+   "mesh": "SM_Ceiling_2x2_Light",
+   "position": [
+    0.0,
+    0.0,
+    -8.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_CeilStrip_L04",
+   "mesh": "SM_CeilingStrip_05x2",
+   "position": [
+    1.5,
+    0.0,
+    -8.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_CeilStrip_R04",
+   "mesh": "SM_CeilingStrip_05x2",
+   "position": [
+    -1.0,
+    0.0,
+    -8.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_PipeRun_04",
+   "mesh": "SM_PipeRun_2m",
+   "position": [
+    1.5,
+    0.0,
+    -8.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_Wall_2x3_B_L05",
+   "mesh": "SM_Wall_2x3_B",
+   "position": [
+    2.0,
+    0.0,
+    -10.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_Wall_2x3_Window_R05",
+   "mesh": "SM_Wall_2x3_Window",
+   "position": [
+    -2.0,
+    0.0,
+    -12.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    8.742277657347586e-08,
+    0.0,
+    -1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_Cornice_2m_L05",
+   "mesh": "SM_Cornice_2m",
+   "position": [
+    2.0,
+    0.0,
+    -10.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_Cornice_2m_R05",
+   "mesh": "SM_Cornice_2m",
+   "position": [
+    -2.0,
+    0.0,
+    -12.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    8.742277657347586e-08,
+    0.0,
+    -1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_Floor_05",
+   "mesh": "SM_Floor_2x2",
+   "position": [
+    0.0,
+    0.0,
+    -10.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_FloorSide_L05",
+   "mesh": "SM_Floor_Side_1x2",
+   "position": [
+    1.0,
+    0.0,
+    -12.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    8.742277657347586e-08,
+    0.0,
+    -1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_FloorSide_R05",
+   "mesh": "SM_Floor_Side_1x2",
+   "position": [
+    -1.0,
+    0.0,
+    -10.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_Ceiling_05",
+   "mesh": "SM_Ceiling_2x2",
+   "position": [
+    0.0,
+    0.0,
+    -10.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_CeilStrip_L05",
+   "mesh": "SM_CeilingStrip_05x2",
+   "position": [
+    1.5,
+    0.0,
+    -10.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_CeilStrip_R05",
+   "mesh": "SM_CeilingStrip_05x2",
+   "position": [
+    -1.0,
+    0.0,
+    -10.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_PipeRun_05",
+   "mesh": "SM_PipeRun_2m",
+   "position": [
+    1.5,
+    0.0,
+    -10.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_Wall_2x3_Access_L06",
+   "mesh": "SM_Wall_2x3_Access",
+   "position": [
+    2.0,
+    0.0,
+    -12.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_Wall_2x3_B_R06",
+   "mesh": "SM_Wall_2x3_B",
+   "position": [
+    -2.0,
+    0.0,
+    -14.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    8.742277657347586e-08,
+    0.0,
+    -1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_Cornice_2m_L06",
+   "mesh": "SM_Cornice_2m",
+   "position": [
+    2.0,
+    0.0,
+    -12.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_Cornice_2m_R06",
+   "mesh": "SM_Cornice_2m",
+   "position": [
+    -2.0,
+    0.0,
+    -14.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    8.742277657347586e-08,
+    0.0,
+    -1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_Floor_06",
+   "mesh": "SM_Floor_2x2",
+   "position": [
+    0.0,
+    0.0,
+    -12.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_FloorSide_L06",
+   "mesh": "SM_Floor_Side_1x2",
+   "position": [
+    1.0,
+    0.0,
+    -14.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    8.742277657347586e-08,
+    0.0,
+    -1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_FloorSide_R06",
+   "mesh": "SM_Floor_Side_1x2",
+   "position": [
+    -1.0,
+    0.0,
+    -12.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_Ceiling_06",
+   "mesh": "SM_Ceiling_2x2_Light",
+   "position": [
+    0.0,
+    0.0,
+    -12.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_CeilStrip_L06",
+   "mesh": "SM_CeilingStrip_05x2",
+   "position": [
+    1.5,
+    0.0,
+    -12.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_CeilStrip_R06",
+   "mesh": "SM_CeilingStrip_05x2",
+   "position": [
+    -1.0,
+    0.0,
+    -12.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_PipeRun_06",
+   "mesh": "SM_PipeRun_2m",
+   "position": [
+    1.5,
+    0.0,
+    -12.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_Wall_2x3_Door_L07",
+   "mesh": "SM_Wall_2x3_Door",
+   "position": [
+    2.0,
+    0.0,
+    -14.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_Wall_2x3_A_R07",
+   "mesh": "SM_Wall_2x3_A",
+   "position": [
+    -2.0,
+    0.0,
+    -16.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    8.742277657347586e-08,
+    0.0,
+    -1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_Cornice_2m_L07",
+   "mesh": "SM_Cornice_2m",
+   "position": [
+    2.0,
+    0.0,
+    -14.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_Cornice_2m_R07",
+   "mesh": "SM_Cornice_2m",
+   "position": [
+    -2.0,
+    0.0,
+    -16.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    8.742277657347586e-08,
+    0.0,
+    -1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_Floor_07",
+   "mesh": "SM_Floor_2x2",
+   "position": [
+    0.0,
+    0.0,
+    -14.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_FloorSide_L07",
+   "mesh": "SM_Floor_Side_1x2",
+   "position": [
+    1.0,
+    0.0,
+    -16.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    8.742277657347586e-08,
+    0.0,
+    -1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_FloorSide_R07",
+   "mesh": "SM_Floor_Side_1x2",
+   "position": [
+    -1.0,
+    0.0,
+    -14.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_Ceiling_07",
+   "mesh": "SM_Ceiling_2x2_Light",
+   "position": [
+    0.0,
+    0.0,
+    -14.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_CeilStrip_L07",
+   "mesh": "SM_CeilingStrip_05x2",
+   "position": [
+    1.5,
+    0.0,
+    -14.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_CeilStrip_R07",
+   "mesh": "SM_CeilingStrip_05x2",
+   "position": [
+    -1.0,
+    0.0,
+    -14.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_PipeRun_07",
+   "mesh": "SM_PipeRun_2m",
+   "position": [
+    1.5,
+    0.0,
+    -14.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_Wall_2x3_B_L08",
+   "mesh": "SM_Wall_2x3_B",
+   "position": [
+    2.0,
+    0.0,
+    -16.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_Wall_2x3_Terminal_R08",
+   "mesh": "SM_Wall_2x3_Terminal",
+   "position": [
+    -2.0,
+    0.0,
+    -18.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    8.742277657347586e-08,
+    0.0,
+    -1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_Cornice_2m_L08",
+   "mesh": "SM_Cornice_2m",
+   "position": [
+    2.0,
+    0.0,
+    -16.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_Cornice_2m_R08",
+   "mesh": "SM_Cornice_2m",
+   "position": [
+    -2.0,
+    0.0,
+    -18.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    8.742277657347586e-08,
+    0.0,
+    -1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_Floor_08",
+   "mesh": "SM_Floor_2x2",
+   "position": [
+    0.0,
+    0.0,
+    -16.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_FloorSide_L08",
+   "mesh": "SM_Floor_Side_1x2",
+   "position": [
+    1.0,
+    0.0,
+    -18.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    8.742277657347586e-08,
+    0.0,
+    -1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_FloorSide_R08",
+   "mesh": "SM_Floor_Side_1x2",
+   "position": [
+    -1.0,
+    0.0,
+    -16.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_Ceiling_08",
+   "mesh": "SM_Ceiling_2x2",
+   "position": [
+    0.0,
+    0.0,
+    -16.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_CeilStrip_L08",
+   "mesh": "SM_CeilingStrip_05x2",
+   "position": [
+    1.5,
+    0.0,
+    -16.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_CeilStrip_R08",
+   "mesh": "SM_CeilingStrip_05x2",
+   "position": [
+    -1.0,
+    0.0,
+    -16.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_PipeRun_08",
+   "mesh": "SM_PipeRun_2m",
+   "position": [
+    1.5,
+    0.0,
+    -16.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_Wall_2x3_A_L09",
+   "mesh": "SM_Wall_2x3_A",
+   "position": [
+    2.0,
+    0.0,
+    -18.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_Wall_2x3_Access_R09",
+   "mesh": "SM_Wall_2x3_Access",
+   "position": [
+    -2.0,
+    0.0,
+    -20.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    8.742277657347586e-08,
+    0.0,
+    -1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_Cornice_2m_L09",
+   "mesh": "SM_Cornice_2m",
+   "position": [
+    2.0,
+    0.0,
+    -18.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_Cornice_2m_R09",
+   "mesh": "SM_Cornice_2m",
+   "position": [
+    -2.0,
+    0.0,
+    -20.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    8.742277657347586e-08,
+    0.0,
+    -1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_Floor_09",
+   "mesh": "SM_Floor_2x2",
+   "position": [
+    0.0,
+    0.0,
+    -18.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_FloorSide_L09",
+   "mesh": "SM_Floor_Side_1x2",
+   "position": [
+    1.0,
+    0.0,
+    -20.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    8.742277657347586e-08,
+    0.0,
+    -1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_FloorSide_R09",
+   "mesh": "SM_Floor_Side_1x2",
+   "position": [
+    -1.0,
+    0.0,
+    -18.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_Ceiling_09",
+   "mesh": "SM_Ceiling_2x2_Light",
+   "position": [
+    0.0,
+    0.0,
+    -18.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_CeilStrip_L09",
+   "mesh": "SM_CeilingStrip_05x2",
+   "position": [
+    1.5,
+    0.0,
+    -18.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_CeilStrip_R09",
+   "mesh": "SM_CeilingStrip_05x2",
+   "position": [
+    -1.0,
+    0.0,
+    -18.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_PipeRun_09",
+   "mesh": "SM_PipeRun_2m",
+   "position": [
+    1.5,
+    0.0,
+    -18.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_RibFrame_01",
+   "mesh": "SM_Rib_Frame",
+   "position": [
+    0.0,
+    0.0,
+    -2.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_RibFrame_02",
+   "mesh": "SM_Rib_Frame",
+   "position": [
+    0.0,
+    0.0,
+    -4.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_Bulkhead_03",
+   "mesh": "SM_Bulkhead",
+   "position": [
+    0.0,
+    0.0,
+    -6.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_RibFrame_04",
+   "mesh": "SM_Rib_Frame",
+   "position": [
+    0.0,
+    0.0,
+    -8.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_RibFrame_05",
+   "mesh": "SM_Rib_Frame",
+   "position": [
+    0.0,
+    0.0,
+    -10.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_Bulkhead_06",
+   "mesh": "SM_Bulkhead",
+   "position": [
+    0.0,
+    0.0,
+    -12.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_RibFrame_07",
+   "mesh": "SM_Rib_Frame",
+   "position": [
+    0.0,
+    0.0,
+    -14.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_RibFrame_08",
+   "mesh": "SM_Rib_Frame",
+   "position": [
+    0.0,
+    0.0,
+    -16.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_Bulkhead_09",
+   "mesh": "SM_Bulkhead",
+   "position": [
+    0.0,
+    0.0,
+    -18.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_Airlock_Far",
+   "mesh": "SM_Airlock_3x3",
+   "position": [
+    0.0,
+    0.0,
+    -20.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    8.742277657347586e-08,
+    0.0,
+    -1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "SM_Airlock_Near",
+   "mesh": "SM_Airlock_3x3",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "Decal_Sector_L",
+   "mesh": "SM_Decal_Sector",
+   "position": [
+    1.9329999685287476,
+    2.200000047683716,
+    -7.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    0.8500000238418579,
+    0.8500000238418579
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "Decal_Airlock_R",
+   "mesh": "SM_Decal_Airlock",
+   "position": [
+    -1.9329999685287476,
+    2.200000047683716,
+    -15.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    8.742277657347586e-08,
+    0.0,
+    -1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "Decal_DoorTag_L01",
+   "mesh": "SM_Decal_DoorTag",
+   "position": [
+    1.9479999542236328,
+    2.880000114440918,
+    -3.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "Screen_L04",
+   "mesh": "SM_Terminal_Screen",
+   "position": [
+    1.8580000400543213,
+    1.590000033378601,
+    -9.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "Decal_DoorTag_L07",
+   "mesh": "SM_Decal_DoorTag",
+   "position": [
+    1.9479999542236328,
+    2.880000114440918,
+    -15.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "Screen_R02",
+   "mesh": "SM_Terminal_Screen",
+   "position": [
+    -1.8580000400543213,
+    1.590000033378601,
+    -5.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    8.742277657347586e-08,
+    0.0,
+    -1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "Screen_R08",
+   "mesh": "SM_Terminal_Screen",
+   "position": [
+    -1.8580000400543213,
+    1.590000033378601,
+    -17.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    8.742277657347586e-08,
+    0.0,
+    -1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "Decal_Hazard_Top",
+   "mesh": "SM_Decal_Hazard",
+   "position": [
+    0.0,
+    3.109999895095825,
+    -19.857999801635742
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.9999999403953552,
+    0.0,
+    3.422854177870249e-08
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    0.800000011920929
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "Decal_Hazard_L",
+   "mesh": "SM_Decal_Hazard",
+   "position": [
+    1.6100000143051147,
+    1.350000023841858,
+    -19.857999801635742
+   ],
+   "rotation": [
+    1.0,
+    -2.220446049250313e-16,
+    0.0,
+    0.0,
+    -1.0,
+    -2.220446049250313e-16
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    0.8999999761581421
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "Decal_Hazard_R",
+   "mesh": "SM_Decal_Hazard",
+   "position": [
+    -1.6100000143051147,
+    1.350000023841858,
+    -19.857999801635742
+   ],
+   "rotation": [
+    1.0,
+    -2.220446049250313e-16,
+    0.0,
+    0.0,
+    -1.0,
+    -2.220446049250313e-16
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    0.8999999761581421
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "Decal_Hazard_Floor",
+   "mesh": "SM_Decal_Hazard",
+   "position": [
+    0.0,
+    0.006000000052154064,
+    -19.5
+   ],
+   "rotation": [
+    0.0,
+    -2.220446049250313e-16,
+    1.0,
+    -1.0,
+    0.0,
+    -2.220446049250313e-16
+   ],
+   "scale": [
+    1.0,
+    2.0,
+    1.0
+   ],
+   "group": "Corridor"
+  },
+  {
+   "name": "Ext_Deck_00",
+   "mesh": "SM_Ext_Deck_10m",
+   "position": [
+    -2.5999999046325684,
+    -2.200000047683716,
+    50.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor_Exterior"
+  },
+  {
+   "name": "Ext_Deck_01",
+   "mesh": "SM_Ext_Deck_10m",
+   "position": [
+    -2.5999999046325684,
+    -2.200000047683716,
+    40.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor_Exterior"
+  },
+  {
+   "name": "Ext_Deck_02",
+   "mesh": "SM_Ext_Deck_10m",
+   "position": [
+    -2.5999999046325684,
+    -2.200000047683716,
+    30.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor_Exterior"
+  },
+  {
+   "name": "Ext_Deck_03",
+   "mesh": "SM_Ext_Deck_10m",
+   "position": [
+    -2.5999999046325684,
+    -2.200000047683716,
+    20.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor_Exterior"
+  },
+  {
+   "name": "Ext_Deck_04",
+   "mesh": "SM_Ext_Deck_10m",
+   "position": [
+    -2.5999999046325684,
+    -2.200000047683716,
+    10.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor_Exterior"
+  },
+  {
+   "name": "Ext_Deck_05",
+   "mesh": "SM_Ext_Deck_10m",
+   "position": [
+    -2.5999999046325684,
+    -2.200000047683716,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor_Exterior"
+  },
+  {
+   "name": "Ext_Deck_06",
+   "mesh": "SM_Ext_Deck_10m",
+   "position": [
+    -2.5999999046325684,
+    -2.200000047683716,
+    -10.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor_Exterior"
+  },
+  {
+   "name": "Ext_Deck_07",
+   "mesh": "SM_Ext_Deck_10m",
+   "position": [
+    -2.5999999046325684,
+    -2.200000047683716,
+    -20.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor_Exterior"
+  },
+  {
+   "name": "Ext_Deck_08",
+   "mesh": "SM_Ext_Deck_10m",
+   "position": [
+    -2.5999999046325684,
+    -2.200000047683716,
+    -30.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor_Exterior"
+  },
+  {
+   "name": "Ext_Deck_09",
+   "mesh": "SM_Ext_Deck_10m",
+   "position": [
+    -2.5999999046325684,
+    -2.200000047683716,
+    -40.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor_Exterior"
+  },
+  {
+   "name": "Ext_Deck_10",
+   "mesh": "SM_Ext_Deck_10m",
+   "position": [
+    -2.5999999046325684,
+    -2.200000047683716,
+    -50.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor_Exterior"
+  },
+  {
+   "name": "Ext_Deck_11",
+   "mesh": "SM_Ext_Deck_10m",
+   "position": [
+    -2.5999999046325684,
+    -2.200000047683716,
+    -60.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor_Exterior"
+  },
+  {
+   "name": "Ext_Spine_00",
+   "mesh": "SM_Ext_Truss_10m",
+   "position": [
+    -21.0,
+    -4.5,
+    100.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor_Exterior"
+  },
+  {
+   "name": "Ext_Spine_01",
+   "mesh": "SM_Ext_Truss_10m",
+   "position": [
+    -21.0,
+    -4.5,
+    90.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor_Exterior"
+  },
+  {
+   "name": "Ext_Spine_02",
+   "mesh": "SM_Ext_Truss_10m",
+   "position": [
+    -21.0,
+    -4.5,
+    80.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor_Exterior"
+  },
+  {
+   "name": "Ext_Spine_03",
+   "mesh": "SM_Ext_Truss_10m",
+   "position": [
+    -21.0,
+    -4.5,
+    70.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor_Exterior"
+  },
+  {
+   "name": "Ext_Spine_04",
+   "mesh": "SM_Ext_Truss_10m",
+   "position": [
+    -21.0,
+    -4.5,
+    60.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor_Exterior"
+  },
+  {
+   "name": "Ext_Spine_05",
+   "mesh": "SM_Ext_Truss_10m",
+   "position": [
+    -21.0,
+    -4.5,
+    50.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor_Exterior"
+  },
+  {
+   "name": "Ext_Spine_06",
+   "mesh": "SM_Ext_Truss_10m",
+   "position": [
+    -21.0,
+    -4.5,
+    40.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor_Exterior"
+  },
+  {
+   "name": "Ext_Spine_07",
+   "mesh": "SM_Ext_Truss_10m",
+   "position": [
+    -21.0,
+    -4.5,
+    30.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor_Exterior"
+  },
+  {
+   "name": "Ext_Spine_08",
+   "mesh": "SM_Ext_Truss_10m",
+   "position": [
+    -21.0,
+    -4.5,
+    20.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor_Exterior"
+  },
+  {
+   "name": "Ext_Spine_09",
+   "mesh": "SM_Ext_Truss_10m",
+   "position": [
+    -21.0,
+    -4.5,
+    10.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor_Exterior"
+  },
+  {
+   "name": "Ext_Spine_10",
+   "mesh": "SM_Ext_Truss_10m",
+   "position": [
+    -21.0,
+    -4.5,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor_Exterior"
+  },
+  {
+   "name": "Ext_Spine_11",
+   "mesh": "SM_Ext_Truss_10m",
+   "position": [
+    -21.0,
+    -4.5,
+    -10.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor_Exterior"
+  },
+  {
+   "name": "Ext_Spine_12",
+   "mesh": "SM_Ext_Truss_10m",
+   "position": [
+    -21.0,
+    -4.5,
+    -20.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor_Exterior"
+  },
+  {
+   "name": "Ext_Spine_13",
+   "mesh": "SM_Ext_Truss_10m",
+   "position": [
+    -21.0,
+    -4.5,
+    -30.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor_Exterior"
+  },
+  {
+   "name": "Ext_Spine_14",
+   "mesh": "SM_Ext_Truss_10m",
+   "position": [
+    -21.0,
+    -4.5,
+    -40.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor_Exterior"
+  },
+  {
+   "name": "Ext_Spine_15",
+   "mesh": "SM_Ext_Truss_10m",
+   "position": [
+    -21.0,
+    -4.5,
+    -50.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor_Exterior"
+  },
+  {
+   "name": "Ext_Spine_16",
+   "mesh": "SM_Ext_Truss_10m",
+   "position": [
+    -21.0,
+    -4.5,
+    -60.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor_Exterior"
+  },
+  {
+   "name": "Ext_Spine_17",
+   "mesh": "SM_Ext_Truss_10m",
+   "position": [
+    -21.0,
+    -4.5,
+    -70.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor_Exterior"
+  },
+  {
+   "name": "Ext_Spine_18",
+   "mesh": "SM_Ext_Truss_10m",
+   "position": [
+    -21.0,
+    -4.5,
+    -80.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor_Exterior"
+  },
+  {
+   "name": "Ext_Spine_19",
+   "mesh": "SM_Ext_Truss_10m",
+   "position": [
+    -21.0,
+    -4.5,
+    -90.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor_Exterior"
+  },
+  {
+   "name": "Ext_Spine_20",
+   "mesh": "SM_Ext_Truss_10m",
+   "position": [
+    -21.0,
+    -4.5,
+    -100.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor_Exterior"
+  },
+  {
+   "name": "Ext_Spine_21",
+   "mesh": "SM_Ext_Truss_10m",
+   "position": [
+    -21.0,
+    -4.5,
+    -110.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor_Exterior"
+  },
+  {
+   "name": "Ext_Spine_22",
+   "mesh": "SM_Ext_Truss_10m",
+   "position": [
+    -21.0,
+    -4.5,
+    -120.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor_Exterior"
+  },
+  {
+   "name": "Ext_Spine_23",
+   "mesh": "SM_Ext_Truss_10m",
+   "position": [
+    -21.0,
+    -4.5,
+    -130.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor_Exterior"
+  },
+  {
+   "name": "Ext_Spine_24",
+   "mesh": "SM_Ext_Truss_10m",
+   "position": [
+    -21.0,
+    -4.5,
+    -140.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor_Exterior"
+  },
+  {
+   "name": "Ext_Spine_25",
+   "mesh": "SM_Ext_Truss_10m",
+   "position": [
+    -21.0,
+    -4.5,
+    -150.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor_Exterior"
+  },
+  {
+   "name": "Ext_Arm0_0",
+   "mesh": "SM_Ext_Truss_10m",
+   "position": [
+    -23.0,
+    -4.5,
+    22.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.9999999403953552,
+    0.0,
+    3.422854177870249e-08
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor_Exterior"
+  },
+  {
+   "name": "Ext_Arm0_1",
+   "mesh": "SM_Ext_Truss_10m",
+   "position": [
+    -33.0,
+    -4.5,
+    22.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.9999999403953552,
+    0.0,
+    3.422854177870249e-08
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor_Exterior"
+  },
+  {
+   "name": "Ext_Arm0_2",
+   "mesh": "SM_Ext_Truss_10m",
+   "position": [
+    -43.0,
+    -4.5,
+    22.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.9999999403953552,
+    0.0,
+    3.422854177870249e-08
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor_Exterior"
+  },
+  {
+   "name": "Ext_Arm0_3",
+   "mesh": "SM_Ext_Truss_10m",
+   "position": [
+    -53.0,
+    -4.5,
+    22.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.9999999403953552,
+    0.0,
+    3.422854177870249e-08
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor_Exterior"
+  },
+  {
+   "name": "Ext_Arm0_4",
+   "mesh": "SM_Ext_Truss_10m",
+   "position": [
+    -63.0,
+    -4.5,
+    22.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.9999999403953552,
+    0.0,
+    3.422854177870249e-08
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor_Exterior"
+  },
+  {
+   "name": "Ext_Arm0_5",
+   "mesh": "SM_Ext_Truss_10m",
+   "position": [
+    -73.0,
+    -4.5,
+    22.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.9999999403953552,
+    0.0,
+    3.422854177870249e-08
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor_Exterior"
+  },
+  {
+   "name": "Ext_Arm0_6",
+   "mesh": "SM_Ext_Truss_10m",
+   "position": [
+    -83.0,
+    -4.5,
+    22.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.9999999403953552,
+    0.0,
+    3.422854177870249e-08
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor_Exterior"
+  },
+  {
+   "name": "Ext_Arm0_7",
+   "mesh": "SM_Ext_Truss_10m",
+   "position": [
+    -93.0,
+    -4.5,
+    22.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.9999999403953552,
+    0.0,
+    3.422854177870249e-08
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor_Exterior"
+  },
+  {
+   "name": "Ext_Arm0_8",
+   "mesh": "SM_Ext_Truss_10m",
+   "position": [
+    -103.0,
+    -4.5,
+    22.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.9999999403953552,
+    0.0,
+    3.422854177870249e-08
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor_Exterior"
+  },
+  {
+   "name": "Ext_Radiator_0",
+   "mesh": "SM_Ext_Radiator",
+   "position": [
+    -113.0,
+    -4.5,
+    22.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor_Exterior"
+  },
+  {
+   "name": "Ext_Arm1_0",
+   "mesh": "SM_Ext_Truss_10m",
+   "position": [
+    -23.0,
+    -4.5,
+    -14.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.9999999403953552,
+    0.0,
+    3.422854177870249e-08
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor_Exterior"
+  },
+  {
+   "name": "Ext_Arm1_1",
+   "mesh": "SM_Ext_Truss_10m",
+   "position": [
+    -33.0,
+    -4.5,
+    -14.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.9999999403953552,
+    0.0,
+    3.422854177870249e-08
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor_Exterior"
+  },
+  {
+   "name": "Ext_Arm1_2",
+   "mesh": "SM_Ext_Truss_10m",
+   "position": [
+    -43.0,
+    -4.5,
+    -14.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.9999999403953552,
+    0.0,
+    3.422854177870249e-08
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor_Exterior"
+  },
+  {
+   "name": "Ext_Arm1_3",
+   "mesh": "SM_Ext_Truss_10m",
+   "position": [
+    -53.0,
+    -4.5,
+    -14.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.9999999403953552,
+    0.0,
+    3.422854177870249e-08
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor_Exterior"
+  },
+  {
+   "name": "Ext_Arm1_4",
+   "mesh": "SM_Ext_Truss_10m",
+   "position": [
+    -63.0,
+    -4.5,
+    -14.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.9999999403953552,
+    0.0,
+    3.422854177870249e-08
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor_Exterior"
+  },
+  {
+   "name": "Ext_Arm1_5",
+   "mesh": "SM_Ext_Truss_10m",
+   "position": [
+    -73.0,
+    -4.5,
+    -14.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.9999999403953552,
+    0.0,
+    3.422854177870249e-08
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor_Exterior"
+  },
+  {
+   "name": "Ext_Arm1_6",
+   "mesh": "SM_Ext_Truss_10m",
+   "position": [
+    -83.0,
+    -4.5,
+    -14.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.9999999403953552,
+    0.0,
+    3.422854177870249e-08
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor_Exterior"
+  },
+  {
+   "name": "Ext_Arm1_7",
+   "mesh": "SM_Ext_Truss_10m",
+   "position": [
+    -93.0,
+    -4.5,
+    -14.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.9999999403953552,
+    0.0,
+    3.422854177870249e-08
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor_Exterior"
+  },
+  {
+   "name": "Ext_Arm1_8",
+   "mesh": "SM_Ext_Truss_10m",
+   "position": [
+    -103.0,
+    -4.5,
+    -14.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.9999999403953552,
+    0.0,
+    3.422854177870249e-08
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor_Exterior"
+  },
+  {
+   "name": "Ext_Radiator_1",
+   "mesh": "SM_Ext_Radiator",
+   "position": [
+    -113.0,
+    -4.5,
+    -14.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor_Exterior"
+  },
+  {
+   "name": "Ext_Arm2_0",
+   "mesh": "SM_Ext_Truss_10m",
+   "position": [
+    -23.0,
+    -4.5,
+    -50.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.9999999403953552,
+    0.0,
+    3.422854177870249e-08
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor_Exterior"
+  },
+  {
+   "name": "Ext_Arm2_1",
+   "mesh": "SM_Ext_Truss_10m",
+   "position": [
+    -33.0,
+    -4.5,
+    -50.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.9999999403953552,
+    0.0,
+    3.422854177870249e-08
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor_Exterior"
+  },
+  {
+   "name": "Ext_Arm2_2",
+   "mesh": "SM_Ext_Truss_10m",
+   "position": [
+    -43.0,
+    -4.5,
+    -50.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.9999999403953552,
+    0.0,
+    3.422854177870249e-08
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor_Exterior"
+  },
+  {
+   "name": "Ext_Arm2_3",
+   "mesh": "SM_Ext_Truss_10m",
+   "position": [
+    -53.0,
+    -4.5,
+    -50.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.9999999403953552,
+    0.0,
+    3.422854177870249e-08
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor_Exterior"
+  },
+  {
+   "name": "Ext_Arm2_4",
+   "mesh": "SM_Ext_Truss_10m",
+   "position": [
+    -63.0,
+    -4.5,
+    -50.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.9999999403953552,
+    0.0,
+    3.422854177870249e-08
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor_Exterior"
+  },
+  {
+   "name": "Ext_Arm2_5",
+   "mesh": "SM_Ext_Truss_10m",
+   "position": [
+    -73.0,
+    -4.5,
+    -50.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.9999999403953552,
+    0.0,
+    3.422854177870249e-08
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor_Exterior"
+  },
+  {
+   "name": "Ext_Arm2_6",
+   "mesh": "SM_Ext_Truss_10m",
+   "position": [
+    -83.0,
+    -4.5,
+    -50.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.9999999403953552,
+    0.0,
+    3.422854177870249e-08
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor_Exterior"
+  },
+  {
+   "name": "Ext_Arm2_7",
+   "mesh": "SM_Ext_Truss_10m",
+   "position": [
+    -93.0,
+    -4.5,
+    -50.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.9999999403953552,
+    0.0,
+    3.422854177870249e-08
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor_Exterior"
+  },
+  {
+   "name": "Ext_Arm2_8",
+   "mesh": "SM_Ext_Truss_10m",
+   "position": [
+    -103.0,
+    -4.5,
+    -50.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.9999999403953552,
+    0.0,
+    3.422854177870249e-08
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor_Exterior"
+  },
+  {
+   "name": "Ext_Radiator_2",
+   "mesh": "SM_Ext_Radiator",
+   "position": [
+    -113.0,
+    -4.5,
+    -50.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor_Exterior"
+  },
+  {
+   "name": "Ext_Module_0",
+   "mesh": "SM_Ext_Module",
+   "position": [
+    -70.0,
+    -4.5,
+    14.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor_Exterior"
+  },
+  {
+   "name": "Ext_Module_1",
+   "mesh": "SM_Ext_Module",
+   "position": [
+    -70.0,
+    -4.5,
+    -30.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor_Exterior"
+  },
+  {
+   "name": "Ext_Module_2",
+   "mesh": "SM_Ext_Module",
+   "position": [
+    -96.0,
+    -4.5,
+    -2.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor_Exterior"
+  },
+  {
+   "name": "Ext_Module_3",
+   "mesh": "SM_Ext_Module",
+   "position": [
+    -96.0,
+    -4.5,
+    -66.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor_Exterior"
+  },
+  {
+   "name": "Ext_Module_4",
+   "mesh": "SM_Ext_Module",
+   "position": [
+    -45.0,
+    -4.5,
+    -62.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor_Exterior"
+  },
+  {
+   "name": "Ext_Drum",
+   "mesh": "SM_Ext_Drum",
+   "position": [
+    -300.0,
+    70.0,
+    -60.0
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "Corridor_Exterior"
+  }
+ ],
+ "cameras": [
+  {
+   "name": "CAM_Hero",
+   "position": [
+    0.8999999761581421,
+    1.600000023841858,
+    -0.699999988079071
+   ],
+   "forward": [
+    -0.06977769732475281,
+    1.6747924291848904e-07,
+    -0.9975626468658447
+   ],
+   "up": [
+    5.575276240676885e-09,
+    1.0000001192092896,
+    1.672953260367649e-07
+   ],
+   "lens": 24.0,
+   "sensor": 36.0
+  },
+  {
+   "name": "CAM_Window",
+   "position": [
+    1.4500000476837158,
+    1.600000023841858,
+    -5.0
+   ],
+   "forward": [
+    -0.598553478717804,
+    0.06939736008644104,
+    -0.7980713248252869
+   ],
+   "up": [
+    0.041638441383838654,
+    0.997589111328125,
+    0.055517859756946564
+   ],
+   "lens": 24.0,
+   "sensor": 36.0
+  },
+  {
+   "name": "CAM_Airlock",
+   "position": [
+    -0.5,
+    1.5,
+    -12.5
+   ],
+   "forward": [
+    0.06651312112808228,
+    0.013302842155098915,
+    -0.9976969361305237
+   ],
+   "up": [
+    -0.0008848895668052137,
+    0.9999115467071533,
+    0.01327337883412838
+   ],
+   "lens": 30.0,
+   "sensor": 36.0
+  },
+  {
+   "name": "CAM_Back",
+   "position": [
+    -0.5,
+    1.600000023841858,
+    -19.0
+   ],
+   "forward": [
+    0.04469146206974983,
+    -0.005257920827716589,
+    0.9989868998527527
+   ],
+   "up": [
+    0.0002349230198888108,
+    0.9999861121177673,
+    0.0052525256760418415
+   ],
+   "lens": 22.0,
+   "sensor": 36.0
+  }
+ ]
+}
