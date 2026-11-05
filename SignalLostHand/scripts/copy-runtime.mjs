@@ -1,0 +1,10 @@
+import fs from 'node:fs';
+import path from 'node:path';
+const root = process.cwd();
+const model = path.join(root,'public/models/hand_landmarker.task');
+if(!fs.existsSync(model)||fs.statSync(model).size<1000000) throw new Error('Hand model missing. Run git lfs pull before building.');
+const source=path.join(root,'node_modules/@mediapipe/tasks-vision/wasm');
+const dest=path.join(root,'public/wasm');
+fs.mkdirSync(dest,{recursive:true});
+for(const name of fs.readdirSync(source)) if(/\.(js|wasm)$/.test(name)) fs.copyFileSync(path.join(source,name),path.join(dest,name));
+console.log('MediaPipe runtime prepared.');

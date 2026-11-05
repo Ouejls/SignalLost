@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><link rel="icon" href="data:,"/><title>Signal Lost · 手势控制台</title>  <script type="module" crossorigin src="/hand/assets/index-BQlR8jVs.js"></script>
+  <link rel="stylesheet" crossorigin href="/hand/assets/index-DfNqf6Ms.css">
+</head>
+<body>
+  <main id="app">
+    <header><div><p class="eyebrow">SL-1 / REMOTE MAINTENANCE</p><h1>手势控制台</h1></div><span class="badge" id="connection">等待游戏连接</span></header>
+    <section class="workspace">
+      <div class="feed-card">
+        <div class="feed-heading"><span id="mode">摄像头输入</span><span id="fps">0 FPS</span></div>
+        <div class="viewport" id="viewport">
+          <video id="video" autoplay muted playsinline></video>
+          <canvas id="canvas" width="1280" height="720"></canvas>
+          <div class="empty" id="empty"><div class="hand-symbol">[ + ]</div><h2>把手举到镜头前</h2><p>启动摄像头后，保持一只手不动。<br/>游戏会完成校准并接管机械臂。</p></div>
+        </div>
+        <div class="feed-footer"><span id="hands">未检测到手</span><span id="latency">延迟 —</span></div>
+      </div>
+      <aside>
+        <div class="instructions"><p class="eyebrow">操作方式</p><h2>定位 · 抓取 · 扭转</h2><ol><li><b>张开手掌移动</b><span>将机械爪移到目标前方。</span></li><li><b>握拳或捏合</b><span>抓住螺栓或模块。</span></li><li><b>转动手腕</b><span>像转旋钮一样操作；松开回位后可以继续拧。</span></li></ol></div>
+        <div class="controls"><button id="start" class="primary">启动摄像头</button><select id="camera" aria-label="选择摄像头"><option value="">默认摄像头</option></select><button id="simulate">鼠标模拟</button><button id="reconnect">重新连接游戏</button></div>
+        <p id="notice" role="status">摄像头画面只在本机处理。</p>
+        <div id="debug" class="debug"></div>
+      </aside>
+    </section>
+    <footer><span>Signal Lost · Ground Control</span><span>正常游玩时保持此窗口可见</span></footer>
+  </main>
+</body>
+</html>

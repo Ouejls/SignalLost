@@ -11,11 +11,13 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.IO;
 using System.Net.Sockets;
 using System.Net.WebSockets;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace SignalLost.Prototypes.PhoneTerminal
 {
@@ -35,6 +37,8 @@ namespace SignalLost.Prototypes.PhoneTerminal
         [Tooltip("握手时告诉手机的 motion 频率，0 为不发")]
         [SerializeField] private int motionHz = 30;
         [SerializeField] private int touchHz = 30;
+        [Tooltip("第一关的本机手势连接和控制台；手机协议不受影响")]
+        [SerializeField] private bool enableHandEndpoint;
 
         public static Terminal Instance { get; private set; }
 
@@ -49,6 +53,8 @@ namespace SignalLost.Prototypes.PhoneTerminal
         public static event Action<bool> LifecycleChanged;
 
         public static bool IsOnline => Instance != null && Instance.active != null;
+        public SocketServer Transport => server;
+        public bool HandEndpointEnabled => enableHandEndpoint;
 
         /// <summary>二维码里的地址，例如 192.168.1.23</summary>
         public string Host { get; private set; }
@@ -71,6 +77,8 @@ namespace SignalLost.Prototypes.PhoneTerminal
         private readonly List<string> history = new();
         private SocketServer server;
         private Session active;
+        private bool persistentSession;
+        private int refreshAfterFrame = -1;
         private float summaryAt;
         private (int count, long lastS, MotionData last) motionBurst;
         private (int count, long lastS, TouchData last) touchBurst;
@@ -136,6 +144,7 @@ namespace SignalLost.Prototypes.PhoneTerminal
         {
             if (Instance != null && Instance != this)
             {
+                if (Instance.persistentSession) { enabled = false; Destroy(this); return; }
                 Debug.LogWarning("[PC] 场景里有多个 Terminal，多余的已禁用");
                 enabled = false;
                 return;
@@ -148,7 +157,7 @@ namespace SignalLost.Prototypes.PhoneTerminal
             Host = string.IsNullOrWhiteSpace(hostOverride) ? candidates.FirstOrDefault().Address : hostOverride.Trim();
             OtherAddresses = candidates.Where(c => c.Address != Host).ToList();
 
-            server = new SocketServer(Protocol.Path);
+            server = new SocketServer(Protocol.Path, enableHandEndpoint ? Path.Combine(Application.streamingAssetsPath, "hand") : null);
             try
             {
                 server.Start(port);
@@ -170,6 +179,7 @@ namespace SignalLost.Prototypes.PhoneTerminal
         private void OnDestroy()
         {
             if (Instance != this) return;
+            SceneManager.sceneLoaded -= AfterSceneLoaded;
             server?.Dispose();
             server = null;
             Instance = null;
@@ -179,6 +189,11 @@ namespace SignalLost.Prototypes.PhoneTerminal
         private void Update()
         {
             if (server == null) return;
+            if (refreshAfterFrame >= 0 && Time.frameCount >= refreshAfterFrame)
+            {
+                refreshAfterFrame = -1;
+                if (active != null) Connected?.Invoke();
+            }
             // 先处理已收到的消息，再判断超时：主线程卡顿时不会把排队中的连接误判为断线
             while (server.Events.TryDequeue(out var e)) Handle(e);
 
@@ -192,6 +207,17 @@ namespace SignalLost.Prototypes.PhoneTerminal
             }
             if (now - summaryAt >= 1f) FlushSummary(now);
         }
+
+        /// <summary>关卡切换时保留同一条手机连接和配对码；下一关 Start 后重发其界面。</summary>
+        public void KeepForNextScene()
+        {
+            if (persistentSession) return;
+            persistentSession = true;
+            DontDestroyOnLoad(transform.root.gameObject);
+            SceneManager.sceneLoaded += AfterSceneLoaded;
+        }
+
+        private void AfterSceneLoaded(Scene scene, LoadSceneMode mode) => refreshAfterFrame = Time.frameCount + 1;
 
         private string PairingCode()
         {

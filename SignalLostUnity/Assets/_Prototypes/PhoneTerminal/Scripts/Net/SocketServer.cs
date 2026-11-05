@@ -36,12 +36,16 @@ namespace SignalLost.Prototypes.PhoneTerminal
             public readonly int Connection;
             /// <summary>Opened：对方地址；Text：消息内容；Closed、ServerError：原因</summary>
             public readonly string Text;
+            public readonly string Route;
+            public readonly bool Local;
 
-            public Event(EventKind kind, int connection, string text)
+            public Event(EventKind kind, int connection, string text, string route = null, bool local = true)
             {
                 Kind = kind;
                 Connection = connection;
                 Text = text;
+                Route = route;
+                Local = local;
             }
         }
 
@@ -52,17 +56,22 @@ namespace SignalLost.Prototypes.PhoneTerminal
         private const int CloseTimeoutMs = 2000;
 
         public readonly ConcurrentQueue<Event> Events = new();
+        public readonly ConcurrentQueue<Event> HandEvents = new();
 
         private readonly string path;
+        private readonly string handRoot;
         private readonly ConcurrentDictionary<int, Connection> connections = new();
         private readonly CancellationTokenSource stopping = new();
         private TcpListener listener;
         private int nextId;
 
-        public SocketServer(string path)
+        public SocketServer(string path, string handRoot = null)
         {
             this.path = path;
+            this.handRoot = string.IsNullOrEmpty(handRoot) ? null : System.IO.Path.GetFullPath(handRoot);
         }
+
+        private void Queue(Event e) => (e.Route == Protocol.HandPath ? HandEvents : Events).Enqueue(e);
 
         /// <summary>开始监听所有网卡。端口被占用时抛 SocketException</summary>
         public void Start(int port)
@@ -127,19 +136,21 @@ namespace SignalLost.Prototypes.PhoneTerminal
         private async Task Serve(int id, TcpClient client)
         {
             Connection connection = null;
+            var route = path;
+            var local = client.Client.RemoteEndPoint is IPEndPoint endpoint && IPAddress.IsLoopback(endpoint.Address);
             try
             {
                 client.NoDelay = true;
                 var stream = client.GetStream();
-                if (!Upgrade(stream)) return;
+                if (!Upgrade(stream, local, out route)) return;
                 var socket = WebSocket.CreateFromStream(stream, isServer: true, subProtocol: null, keepAliveInterval: TimeSpan.Zero);
                 connection = new Connection(socket, client);
                 connections[id] = connection;
-                Events.Enqueue(new Event(EventKind.Opened, id, client.Client.RemoteEndPoint?.ToString() ?? "?"));
+                Queue(new Event(EventKind.Opened, id, client.Client.RemoteEndPoint?.ToString() ?? "?", route, local));
                 var sending = Task.Run(() => connection.SendLoop(stopping.Token));
-                await ReceiveLoop(id, socket).ConfigureAwait(false);
+                await ReceiveLoop(id, socket, route, local).ConfigureAwait(false);
                 connection.ReceiveDone.TrySetResult(true);
-                Events.Enqueue(new Event(EventKind.Closed, id, CloseReason(socket)));
+                Queue(new Event(EventKind.Closed, id, CloseReason(socket), route, local));
                 // 对方先发了 close：回一个 close 帧完成关闭握手（排在已排队的消息之后）。
                 // 不看 socket.State：Mono 上发完 close 后状态不一定马上变成 Closed，所以自己记有没有发过
                 if (!connection.CloseSent)
@@ -150,7 +161,7 @@ namespace SignalLost.Prototypes.PhoneTerminal
             }
             catch (Exception e)
             {
-                if (connection != null) Events.Enqueue(new Event(EventKind.Closed, id, e.Message));
+                if (connection != null) Queue(new Event(EventKind.Closed, id, e.Message, route, local));
             }
             finally
             {
@@ -161,7 +172,7 @@ namespace SignalLost.Prototypes.PhoneTerminal
             }
         }
 
-        private async Task ReceiveLoop(int id, WebSocket socket)
+        private async Task ReceiveLoop(int id, WebSocket socket, string route, bool local)
         {
             var buffer = new byte[8192];
             using var message = new MemoryStream();
@@ -172,9 +183,9 @@ namespace SignalLost.Prototypes.PhoneTerminal
                 message.Write(buffer, 0, result.Count);
                 if (!result.EndOfMessage) continue;
                 if (result.MessageType == WebSocketMessageType.Text)
-                    Events.Enqueue(new Event(EventKind.Text, id, Encoding.UTF8.GetString(message.GetBuffer(), 0, (int)message.Length)));
+                    Queue(new Event(EventKind.Text, id, Encoding.UTF8.GetString(message.GetBuffer(), 0, (int)message.Length), route, local));
                 else
-                    Events.Enqueue(new Event(EventKind.Binary, id, null));
+                    Queue(new Event(EventKind.Binary, id, null, route, local));
                 message.SetLength(0);
             }
         }
@@ -187,8 +198,9 @@ namespace SignalLost.Prototypes.PhoneTerminal
         }
 
         /// <summary>读 HTTP 升级请求并回 101；路径或请求不对时回 404 / 400 并返回 false</summary>
-        private bool Upgrade(NetworkStream stream)
+        private bool Upgrade(NetworkStream stream, bool local, out string route)
         {
+            route = path;
             stream.ReadTimeout = HandshakeTimeoutMs;
             var header = ReadHeader(stream);
             if (header == null) return false;
@@ -203,11 +215,19 @@ namespace SignalLost.Prototypes.PhoneTerminal
             }
 
             var target = request.Length >= 2 ? request[1].Split('?')[0] : "";
-            if (request[0] != "GET" || target != path)
+            var isHand = handRoot != null && (target == Protocol.HandPath || target.StartsWith(Protocol.HandPath + "/", StringComparison.Ordinal));
+            var upgrading = headers.TryGetValue("Upgrade", out var requestedUpgrade) && requestedUpgrade.Equals("websocket", StringComparison.OrdinalIgnoreCase);
+            if (isHand && !upgrading && request[0] == "GET")
+            {
+                ServeHandFile(stream, target, local);
+                return false;
+            }
+            if (request[0] != "GET" || (target != path && !(isHand && target == Protocol.HandPath)))
             {
                 Respond(stream, "404 Not Found");
                 return false;
             }
+            route = target;
             if (!headers.TryGetValue("Upgrade", out var upgrade) || !upgrade.Equals("websocket", StringComparison.OrdinalIgnoreCase)
                 || !headers.TryGetValue("Sec-WebSocket-Key", out var key))
             {
@@ -221,6 +241,39 @@ namespace SignalLost.Prototypes.PhoneTerminal
             Respond(stream, "101 Switching Protocols", $"Upgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: {accept}\r\n");
             stream.ReadTimeout = Timeout.Infinite;
             return true;
+        }
+
+        // The hand console is local-only. Phone WebSocket handling remains on /terminal.
+        private void ServeHandFile(NetworkStream stream, string target, bool local)
+        {
+            if (!local) { Respond(stream, "403 Forbidden"); return; }
+            if (target == Protocol.HandPath)
+            {
+                Respond(stream, "301 Moved Permanently", "Location: /hand/\r\n");
+                return;
+            }
+            try
+            {
+                var relative = Uri.UnescapeDataString(target.Substring(Protocol.HandPath.Length + 1));
+                if (relative.Length == 0) relative = "index.html";
+                var filename = System.IO.Path.GetFullPath(System.IO.Path.Combine(handRoot, relative.Replace('/', System.IO.Path.DirectorySeparatorChar)));
+                var prefix = handRoot.TrimEnd(System.IO.Path.DirectorySeparatorChar) + System.IO.Path.DirectorySeparatorChar;
+                if (!filename.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) || filename.EndsWith(".meta", StringComparison.OrdinalIgnoreCase))
+                { Respond(stream, "403 Forbidden"); return; }
+                if (!File.Exists(filename)) { Respond(stream, "404 Not Found"); return; }
+                var mime = System.IO.Path.GetExtension(filename).ToLowerInvariant() switch
+                {
+                    ".html" => "text/html; charset=utf-8", ".js" => "text/javascript; charset=utf-8",
+                    ".css" => "text/css; charset=utf-8", ".json" => "application/json", ".wasm" => "application/wasm",
+                    ".png" => "image/png", ".svg" => "image/svg+xml", _ => "application/octet-stream",
+                };
+                using var file = File.OpenRead(filename);
+                var head = Encoding.ASCII.GetBytes($"HTTP/1.1 200 OK\r\nContent-Type: {mime}\r\nContent-Length: {file.Length}\r\nCache-Control: no-cache\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n");
+                stream.Write(head, 0, head.Length);
+                file.CopyTo(stream);
+            }
+            catch (Exception e) when (e is IOException || e is ArgumentException || e is UnauthorizedAccessException)
+            { Respond(stream, "404 Not Found"); }
         }
 
         /// <summary>逐字节读到空行，避免把握手之后的帧数据读走</summary>

@@ -89,6 +89,10 @@
 *.ttf filter=lfs diff=lfs merge=lfs -text
 *.otf filter=lfs diff=lfs merge=lfs -text
 
+# Hand tracking model and WebAssembly runtime
+*.task filter=lfs diff=lfs merge=lfs -text
+*.wasm filter=lfs diff=lfs merge=lfs -text
+
 # Native plugins / Android libraries
 *.dll filter=lfs diff=lfs merge=lfs -text
 *.so  filter=lfs diff=lfs merge=lfs -text

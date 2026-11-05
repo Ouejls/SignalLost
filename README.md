@@ -18,6 +18,16 @@ SignalLost/
 2. Unity Hub → Add → Add project from disk → 选择 `SignalLostUnity/` 文件夹（不是仓库根目录）
 3. 首次打开会重新生成 `Library/`，需要等几分钟
 
+## 第一关：例行检修
+
+在 Unity 打开 Assets/_Prototypes/Level1Maintenance/Level1Maintenance.unity 并进入 Play。
+第一关已设为构建入口，完成后会进入竖井关卡并保留手机连接。
+
+- 默认手势控制台：http://localhost:8765/hand/，进入 Play 后自动用 Chrome 打开。
+- 右下角「输入设置」可选择手势、手机触摸降级或键鼠调试。
+- 操作与验收说明见 [第一关开发与验收](docs/第一关开发与验收.md)。
+- 手势网页的开发、构建和测试命令见 [SignalLostHand/README.md](SignalLostHand/README.md)。
+
 ## 手机端（Expo）
 
 需要 Node.js、Android SDK（adb），以及一台打开了 USB 调试的 Android 手机。本项目使用 dev build，不能用 Expo Go。
