@@ -20,6 +20,8 @@
 /[Bb]uild/
 /[Bb]uilds/
 /[Ll]ogs/
+/Assets/Captures/
+/Assets/Captures.meta
 /[Uu]ser[Ss]ettings/
 *.log
 

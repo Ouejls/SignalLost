@@ -15,6 +15,7 @@ namespace SignalLost.Prototypes.PhoneTerminal
         public const int Version = 1;
         public const int DefaultPort = 8765;
         public const string Path = "/terminal";
+        public const string HandPath = "/hand";
         /// <summary>二维码内容：signallost://connect?host=192.168.1.23&amp;port=8765&amp;code=K7QX</summary>
         public const string ConnectUrlPrefix = "signallost://connect";
         /// <summary>任一方 6 秒没收到任何消息即判定断线</summary>
@@ -44,6 +45,7 @@ namespace SignalLost.Prototypes.PhoneTerminal
         public const string Input = "input";
         public const string Lifecycle = "lifecycle";
         public const string Ping = "ping";
+        public const string Hand = "hand";
 
         // PC → 手机
         public const string Welcome = "welcome";
@@ -72,6 +74,7 @@ namespace SignalLost.Prototypes.PhoneTerminal
     {
         public const string BadCode = "badCode";
         public const string BadProto = "badProto";
+        public const string NotLocal = "notLocal";
         /// <summary>被新连接顶替</summary>
         public const string Replaced = "replaced";
     }
@@ -108,6 +111,24 @@ namespace SignalLost.Prototypes.PhoneTerminal
             public int H;
         }
     }
+
+    // /hand messages, as specified in protocol/PROTOCOL.md. Roll is clockwise radians.
+    public sealed class HandHelloData
+    {
+        public int Proto;
+        public string Client;
+        public HandCameraData Camera;
+    }
+    public sealed class HandCameraData { public int W = 1280, H = 720; public float Fps = 30f; }
+    public sealed class HandPointData
+    {
+        public float X, Y, Size, Pinch, Grip, Roll;
+        public bool IsFinite => Finite(X) && Finite(Y) && Finite(Size) && Finite(Pinch) && Finite(Grip) && Finite(Roll);
+        private static bool Finite(float v) => !float.IsNaN(v) && !float.IsInfinity(v);
+    }
+    public sealed class HandFrameData { public HandPointData[] Hands = System.Array.Empty<HandPointData>(); }
+    public sealed class HandWelcomeData { public int Proto = Protocol.Version; public int HandHz = 30; public bool Mirror = true; }
+    public sealed class HandConfigData { public int HandHz = 30; public bool Mirror = true; public bool Debug = true; }
 
     /// <summary>原样转发的 DeviceMotion 读数，换算和滤波在 PC 做（见 PhoneAttitude）</summary>
     public struct MotionData

@@ -1,0 +1,377 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using SignalLost.Core.Arm;
+using SignalLost.Prototypes.Level2Shaft;
+using SignalLost.Prototypes.PhoneTerminal;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
+
+namespace SignalLost.Prototypes.Level1Maintenance
+{
+    [DefaultExecutionOrder(-30)]
+    public sealed class MaintenanceLevel : MonoBehaviour
+    {
+        public enum Stage { Calibrate, Unbolt, OpenPanel, Diagnose, Replace, PowerUp, Complete }
+        public Transform station, coverHinge, gripper, leftFinger, rightFinger, socketGhost;
+        public Camera viewCamera;
+        public MaintenancePart[] bolts, modules;
+        public Transform[] slots;
+        public Light[] workLights;
+        public ParticleSystem sparks;
+        [Header("规格：docs/关卡设计.md 1.7")]
+        public float boltRequiredAngle = 270f;
+        public float insertionTolerance = 10f;
+        public float insertionRadius = 0.17f;
+        public float twistMultiplier = 1f;
+        public float hintTextAt = 15f, hintActionAt = 30f, hintSkipAt = 60f;
+        public Vector2 workMin = new(-1.85f, 0.82f), workMax = new(1.85f, 2.96f);
+        [Header("流程")]
+        public bool autoAdvance = true;
+        public string nextScene = "Assets/_Prototypes/Level2Shaft/Level2Shaft.unity";
+        public Stage Current { get; private set; }
+        public float StepTime { get; private set; }
+        public bool Paused { get; private set; }
+        public int HintLevel => Current is Stage.Unbolt or Stage.Diagnose or Stage.Replace ? StepTime >= hintSkipAt ? 3 : StepTime >= hintActionAt ? 2 : StepTime >= hintTextAt ? 1 : 0 : 0;
+        public ArmInputRouter Input { get; private set; }
+        public MaintenancePart Hovered { get; private set; }
+        public MaintenancePart Held { get; private set; }
+        public int BoltsRemoved => bolts.Count(b => b.ReleasedBolt);
+        public bool WrongModuleOut => !modules[0].Installed || !modules[2].Installed;
+        public bool Repaired => modules[0].Installed && modules[2].Installed && modules[3].Installed;
+        public float AngleError => Held == null || Held.kind == MaintenancePart.PartKind.Bolt ? 0 : Mathf.DeltaAngle(Held.Roll, 0);
+        public string Toast { get; private set; }
+        public Color ToastColor { get; private set; }
+        public float Flash { get; private set; }
+        public float CalibrationProgress => Input.CalibrationProgress;
+        public int HapticEvents { get; private set; }
+        private ShaftSounds sounds;
+        private float toastUntil, lastReject, lastRatchet, lastRoll, phoneEchoAt, fingers;
+        private bool lastGrip, phoneEverOnline, loading, dockArmed;
+        private MaterialPropertyBlock lampBlock;
+
+        private void Awake()
+        {
+            lampBlock = new MaterialPropertyBlock();
+            Input = GetComponent<ArmInputRouter>();
+            sounds = GetComponent<ShaftSounds>();
+            Input.MousePositionMapper = ScreenToWork;
+            Application.runInBackground = true;
+            Application.targetFrameRate = 60;
+        }
+        private void OnEnable()
+        {
+            Terminal.Connected += OnPhoneConnected;
+            Terminal.InputReceived += OnPhoneInput;
+            Input.SourceChanged += OnSourceChanged;
+        }
+        private void OnDisable()
+        {
+            Terminal.Connected -= OnPhoneConnected;
+            Terminal.InputReceived -= OnPhoneInput;
+            if (Input != null) Input.SourceChanged -= OnSourceChanged;
+            Time.timeScale = 1;
+            Terminal.StopVibration();
+        }
+        private void Start() => ResetLevel();
+        public void ResetLevel()
+        {
+            Held = Hovered = null;
+            lastGrip = false;
+            Paused = false;
+            loading = false;
+            Toast = null;
+            Flash = 0;
+            HapticEvents = 0;
+            Terminal.StopVibration();
+            if (sparks != null) sparks.Clear();
+            foreach (var light in workLights) if (light != null) light.intensity = 1.8f;
+            Time.timeScale = 1;
+            foreach (var part in bolts.Concat(modules)) part.ResetPart();
+            coverHinge.localRotation = Quaternion.identity;
+            if (socketGhost != null) socketGhost.gameObject.SetActive(false);
+            Input.Recalibrate();
+            Enter(Stage.Calibrate);
+            Debug.Log("[L1] 关卡重置");
+        }
+        private void Update()
+        {
+            var k = Keyboard.current;
+            if (k != null)
+            {
+                if (k.rKey.wasPressedThisFrame) ResetLevel();
+                if (k.cKey.wasPressedThisFrame) Recalibrate();
+                if (k.kKey.wasPressedThisFrame && (HintLevel >= 3 || k.shiftKey.isPressed)) SkipStep();
+            }
+            var pause = phoneEverOnline && (!Terminal.IsOnline || Terminal.Instance.PhoneInBackground) && Input.Source != ArmInputRouter.InputSource.KeyboardMouse && Current != Stage.Complete;
+            if (Paused != pause) { Paused = pause; Time.timeScale = pause ? 0 : 1; Debug.Log(pause ? "[L1] 终端离线/后台，暂停" : "[L1] 终端恢复，继续"); }
+            Flash = Mathf.MoveTowards(Flash, 0, Time.unscaledDeltaTime * 2.8f);
+            if (Time.unscaledTime > toastUntil) Toast = null;
+            if (Paused) return;
+            StepTime += Time.deltaTime;
+
+            if (Current == Stage.Calibrate && Input.Ready) Enter(Stage.Unbolt);
+            if (Current == Stage.OpenPanel)
+            {
+                var t = Mathf.Clamp01(StepTime / 1.15f);
+                coverHinge.localRotation = Quaternion.Euler(0, (1 - Mathf.Pow(1 - t, 3)) * 105f, 0);
+                if (t >= 1) Enter(Stage.Diagnose);
+            }
+            if (Current == Stage.PowerUp)
+            {
+                for (var i = 0; i < 3; i++) if (StepTime >= i * 0.45f) (i == 1 ? modules[3] : modules[i]).SetLamp(MaintenanceHud.Good);
+                foreach (var light in workLights) light.intensity = Mathf.Lerp(1.8f, 5f, Mathf.Clamp01(StepTime / 1.6f));
+                if (StepTime >= 2.2f) Enter(Stage.Complete);
+            }
+            if (Current == Stage.Complete && autoAdvance && StepTime >= 3f) ContinueToShaft();
+            if (!Input.Ready) return;
+
+            var p = WorkPosition(Input.Position, -0.64f);
+            Hovered = Held == null ? FindPart(p) : null;
+            var hintBolt = Current == Stage.Unbolt && HintLevel >= 2 ? bolts.FirstOrDefault(b => !b.ReleasedBolt) : null;
+            foreach (var part in bolts.Concat(modules)) part.Highlight(part == Hovered || part == Held || part == hintBolt);
+            var grip = Input.Grabbing;
+            if (grip && !lastGrip && Held == null && Hovered != null) Grab(Hovered);
+            if (!grip && lastGrip && Held != null) Drop();
+            if (Held != null)
+            {
+                var delta = Mathf.DeltaAngle(lastRoll, Input.RollDegrees) * twistMultiplier;
+                if (Held.kind == MaintenancePart.PartKind.Bolt)
+                {
+                    var before = Mathf.FloorToInt(Held.BoltAngle / 15f);
+                    Held.TurnBolt(Input.TwistEnabled ? -delta : 90f * Time.deltaTime);
+                    if (Mathf.FloorToInt(Held.BoltAngle / 15f) > before && Time.unscaledTime - lastRatchet > 0.035f)
+                    { sounds.Clack(0.16f); lastRatchet = Time.unscaledTime; }
+                    if (Held.ReleasedBolt)
+                    {
+                        var released = Held;
+                        Held = null;
+                        released.Release(true);
+                        Input.RequireRelease();
+                        sounds.Clank(0.2f);
+                        Say($"螺栓 {released.index + 1} 已退出 · {BoltsRemoved}/3", MaintenanceHud.Cyan);
+                        if (BoltsRemoved == 3) Enter(Stage.OpenPanel);
+                    }
+                }
+                else MovePart(p, -delta);
+            }
+            lastRoll = Input.RollDegrees;
+            lastGrip = grip;
+            UpdateGripper(p);
+            UpdateGhost();
+            foreach (var part in bolts.Concat(modules))
+            {
+                if (part.Held || part.Installed) continue;
+                var local = part.transform.localPosition;
+                if (local.y < 0.55f || Mathf.Abs(local.x) > 2f || local.z < -1.7f || local.z > 0.8f) part.RecoverToBench();
+            }
+            if (Terminal.IsOnline && Time.unscaledTime - phoneEchoAt > 0.5f)
+            { phoneEchoAt = Time.unscaledTime; Terminal.Set("status", Objective()); }
+        }
+        public Vector3 WorkPosition(Vector2 normalized, float z) => new(Mathf.Lerp(workMin.x, workMax.x, normalized.x), Mathf.Lerp(workMax.y, workMin.y, normalized.y), z);
+        public Vector2 Normalize(Vector3 local) => new(Mathf.InverseLerp(workMin.x, workMax.x, local.x), Mathf.InverseLerp(workMax.y, workMin.y, local.y));
+        private Vector2 ScreenToWork(Vector2 screen)
+        {
+            var ray = viewCamera.ScreenPointToRay(screen);
+            var plane = new Plane(station.forward, station.TransformPoint(new Vector3(0, 0, -0.64f)));
+            return plane.Raycast(ray, out var d) ? Normalize(station.InverseTransformPoint(ray.GetPoint(d))) : Input.Position;
+        }
+        private MaintenancePart FindPart(Vector3 p)
+        {
+            if (Current is not (Stage.Unbolt or Stage.Diagnose or Stage.Replace)) return null;
+            MaintenancePart best = null;
+            var distance = float.PositiveInfinity;
+            foreach (var part in Current == Stage.Unbolt ? bolts : modules)
+            {
+                if (part.ReleasedBolt || (part.kind == MaintenancePart.PartKind.Replacement && Current != Stage.Replace)) continue;
+                var delta = p - part.transform.localPosition;
+                if (Mathf.Abs(delta.x) > part.pickHalfSize.x || Mathf.Abs(delta.y) > part.pickHalfSize.y) continue;
+                var score = new Vector2(delta.x, delta.y).sqrMagnitude;
+                if (score < distance) { best = part; distance = score; }
+            }
+            return best;
+        }
+        private void Grab(MaintenancePart part)
+        {
+            var wasInstalled = part.Installed;
+            dockArmed = !wasInstalled;
+            Held = part;
+            part.Pick();
+            lastRoll = Input.RollDegrees;
+            sounds.Clack(0.28f);
+            if (part.kind != MaintenancePart.PartKind.Module || !wasInstalled) return;
+            if (part.index == 1)
+            {
+                Enter(Stage.Replace);
+                Say("故障模块 B 已取出 · 从右侧备件架取新模块", MaintenanceHud.Cyan);
+            }
+            else
+            {
+                Flash = 0.45f;
+                Burst(part.transform.position);
+                Haptic(VibratePreset.Warn);
+                sounds.Clank(0.55f);
+                Say($"模块 {part.displayName} 原本正常 · 放回原位即可恢复", MaintenanceHud.Bad);
+            }
+        }
+        private void Drop()
+        {
+            var dropped = Held;
+            Held = null;
+            dropped.Release();
+            if (dropped.kind != MaintenancePart.PartKind.Bolt) Say("模块落在工作台上，可以重新抓取", MaintenanceHud.Muted);
+        }
+        private void MovePart(Vector3 p, float delta)
+        {
+            var part = Held;
+            var slotIndex = part.kind == MaintenancePart.PartKind.Replacement ? 1 : part.index;
+            var slot = slots[slotIndex];
+            var slotLocal = station.InverseTransformPoint(slot.position);
+            var proximity = Vector2.Distance(new Vector2(p.x, p.y), new Vector2(slotLocal.x, slotLocal.y));
+            if (proximity > 0.32f) dockArmed = true;
+            var angle = Mathf.DeltaAngle(0, part.Roll + delta);
+            if (!Input.TwistEnabled) angle = Mathf.MoveTowardsAngle(part.Roll, 0, 80f * Time.deltaTime);
+            var aligned = Mathf.Abs(angle) <= insertionTolerance + 0.001f;
+            var occupied = modules.Any(m => m != part && m.Installed && (m.kind == MaintenancePart.PartKind.Replacement ? 1 : m.index) == slotIndex);
+            if (dockArmed && !occupied && proximity < 0.32f)
+            {
+                p.z = aligned ? Mathf.Lerp(-0.64f, slotLocal.z, 1 - proximity / 0.32f) : -0.60f;
+                if (!aligned && proximity < insertionRadius && Time.unscaledTime - lastReject > 0.7f)
+                {
+                    lastReject = Time.unscaledTime;
+                    sounds.Clack(0.15f);
+                    Say($"接口未对齐 · {(angle > 0 ? "顺时针" : "逆时针")}旋转 {Mathf.Abs(angle):0}°", MaintenanceHud.Orange);
+                }
+                if (!aligned) p.z -= 0.12f * Mathf.Sin(Mathf.Clamp01((Time.unscaledTime - lastReject) / 0.25f) * Mathf.PI);
+            }
+            part.MoveHeld(p, angle);
+            if (dockArmed && !occupied && aligned && proximity <= insertionRadius && Mathf.Abs(part.transform.localPosition.z - slotLocal.z) < 0.18f)
+            {
+                part.Place(slot);
+                Held = null;
+                Input.RequireRelease();
+                sounds.Clack(0.7f);
+                Haptic(VibratePreset.Confirm);
+                if (part.kind == MaintenancePart.PartKind.Replacement)
+                { Say("新模块已锁定", MaintenanceHud.Good); }
+                else if (part.index == 1)
+                { Enter(Stage.Diagnose); Say("故障模块仍需更换", MaintenanceHud.Orange); }
+                else Say($"模块 {part.displayName} 已复位", MaintenanceHud.Good);
+                if (Repaired) Enter(Stage.PowerUp);
+            }
+        }
+        private void UpdateGripper(Vector3 point)
+        {
+            if (Held != null) point = Held.transform.localPosition + Vector3.back * 0.29f;
+            else if (Hovered != null) point.z = Hovered.transform.localPosition.z - 0.28f;
+            point.z -= 0.06f;
+            gripper.localPosition = Vector3.Lerp(gripper.localPosition, point, 1 - Mathf.Exp(-Time.unscaledDeltaTime / 0.045f));
+            var angle = Held != null ? Held.kind == MaintenancePart.PartKind.Bolt ? Held.BoltAngle : Held.Roll : -Input.RollDegrees;
+            gripper.localRotation = Quaternion.Euler(0, 0, angle);
+            fingers = Mathf.MoveTowards(fingers, Held != null || Input.Grabbing ? 0 : 1, Time.unscaledDeltaTime * 10);
+            var gap = Mathf.Lerp(0.07f, 0.14f, fingers);
+            leftFinger.localPosition = new Vector3(-gap, 0, 0.1f);
+            rightFinger.localPosition = new Vector3(gap, 0, 0.1f);
+        }
+        private void UpdateGhost()
+        {
+            if (socketGhost == null) return;
+            socketGhost.gameObject.SetActive(Current == Stage.Replace && !modules[1].Installed && !modules[3].Installed);
+            var aligned = Held != null && Held.kind == MaintenancePart.PartKind.Replacement && Mathf.Abs(AngleError) <= insertionTolerance + 0.001f;
+            foreach (var renderer in socketGhost.GetComponentsInChildren<Renderer>())
+            {
+                var color = aligned ? MaintenanceHud.Good : MaintenanceHud.Cyan;
+                renderer.GetPropertyBlock(lampBlock);
+                lampBlock.SetColor("_BaseColor", color);
+                lampBlock.SetColor("_EmissionColor", color * 1.1f);
+                renderer.SetPropertyBlock(lampBlock);
+            }
+        }
+        private void Enter(Stage stage)
+        {
+            Current = stage;
+            StepTime = 0;
+            if (stage == Stage.PowerUp) { sounds.Hum(); Haptic(VibratePreset.Confirm); Flash = 0.18f; }
+            if (stage == Stage.Complete) { Say("配电系统已恢复 · 例行检修完成", MaintenanceHud.Good); Flash = 0.12f; }
+            Debug.Log("[L1] 步骤 → " + stage);
+            SendScreen();
+        }
+        public void Recalibrate() { if (Held != null) Drop(); Input.Recalibrate(); Say("请保持手掌不动，重新校准", MaintenanceHud.Cyan); }
+        private void OnSourceChanged() { if (Held != null) Drop(); lastGrip = false; SendScreen(); }
+        private void OnPhoneConnected() { phoneEverOnline = true; SendScreen(); }
+        private void OnPhoneInput(InputData input) { if (input.Widget == "calib" && input.IsPress) Recalibrate(); }
+        private void SendScreen()
+        {
+            var widgets = new List<Widget> { Widget.Text("title", "SL-1 · 例行检修", "配电面板 PWR-01", span: 4), Widget.Text("status", "当前状态", Objective(), span: 3), Widget.Button("calib", "重新校准") };
+            if (Input != null && Input.Source == ArmInputRouter.InputSource.PhoneTouch)
+                widgets.Add(new Widget { Id = "arm-pad", Type = "pad", Label = "按住抓取 · 移动手指定位 · 转动手机拧动", Span = 4 });
+            Terminal.Screen(new ScreenData { Id = "maintenance", Theme = Theme.Normal, Widgets = widgets });
+        }
+        private void Haptic(string preset) { HapticEvents++; Terminal.Vibrate(preset); }
+        public void PlayImpact(float strength) { if (sounds != null) sounds.Clank(strength * 0.55f); }
+        private void Burst(Vector3 position) { if (sparks == null) return; sparks.transform.position = position; sparks.Emit(18); }
+        public void Say(string message, Color color) { Toast = message; ToastColor = color; toastUntil = Time.unscaledTime + 3f; }
+        public string Objective() => Current switch
+        {
+            Stage.Calibrate => Input != null && Input.Source == ArmInputRouter.InputSource.PhoneTouch ? "接入手机终端" : "举起一只手，保持不动 1 秒",
+            Stage.Unbolt => $"逆时针拧开面板上的 3 颗螺栓 · {BoltsRemoved}/3",
+            Stage.OpenPanel => "检修面板已解锁",
+            Stage.Diagnose => "逐个检查模块的输入与输出，找出故障来源",
+            Stage.Replace => WrongModuleOut ? modules[3].Installed ? "新模块已就位，请将正常模块复位" : "请将正常模块复位，并换入新的 B 模块" : "从右侧取备件，旋转对齐后插入空槽",
+            Stage.PowerUp => "检查供电链路，恢复舱段照明",
+            _ => "配电系统恢复 · 准备前往竖井",
+        };
+        public string Hint() => Current switch
+        {
+            Stage.Unbolt => HintLevel >= 2 ? "握拳逆时针拧 → 张开回位 → 再握拳拧；松手会保留已拧角度" : "抓住螺栓，逆时针转动手腕",
+            Stage.Diagnose => HintLevel >= 2 ? "比较输入和输出：有输入，却没有输出的模块才是故障点" : "将机械爪移到模块前，查看左侧诊断读数",
+            Stage.Replace => HintLevel >= 2 ? "沿箭头旋转，使模块与青色插槽轮廓重合；对齐后靠近会自动吸入" : "检查模块上的不对称接口与插槽方向",
+            _ => "",
+        };
+        public (float input, float output) Readings(MaintenancePart part)
+        {
+            if (part == null || part.kind == MaintenancePart.PartKind.Bolt || !part.Installed) return (0, 0);
+            var a = modules[0].Installed;
+            var b = modules[3].Installed;
+            var index = part.kind == MaintenancePart.PartKind.Replacement ? 1 : part.index;
+            var input = index == 0 ? 24 : index == 1 ? a ? 24 : 0 : a && b ? 24 : 0;
+            var output = index == 0 ? a ? 24 : 0 : index == 1 ? a && b ? 24 : 0 : a && b && modules[2].Installed ? 24 : 0;
+            return (input, output);
+        }
+        public void SkipStep()
+        {
+            if (Current == Stage.Calibrate) { Say("请先完成校准，或在输入设置中选择调试输入", MaintenanceHud.Orange); return; }
+            if (Held != null) Drop();
+            if (Current == Stage.Unbolt)
+            {
+                var bolt = bolts.FirstOrDefault(b => !b.ReleasedBolt);
+                if (bolt != null) { bolt.TurnBolt(boltRequiredAngle); bolt.Release(true); }
+                if (BoltsRemoved == 3) Enter(Stage.OpenPanel);
+            }
+            else if (Current == Stage.OpenPanel) { coverHinge.localRotation = Quaternion.Euler(0, 105, 0); Enter(Stage.Diagnose); }
+            else if (Current == Stage.Diagnose) { modules[1].Pick(); modules[1].Release(); Enter(Stage.Replace); }
+            else if (Current == Stage.Replace) { modules[0].Place(slots[0]); modules[2].Place(slots[2]); modules[3].Place(slots[1]); Enter(Stage.PowerUp); }
+            else if (Current == Stage.PowerUp) Enter(Stage.Complete);
+            Debug.Log("[L1] 工作人员跳过 → " + Current);
+        }
+        public void ContinueToShaft()
+        {
+            if (loading || Current != Stage.Complete) return;
+            if (!Application.CanStreamedLevelBeLoaded(nextScene)) { Say("第二关尚未加入构建列表", MaintenanceHud.Orange); autoAdvance = false; return; }
+            loading = true;
+            Terminal.Instance?.KeepForNextScene();
+            Time.timeScale = 1;
+            SceneManager.LoadScene(nextScene);
+        }
+        public object VerificationState() => new
+        {
+            stage = Current.ToString(), calibrated = Input.Ready, input = Input.Source.ToString(), grabbing = Input.Grabbing,
+            tracking = Input.Tracking, paused = Paused, held = Held == null ? null : Held.displayName, handPosition = new[] { Input.Position.x, Input.Position.y },
+            handRoll = Input.RollDegrees, cameraCode = Terminal.Instance?.Code,
+            bolts = bolts.Select(b => new { id = b.index, angle = b.BoltAngle, removed = b.ReleasedBolt, target = new[] { Normalize(b.homePosition).x, Normalize(b.homePosition).y } }).ToArray(),
+            parts = modules.Select(m => new { id = m.index, name = m.displayName, replacement = m.kind == MaintenancePart.PartKind.Replacement, installed = m.Installed, roll = m.Roll, inputVoltage = Readings(m).input, outputVoltage = Readings(m).output, slotDistance = Vector3.Distance(m.transform.position, slots[m.kind == MaintenancePart.PartKind.Replacement ? 1 : m.index].position), slotAngle = Quaternion.Angle(m.transform.rotation, slots[m.kind == MaintenancePart.PartKind.Replacement ? 1 : m.index].rotation), target = new[] { Normalize(m.transform.localPosition).x, Normalize(m.transform.localPosition).y } }).ToArray(),
+            slots = slots.Select(s => { var p = Normalize(station.InverseTransformPoint(s.position)); return new[] { p.x, p.y }; }).ToArray(), repaired = Repaired, haptics = HapticEvents,
+        };
+    }
+}

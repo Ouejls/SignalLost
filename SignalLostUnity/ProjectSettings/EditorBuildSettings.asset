@@ -6,6 +6,9 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/_Prototypes/Level1Maintenance/Level1Maintenance.unity
+    guid: d0a8ab012c057de4f9912396edffebda
+  - enabled: 1
     path: Assets/_Prototypes/PhoneTerminal/GyroscopeInput.unity
     guid: d7e4b2eb068ac444c91d4678785aee87
   - enabled: 1
