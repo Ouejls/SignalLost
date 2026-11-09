@@ -314,7 +314,7 @@ namespace SignalLost.Prototypes.Level1Maintenance
         public void Say(string message, Color color) { Toast = message; ToastColor = color; toastUntil = Time.unscaledTime + 3f; }
         public string Objective() => Current switch
         {
-            Stage.Calibrate => Input != null && Input.Source == ArmInputRouter.InputSource.PhoneTouch ? "接入手机终端" : "举起一只手，保持不动 1 秒",
+            Stage.Calibrate => Input != null && Input.Source == ArmInputRouter.InputSource.PhoneTouch ? "接入手机终端" : "举起右手，保持不动 1 秒",
             Stage.Unbolt => $"逆时针拧开面板上的 3 颗螺栓 · {BoltsRemoved}/3",
             Stage.OpenPanel => "检修面板已解锁",
             Stage.Diagnose => "逐个检查模块的输入与输出，找出故障来源",

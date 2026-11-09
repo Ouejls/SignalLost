@@ -141,7 +141,7 @@ namespace SignalLost.Prototypes.Level1Maintenance
             phone.color = Terminal.IsOnline ? Good : Muted;
             centerCard.gameObject.SetActive(level.Paused || !level.Input.Ready || level.Current == MaintenanceLevel.Stage.Complete);
             center.text = level.Paused ? "终端信号暂停\n回到 App 或重新接入后继续" : level.Current == MaintenanceLevel.Stage.Complete ? "供电恢复\n例行检修完成" : level.Input.Source == ArmInputRouter.InputSource.Hand
-                ? $"将一只手举到摄像头前\n保持不动 · {level.CalibrationProgress * 100:0}%\n<size=20>在手势控制台启动摄像头</size>" : "请在 Signal Lost App 中接入终端";
+                ? $"将右手举到摄像头前\n保持不动 · {level.CalibrationProgress * 100:0}%\n<size=20>在手势控制台启动摄像头</size>" : "请在 Signal Lost App 中接入终端";
             hint.text = level.HintLevel > 0 || (level.Current == MaintenanceLevel.Stage.Unbolt && level.BoltsRemoved == 0) ? level.Hint() : "";
             if (level.HintLevel >= 3) hint.text += "\n<size=19>工作人员可按 K 跳过当前步骤</size>";
             toast.text = level.Toast ?? "";
