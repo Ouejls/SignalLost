@@ -1,6 +1,7 @@
 import './style.css';
 import { HandConnection } from './connection.ts';
-import { handGeometry, type Landmark } from './geometry.ts';
+import type { Landmark } from './geometry.ts';
+import { NUM_HANDS, pickHands, type Candidate, type PickMode } from './pick.ts';
 import type { HandGeometry } from './protocol.ts';
 
 const get = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -10,6 +11,9 @@ const ctx = canvas.getContext('2d')!;
 const viewport = get<HTMLDivElement>('viewport');
 const query = new URLSearchParams(location.search);
 const sim = query.get('sim') === 'mouse';
+// Default: only the largest right hand reaches Unity. ?pick=all restores sending every detected hand.
+const pick: PickMode = query.get('pick') === 'all' ? 'all' : 'right';
+const readyNotice = '摄像头已启动。' + (pick === 'right' ? '举起右手保持不动' : '保持一只手不动') + '，等待游戏内校准完成。';
 const connection = new HandConnection(query.get('ws') ?? 'ws://localhost:8765/hand');
 let worker: Worker | null = null;
 let visionReady = false, inFlight = false, switchingDelegate = false;
@@ -39,7 +43,8 @@ function initVision(selected: 'GPU' | 'CPU'): Promise<void> {
   worker?.terminate();
   const generation = ++visionGeneration;
   delegate = selected; visionReady = false; inFlight = false;
-  worker = new Worker(new URL('./vision-worker.ts', import.meta.url));
+  // Module worker: the Vite dev server serves workers unbundled, and a classic worker cannot run their imports.
+  worker = new Worker(new URL('./vision-worker.ts', import.meta.url), { type: 'module' });
   const current = worker;
   return new Promise((resolve, reject) => {
     const timeout = setTimeout(() => reject(new Error('手部识别初始化超时')), 30000);
@@ -49,9 +54,9 @@ function initVision(selected: 'GPU' | 'CPU'): Promise<void> {
       if (message.type === 'ready') { clearTimeout(timeout); visionReady = true; resolve(); }
       else if (message.type === 'result') {
         inFlight = false;
-        const landmarks = message.landmarks as Landmark[][];
-        const hands = landmarks.map(p => handGeometry(p, canvas.width, canvas.height, connection.config.mirror)).filter((h):h is HandGeometry => h !== null);
-        drawHands(landmarks); deliver(hands, performance.now()); frameCounter++;
+        const labels = message.handedness as string[];
+        const candidates = pickHands((message.landmarks as Landmark[][]).map((points, i) => ({ points, label: labels[i] ?? '' })), canvas.width, canvas.height, connection.config.mirror, pick);
+        drawHands(candidates); deliver(candidates.filter(c => c.picked).map(c => c.geometry), performance.now(), candidates.length); frameCounter++;
       } else if (message.type === 'error') {
         inFlight = false;
         if (!visionReady) { clearTimeout(timeout); reject(new Error(message.message)); }
@@ -60,7 +65,7 @@ function initVision(selected: 'GPU' | 'CPU'): Promise<void> {
       }
     };
     current.onerror = event => { clearTimeout(timeout); reject(new Error(event.message)); };
-    current.postMessage({ type: 'init', base: new URL(import.meta.env.BASE_URL, location.href).href, delegate: selected });
+    current.postMessage({ type: 'init', base: new URL(import.meta.env.BASE_URL, location.href).href, delegate: selected, numHands: NUM_HANDS[pick] });
   });
 }
 async function fallbackCpu(reason: string): Promise<void> {
@@ -68,7 +73,7 @@ async function fallbackCpu(reason: string): Promise<void> {
   switchingDelegate = true;
   console.warn('[HAND] Switching to CPU worker:', reason);
   get('notice').textContent = '正在恢复手部识别…';
-  try { await initVision('CPU'); get('notice').textContent = '摄像头已启动。保持一只手不动，等待游戏内校准完成。'; }
+  try { await initVision('CPU'); get('notice').textContent = readyNotice; }
   catch(error) { get('notice').textContent = '手部识别启动失败：' + String(error); }
   finally { switchingDelegate = false; }
 }
@@ -105,7 +110,7 @@ async function openCamera(): Promise<void> {
       catch(error) { if (delegate === 'CPU') throw error; await initVision('CPU'); }
     }
     video.style.display = 'block'; get('empty').style.display = 'none';
-    get('notice').textContent = '摄像头已启动。保持一只手不动，等待游戏内校准完成。';
+    get('notice').textContent = readyNotice;
     get('start').textContent = '重新启动摄像头';
     lastVideoTime = -1;
     retryAt = Infinity;
@@ -117,24 +122,35 @@ async function openCamera(): Promise<void> {
     retryAt = performance.now() + 2000;
   } finally { opening = false; get<HTMLButtonElement>('start').disabled = false; }
 }
-function deliver(hands: HandGeometry[], now: number): void {
+function deliver(hands: HandGeometry[], now: number, seen = hands.length): void {
   if (hands.length > 0 || previousHands !== 0 || now - lastEmptySend >= 200) {
     connection.sendHands(hands);
     if (!hands.length) lastEmptySend = now;
   }
   previousHands = hands.length;
-  get('hands').textContent = hands.length ? '检测到 ' + hands.length + ' 只手' : '未检测到手';
+  get('hands').textContent = sim || pick === 'all' ? (hands.length ? '检测到 ' + hands.length + ' 只手' : '未检测到手')
+    : hands.length ? '跟踪最大的右手' + (seen > 1 ? ' · 画面中 ' + seen + ' 只手' : '') : seen ? '画面中 ' + seen + ' 只手，没有右手' : '未检测到手';
   if (connection.config.debug) get('debug').textContent = hands.map((h,i)=>'HAND '+(i+1)+'\nx '+h.x.toFixed(3)+'  y '+h.y.toFixed(3)+'  size '+h.size.toFixed(3)+'\npinch '+h.pinch.toFixed(2)+'  grip '+h.grip.toFixed(2)+'  roll '+h.roll.toFixed(2)).join('\n\n');
 }
-function drawHands(landmarks: readonly (readonly Landmark[])[]): void {
+const sideNames = { right: '右手', left: '左手', unknown: '?' } as const;
+function drawHands(candidates: readonly Candidate[]): void {
   ctx.clearRect(0,0,canvas.width,canvas.height);
   if (!connection.config.debug) return;
-  landmarks.forEach((points,index) => {
-    const toPixel = (p: Landmark) => ({ x: (connection.config.mirror ? 1-p.x : p.x)*canvas.width, y:p.y*canvas.height });
-    ctx.strokeStyle=index?'#e77d35':'#43bfc8';ctx.fillStyle=ctx.strokeStyle;ctx.lineWidth=3;
-    for(const chain of chains){ctx.beginPath();chain.forEach((i,n)=>{const p=toPixel(points[i]);if(n)ctx.lineTo(p.x,p.y);else ctx.moveTo(p.x,p.y);});ctx.stroke();}
-    points.forEach(raw=>{const p=toPixel(raw);ctx.beginPath();ctx.arc(p.x,p.y,4,0,Math.PI*2);ctx.fill();});
-  });
+  const toPixel = (p: Landmark) => ({ x: (connection.config.mirror ? 1-p.x : p.x)*canvas.width, y:p.y*canvas.height });
+  const font = Math.round(canvas.height/26);
+  ctx.font = '600 '+font+'px "Microsoft YaHei UI","Microsoft YaHei",sans-serif';ctx.textAlign='center';
+  let shown = 0;
+  for (const hand of candidates) {
+    // Hands sent to Unity keep the original colours; hands the right-hand filter drops are grey.
+    const color=hand.picked?(shown++?'#e77d35':'#43bfc8'):'#9aa7a8';
+    ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=hand.picked?3:2;
+    for(const chain of chains){ctx.beginPath();chain.forEach((i,n)=>{const p=toPixel(hand.points[i]);if(n)ctx.lineTo(p.x,p.y);else ctx.moveTo(p.x,p.y);});ctx.stroke();}
+    hand.points.forEach(raw=>{const p=toPixel(raw);ctx.beginPath();ctx.arc(p.x,p.y,hand.picked?4:3,0,Math.PI*2);ctx.fill();});
+    // Side and palm span under the wrist, so on-site testers can check handedness and "largest".
+    const label=sideNames[hand.side]+' '+hand.span.toFixed(2), wrist=toPixel(hand.points[0]), half=ctx.measureText(label).width/2+4;
+    const x=Math.min(canvas.width-half,Math.max(half,wrist.x)), y=Math.min(canvas.height-font*.4,wrist.y+font*1.4);
+    ctx.lineWidth=font/5;ctx.strokeStyle='#13262a';ctx.strokeText(label,x,y);ctx.fillText(label,x,y);
+  }
 }
 function drawMouse(): HandGeometry[] {
   ctx.clearRect(0,0,canvas.width,canvas.height);
@@ -159,6 +175,7 @@ window.addEventListener('keyup',e=>{mouse.spectator=e.shiftKey;});
 window.addEventListener('blur',()=>{mouse.down=false;mouse.spectator=false;});
 window.addEventListener('pagehide',()=>{connection.stop();stream?.getTracks().forEach(t=>t.stop());worker?.terminate();});
 if(sim){get('mode').textContent='鼠标模拟';get('empty').style.display='none';get('start').hidden=true;get('camera').hidden=true;get('simulate').textContent='切换到摄像头';get('notice').textContent='鼠标定位，按左键抓取，滚轮扭转。按住 Shift 添加旁观者手。';}
+else get('mode').textContent='摄像头输入 · '+(pick==='right'?'只认最大的右手':'全部手');
 connection.connect();
 function tick(): void {
   const now=performance.now();
