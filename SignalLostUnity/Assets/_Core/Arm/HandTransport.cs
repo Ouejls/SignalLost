@@ -143,8 +143,10 @@ namespace SignalLost.Core.Arm
                 {
                     var profile = Path.Combine(Application.persistentDataPath, "HandConsoleChrome");
                     Directory.CreateDirectory(profile);
+                    // 用 ShellExecute 启动：UseShellExecute = false 时 Chrome 会继承 Unity 的句柄，包括正在监听的端口，
+                    // 控制台窗口开着时端口一直被占，停 Play 甚至关掉 Unity 后再进 Play 都会报端口被占用
                     Process.Start(new ProcessStartInfo(candidate,
-                        $"--app=\"{url}\" --user-data-dir=\"{profile}\" --disable-backgrounding-occluded-windows --disable-renderer-backgrounding --disable-background-timer-throttling") { UseShellExecute = false });
+                        $"--app=\"{url}\" --user-data-dir=\"{profile}\" --disable-backgrounding-occluded-windows --disable-renderer-backgrounding --disable-background-timer-throttling") { UseShellExecute = true });
                     return;
                 }
             Status = "请在 Chrome 打开 " + url;
