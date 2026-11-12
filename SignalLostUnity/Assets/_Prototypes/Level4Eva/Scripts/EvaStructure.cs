@@ -1,7 +1,7 @@
 // 关卡 4 的可操作结构（docs/关卡设计.md 4.3）：轻 / 重 / 弹性 × 滑动 / 旋转。
 //
 // 结构只管自己的进度和外观。手的动作怎么换成进度、机器人怎么被推开，由 EvaLevel 的补偿模型决定。
-// 进度：滑动是沿导轨走过的米数，旋转是朝工作方向转过的度数；都在 0..travel 之间，反方向会退回去。
+// 进度：滑动是沿导轨走过的米数，旋转是朝工作方向转过的度数；都在 0..travel 之间，反方向会退回去（棘轮结构不退）。
 // 滑动导轨可以是圆弧：起点方向 axis，走完 travel 一共拐 arcAngle 度（0 是直线），滑块跟着切线转。
 // moving 的父物体要和面板平面对齐（世界 x 右、y 上），滑动改 localPosition（弯导轨再加 localRotation），旋转改 localRotation。
 
@@ -25,8 +25,8 @@ namespace SignalLost.Prototypes.Level4Eva
         public float arcAngle;
         [Tooltip("旋转：顺时针是工作方向（否则是逆时针）")]
         public bool clockwise = true;
-        [Tooltip("旋转：卡口偏离机器人重心，拧的时候连带侧移，要翻滚和平移两种补偿（4.4 步骤 7）")]
-        public bool lateral;
+        [Tooltip("棘轮：只能朝工作方向走，往回打滑（快拆旋钮：拧到一半手腕往回转、手还没张开时，旋钮不会跟着倒回去）")]
+        public bool ratchet;
         [Tooltip("抓取点相对 moving 中心的偏移（面板平面，米）")]
         public Vector2 gripOffset;
         [Tooltip("机械爪离抓取点多近算对准（米）")]
@@ -96,7 +96,7 @@ namespace SignalLost.Prototypes.Level4Eva
         /// <summary>改变进度（会被限制在 0..travel），返回实际改变量</summary>
         public float Advance(float delta)
         {
-            if (Done || Springing) return 0f;
+            if (Done || Springing || (ratchet && delta < 0f)) return 0f;
             var before = Progress;
             Progress = Mathf.Clamp(Progress + delta, 0f, travel);
             Apply();

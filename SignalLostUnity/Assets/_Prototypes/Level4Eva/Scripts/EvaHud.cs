@@ -203,11 +203,10 @@ namespace SignalLost.Prototypes.Level4Eva
             signal.SetVerticesDirty();
 
             // 姿态球
-            // 偏移点：抓着结构时是抓取点相对机器人的位置（碰到外圈就脱手），否则是工作位置
+            // 偏移点：工作位置（面板中心）相对机器人的位置，外圈是 1.2 米
             ball.robotRoll = robot.RollWrapped;
-            ball.offsetView = robot.ToLocal(level.Held != null ? level.Held.GripPoint : Vector2.zero);
-            ball.reach = level.reachLimit;
-            ball.limitsActive = level.Held != null;
+            ball.offsetView = robot.ToLocal(Vector2.zero);
+            ball.reach = 1.2f;
             ball.phoneTilt = thrusters.PhoneTilt;
             ball.phoneSpin = thrusters.PhoneSpin;
             ball.phoneVisible = thrusters.Ready;
@@ -219,9 +218,7 @@ namespace SignalLost.Prototypes.Level4Eva
             ball.ghostColor = level.GhostMatched ? EvaPalette.Good : EvaPalette.Info;
             ball.phoneColor = thrusters.Ready ? EvaPalette.White : EvaPalette.Warn;
             ball.SetVerticesDirty();
-            ballCaption.text = ball.limitsActive
-                ? $"翻滚 {robot.RollWrapped:+0;-0;0}°   机械臂 {level.ArmReach:0.00} / {level.reachLimit:0.00} m"
-                : $"翻滚 {robot.RollWrapped:+0;-0;0}°   离工作位置 {robot.Position.magnitude:0.00} m";
+            ballCaption.text = $"翻滚 {robot.RollWrapped:+0;-0;0}°   离工作位置 {robot.Position.magnitude:0.00} m";
             ballCaption.color = EvaPalette.Muted;
 
             // 尾焰：推进器在线时显示指令
@@ -239,7 +236,7 @@ namespace SignalLost.Prototypes.Level4Eva
             var pixelsPerMeter = 1080f / (2f * robot.Distance * Mathf.Tan(level.viewCamera.fieldOfView * 0.5f * Mathf.Deg2Rad));
             var size = level.alignRadius * pixelsPerMeter * 2f * 1.35f;
             alignFrame.rectTransform.sizeDelta = new Vector2(size, size);
-            alignFrame.color = level.AlignTranslated || step != EvaLevel.Step.Align ? EvaPalette.Good : EvaPalette.Info;
+            alignFrame.color = level.PanelCentered || step != EvaLevel.Step.Align ? EvaPalette.Good : EvaPalette.Info;
 
             // 机械爪准星
             reticle.gameObject.SetActive(level.ArmVisible && input.Ready && !level.Paused && step is >= EvaLevel.Step.Knobs and <= EvaLevel.Step.Antenna);
@@ -357,8 +354,8 @@ namespace SignalLost.Prototypes.Level4Eva
             var input = level.Input;
             if (level.Current < EvaLevel.Step.Knobs || level.Current > EvaLevel.Step.Antenna) return "";
             if (input.WeakSignal) return "机械臂信号弱 · 保持位置";
-            if (level.Held != null) return "抓住 · " + level.Held.displayName;
-            if (level.Hovered != null) return level.InReach(level.Hovered) ? "握拳抓取 · " + level.Hovered.displayName : "够不着 · 先用推进器飞近一点";
+            if (level.Held != null) return "抓住 · " + level.Held.displayName + (level.ArmStretched ? " · 机械臂伸到头了" : "");
+            if (level.Hovered != null) return "握拳抓取 · " + level.Hovered.displayName;
             return "张开手掌 · 定位机械爪";
         }
 

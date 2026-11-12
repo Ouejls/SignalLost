@@ -1,10 +1,9 @@
-// 关卡 4 的姿态球（docs/关卡设计.md 4.6）：显示机器人当前的翻滚和平移偏移；抓着结构时显示抓取点，外圈是机械臂可达范围。
+// 关卡 4 的姿态球（docs/关卡设计.md 4.6）：显示机器人当前的翻滚和离工作位置的偏移。
 // 球上叠一个手机：实线框是手机现在的姿态，半透明的虚像是「把手机摆成这样」。虚像在全游戏里只有这一个含义：
 // 步骤 1 引导倾斜和转动方向，30 秒提示时做补偿示范。
 //
 // 画法：球的上方是机器人自己的「上」。世界的上方（指针）和地平线随机器人翻滚反向转，所以机器人顺时针翻滚时
-// 指针逆时针偏。偏移点（画面方向）：抓着结构时是抓取点相对机器人的位置（碰到外圈就脱手），否则是工作位置。
-// 外圈虚线圆是机械臂可达范围（抓着结构时高亮）。翻滚不设上限，只有机器人自己 0° 的刻度。
+// 指针逆时针偏。偏移点（画面方向）是工作位置（面板中心）相对机器人的位置，外圈虚线圆是 reach 米。翻滚不设上限，只有机器人自己 0° 的刻度。
 // 手机：倾斜按 x 右、y 前（前倾画在上方）平移，绕屏幕转动按顺时针旋转；手机顶端在左（App 横屏顶端朝左）。
 
 using UnityEngine;
@@ -17,7 +16,6 @@ namespace SignalLost.Prototypes.Level4Eva
         public float robotRoll;
         public Vector2 offsetView;
         public float reach = 0.45f;
-        public bool limitsActive;
         public Vector2 phoneTilt;
         public float phoneSpin;
         public bool phoneVisible = true;
@@ -38,8 +36,8 @@ namespace SignalLost.Prototypes.Level4Eva
             var faint = new Color(color.r, color.g, color.b, 0.28f);
 
             Ring(vh, c, r, 2.5f, line, 72);
-            // 机械臂可达范围：抓着结构时（抓取点碰到它就脱手）高亮
-            DashedRing(vh, c, r * 0.78f, limitsActive ? 2f : 1.5f, limitsActive ? EvaPalette.Warn : faint, 36);
+            // 偏移点的满刻度
+            DashedRing(vh, c, r * 0.78f, 1.5f, faint, 36);
 
             // 机器人自己的 0°（固定在球上）
             Tick(vh, c, r, 0f, 14f, 3f, line);

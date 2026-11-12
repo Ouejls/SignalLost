@@ -243,6 +243,7 @@ namespace SignalLost.Prototypes.Level4Eva.Editor
                 var knobLamp = Box("Lamp", root, new Vector3(x + (i == 0 ? 0.11f : -0.11f), 0.29f, -0.02f), new Vector3(0.028f, 0.028f, 0.006f), lamp);
                 knobs[i] = Structure(knobRoot.gameObject, $"快拆旋钮 {i + 1}", EvaStructure.Weight.Light, EvaStructure.Kind.Rotate, Vector2.zero, 90f, Vector2.zero, 0.11f, -0.345f, 1f, new[] { bar }, new[] { knobLamp });
                 knobs[i].clockwise = false;
+                knobs[i].ratchet = true;
             }
             return cover;
         }
@@ -354,7 +355,7 @@ namespace SignalLost.Prototypes.Level4Eva.Editor
             return ring;
         }
 
-        /// <summary>步骤 7：天线主轴（轻·滑入卡口）+ 卡口逆时针拧 60°（重·旋转，偏离重心，拧时连带侧移）</summary>
+        /// <summary>步骤 7：天线主轴（轻·滑入卡口）+ 卡口逆时针拧 60°（重·旋转，跟着机器人的翻滚转）</summary>
         private static (EvaStructure slide, EvaStructure twist) BuildAntenna(Transform panel)
         {
             Box("ShaftRailTop", panel, new Vector3(0.37f, -0.43f, -0.03f), new Vector3(0.86f, 0.025f, 0.04f), steel);
@@ -387,7 +388,6 @@ namespace SignalLost.Prototypes.Level4Eva.Editor
             var slide = Structure(slideRoot.gameObject, "天线主轴", EvaStructure.Weight.Light, EvaStructure.Kind.Slide, new Vector2(-1f, 0f), 0.62f, Vector2.zero, 0.15f, -0.255f, 0.006f, new[] { handle });
             var twist = Structure(collar.gameObject, "天线卡口", EvaStructure.Weight.Heavy, EvaStructure.Kind.Rotate, Vector2.zero, 60f, Vector2.zero, 0.15f, -0.255f, 1f, new[] { handle }, new[] { shaftLamp });
             twist.clockwise = false;
-            twist.lateral = true;
             return (slide, twist);
         }
 

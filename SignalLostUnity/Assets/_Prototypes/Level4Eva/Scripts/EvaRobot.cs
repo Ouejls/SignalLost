@@ -6,10 +6,9 @@
 // 机器人画面坐标（local，x 右、y 上）→ 面板平面坐标：Position + RotCW(local, Roll)。
 //
 // 推进器是速度控制（4.2）：指令 × 最大速度是目标速度，实际速度按时间常数一阶逼近；指令为 0 时自动阻尼停住。
-// 抓着结构时不走 Fly：关卡用 Steer 只更新速度，再按结构的约束换成位移（Displace / RotateAbout），被挡住的分量清零。
-// MoveTo：对位吸附用的缓动。松手后不再自动回正：机器人留在被推开的位置，玩家自己飞回来。
+// 推进器全程走 Fly，抓着结构时也一样，不锁任何方向；手的反作用由关卡直接 Displace / RotateAbout。
+// 没有吸附和自动回正：机器人只被推进器和反作用移动。
 
-using System;
 using UnityEngine;
 
 namespace SignalLost.Prototypes.Level4Eva
@@ -43,16 +42,9 @@ namespace SignalLost.Prototypes.Level4Eva
         public Vector2 Velocity { get; private set; }
         /// <summary>顺时针翻滚角速度（度/秒）</summary>
         public float RollRate { get; private set; }
-        public bool Moving => moveT < 1f;
         /// <summary>翻滚折回到 (−180, 180]</summary>
         public float RollWrapped => Mathf.DeltaAngle(0f, Roll);
 
-        /// <summary>MoveTo 的缓动结束</summary>
-        public event Action Arrived;
-
-        private Vector2 moveFromPos, moveToPos;
-        private float moveFromRoll, moveToRoll, moveDuration;
-        private float moveT = 1f;
         private float shake;
         private Vector2 shakeOffset;
         private float shakeRoll;
@@ -78,41 +70,19 @@ namespace SignalLost.Prototypes.Level4Eva
             Roll = roll;
             Velocity = Vector2.zero;
             RollRate = 0f;
-            moveT = 1f;
             shake = 0f;
             Apply();
         }
 
-        /// <summary>速度清零（机械臂抓住结构时，机器人被结构撑住）</summary>
-        public void Halt()
+        /// <summary>自由飞行一步：平移指令 × 最大速度、翻滚指令 × 最大角速度是目标，实际速度一阶逼近。
+        /// pivot 给出时（抓着结构）翻滚绕这一点转，不绕自己的中心。返回这一步平移推进带来的位移（面板平面，不含绕点转的部分）</summary>
+        public Vector2 Fly(Vector2 command, float rollCommand, float dt, Vector2? pivot = null)
         {
-            Velocity = Vector2.zero;
-            RollRate = 0f;
-        }
-
-        /// <summary>只让速度向推进指令逼近、不移动（抓着结构时用：位移由关卡按约束算）</summary>
-        public void Steer(Vector2 command, float rollCommand, float dt)
-        {
-            if (dt <= 0f) return;
+            if (dt <= 0f) return Vector2.zero;
+            var start = Position;
             var blend = 1f - Mathf.Exp(-dt / Mathf.Max(0.01f, velocityTau));
             Velocity = Vector2.Lerp(Velocity, Vector2.ClampMagnitude(command, 1f) * maxSpeed, blend);
             RollRate = Mathf.Lerp(RollRate, Mathf.Clamp(rollCommand, -1f, 1f) * maxRollRate, blend);
-        }
-
-        /// <summary>按结构的约束改写实际速度（机器人画面坐标；被挡住的分量清零）</summary>
-        public void SetVelocity(Vector2 velocity, float rollRate)
-        {
-            Velocity = velocity;
-            RollRate = rollRate;
-        }
-
-        /// <summary>自由飞行一步：translate / roll 为 false 的轴不推进，速度照样阻尼到 0</summary>
-        public void Fly(Vector2 command, float rollCommand, bool translate, bool roll, float dt)
-        {
-            if (Moving || dt <= 0f) return;
-            var blend = 1f - Mathf.Exp(-dt / Mathf.Max(0.01f, velocityTau));
-            Velocity = Vector2.Lerp(Velocity, translate ? Vector2.ClampMagnitude(command, 1f) * maxSpeed : Vector2.zero, blend);
-            RollRate = Mathf.Lerp(RollRate, roll ? Mathf.Clamp(rollCommand, -1f, 1f) * maxRollRate : 0f, blend);
             var next = Position + RotCW(Velocity, Roll) * dt;
             var clamped = new Vector2(Mathf.Clamp(next.x, -flightHalfSize.x, flightHalfSize.x), Mathf.Clamp(next.y, -flightHalfSize.y, flightHalfSize.y));
             if (clamped != next)
@@ -125,51 +95,38 @@ namespace SignalLost.Prototypes.Level4Eva
                 Velocity = v;
             }
             Position = clamped;
-            Roll += RollRate * dt;
+            var turn = RollRate * dt;
+            Roll += turn;
+            var moved = clamped - start;
+            if (pivot.HasValue) Position = pivot.Value + RotCW(Position - pivot.Value, turn);
+            return moved;
+        }
+
+        /// <summary>被机械臂拽住：把位置挪到 position，去掉还在往外跑的那部分速度</summary>
+        public void HoldBack(Vector2 position)
+        {
+            var correction = RotCW(position - Position, -Roll);
+            Position = position;
+            if (correction.sqrMagnitude < 1e-12f) return;
+            var n = correction.normalized;
+            var outward = Vector2.Dot(Velocity, n);
+            if (outward < 0f) Velocity -= n * outward;
         }
 
         /// <summary>反作用：在面板平面里平移</summary>
         public void Displace(Vector2 world) => Position += world;
 
-        /// <summary>反作用：绕面板平面上的一点顺时针转 deg 度（位置跟着绕这一点转）</summary>
+        /// <summary>反作用：绕面板平面上的一点顺时针转 deg 度（位置跟着绕这一点转，那一点在画面里的位置不变）</summary>
         public void RotateAbout(Vector2 pivot, float deg)
         {
             Position = pivot + RotCW(Position - pivot, deg);
             Roll += deg;
         }
 
-        /// <summary>只改翻滚，不动位置</summary>
-        public void AddRoll(float deg) => Roll += deg;
-
-        /// <summary>缓动到指定位姿；翻滚走最短方向</summary>
-        public void MoveTo(Vector2 position, float roll, float duration)
-        {
-            moveFromPos = Position;
-            moveFromRoll = Roll;
-            moveToPos = position;
-            moveToRoll = Roll + Mathf.DeltaAngle(Roll, roll);
-            moveDuration = Mathf.Max(0.01f, duration);
-            moveT = 0f;
-            Velocity = Vector2.zero;
-            RollRate = 0f;
-        }
-
         public void Kick(float amount) => shake = Mathf.Max(shake, amount);
 
         private void Update()
         {
-            if (moveT < 1f)
-            {
-                moveT = Mathf.Min(1f, moveT + Time.deltaTime / moveDuration);
-                var s = moveT * moveT * (3f - 2f * moveT);
-                Position = Vector2.Lerp(moveFromPos, moveToPos, s);
-                Roll = Mathf.Lerp(moveFromRoll, moveToRoll, s);
-                if (moveT >= 1f)
-                {
-                    Roll = Mathf.DeltaAngle(0f, Roll);
-                    Arrived?.Invoke();
-                }
-            }
             shake = Mathf.MoveTowards(shake, 0f, Time.deltaTime * shakeDecay);
             var t = Time.time * 31f;
             shakeOffset = new Vector2(Mathf.PerlinNoise(t, 0.3f) - 0.5f, Mathf.PerlinNoise(0.7f, t) - 0.5f) * (0.08f * shake);
