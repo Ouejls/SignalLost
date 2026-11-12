@@ -17,6 +17,9 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/_Prototypes/Level2Shaft/Level2Shaft.unity
     guid: dd3a661150accbe4abfede35422e700f
+  - enabled: 1
+    path: Assets/_Prototypes/Level4Eva/Level4Eva.unity
+    guid: cc3e6c4006aaaf249a440c7c4e450fe9
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   m_UseUCBPForAssetBundles: 0
