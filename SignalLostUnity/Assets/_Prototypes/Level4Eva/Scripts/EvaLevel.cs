@@ -1,4 +1,4 @@
-// 关卡 4「舱外维修：主通信阵列」的流程（依据 docs/关卡设计.md 0、4.1–4.10）。
+// 关卡 3「舱外维修：主通信阵列」的流程（依据 docs/关卡设计.md 0、3.1–3.10）。
 //
 //   等待接入：手机连上并取得中立姿态（或按 WASD 用键盘调试）
 //   1 出舱与对位：平移和翻滚一开始就都能用；面板进了画面中央的对位框、文字转正（差 < 5°）就完成，不吸附
@@ -8,7 +8,7 @@
 //
 // 交互原则：不自动对准、不锁方向。推进器全程推动机器人（倾斜 → 平移速度，绕屏幕转动 → 翻滚角速度，上限较低），
 //   抓着结构时也一样；手机回到中立就自动阻尼停住。
-// 补偿模型（4.3）：抓着的结构只能沿自己的导轨（或绕转轴）动。手不动时手相对身子不动，结构被身子带着走它能走的那部分：
+// 补偿模型（3.3）：抓着的结构只能沿自己的导轨（或绕转轴）动。手不动时手相对身子不动，结构被身子带着走它能走的那部分：
 //   滑动取机器人位移沿导轨的分量，旋转跟着机器人的翻滚转；其余方向的移动让机械臂伸缩、弯过去。手自己的动作也不锁
 //   方向：轻结构沿它能动的方向跟着手走，跟不上的部分（重 / 弹性结构是全部）把机器人反推开——手平移 Δ，机器人反向位移
 //   Δ·k；手腕转 θ，机器人绕抓取点反向转 θ·k。手的动作先攒在机械臂余量里（handSlack / twistSlack），超出的部分才平滑地
@@ -18,7 +18,7 @@
 //   那一下）时手的动作全部不算。快拆旋钮是棘轮：只能往工作方向拧，往回转打滑。结构到位那一帧直接锁上松手，多拧、多拉的
 //   部分不推机器人。
 //   弹性结构被压着时，回弹力经机械臂一直把机器人往回顶：沿导轨的推进要超过 springForce 才往前走，松手整段弹回。
-// 可达范围（4.5）：机械臂够得到的范围就是手能指到的范围（活动框 workHalfSize），手能指到的结构都能抓。抓着东西时没有脱手：
+// 可达范围（3.5）：机械臂够得到的范围就是手能指到的范围（活动框 workHalfSize），手能指到的结构都能抓。抓着东西时没有脱手：
 //   机器人飞远了，机械臂伸到头（抓取点到了活动框边上）就把它拽住。抓着结构时翻滚绕机械爪转，不绕自己的中心。
 //   翻滚不设上限；没有自动回正、也没有归零闸门；手势要先张开再握拳才算重新抓取（边沿触发）。
 // 键盘：R 重置整关，C 重新校准手机中立姿态（Shift+C 重新校准手势），K 跳过（Shift+K 不等 60 秒），
@@ -218,7 +218,7 @@ namespace SignalLost.Prototypes.Level4Eva
             Terminal.StopVibration();
             if (sparks != null) sparks.Clear();
             Enter(Step.Waiting);
-            Debug.Log("[L4] 关卡重置");
+            Debug.Log("[L3] 关卡重置");
         }
 
         private void Update()
@@ -289,7 +289,7 @@ namespace SignalLost.Prototypes.Level4Eva
             sounds.Clack(0.6f);
             evaSounds.Lock();
             Say("对位完成 · 手机放平，机器人就悬停在原地", EvaPalette.Good);
-            Debug.Log($"[L4] 对位完成（偏 {robot.ToLocal(Vector2.zero).magnitude:0.00} m，翻滚 {robot.RollWrapped:0.0}°）");
+            Debug.Log($"[L3] 对位完成（偏 {robot.ToLocal(Vector2.zero).magnitude:0.00} m，翻滚 {robot.RollWrapped:0.0}°）");
             Enter(Step.ArmCalibrate);
         }
 
@@ -314,7 +314,7 @@ namespace SignalLost.Prototypes.Level4Eva
                 var turn = Mathf.Abs(Mathf.DeltaAngle(lastRoll, Input.RollDegrees));
                 if (speed > jumpSpeed || turn > jumpTwist)
                 {
-                    if (Time.unscaledTime >= glitchUntil) Debug.Log($"[L4] 手势跳变（手 {speed:0.0} m/s，手腕 {turn:0}°）：这一下不算手的动作");
+                    if (Time.unscaledTime >= glitchUntil) Debug.Log($"[L3] 手势跳变（手 {speed:0.0} m/s，手腕 {turn:0}°）：这一下不算手的动作");
                     glitchUntil = Time.unscaledTime + trackingSettle;
                 }
             }
@@ -386,10 +386,10 @@ namespace SignalLost.Prototypes.Level4Eva
             gripAngle = robot.Roll + Input.RollDegrees - s.AngleCW;
             Haptic(VibratePreset.Tick);
             sounds.Clack(0.3f);
-            Debug.Log($"[L4] 抓住 {s.displayName}（{s.weight}）");
+            Debug.Log($"[L3] 抓住 {s.displayName}（{s.weight}）");
         }
 
-        /// <summary>抓住结构时每帧（4.3）：推进器照常推动机器人，不锁任何方向；结构被身子带着、沿导轨或绕转轴走它能走的部分。
+        /// <summary>抓住结构时每帧（3.3）：推进器照常推动机器人，不锁任何方向；结构被身子带着、沿导轨或绕转轴走它能走的部分。
         /// 手自己的动作也不锁方向：轻结构沿它能动的方向跟着手走，跟不上的部分（重 / 弹性结构是全部）把机器人反推开</summary>
         private void Drive(float dt)
         {
@@ -507,7 +507,7 @@ namespace SignalLost.Prototypes.Level4Eva
             Say(what, EvaPalette.Warn);
         }
 
-        /// <summary>机械臂伸到头（4.5）：抓取点要跑出手的活动框时，把机器人拽回来，抓取点停在框边上；不脱手</summary>
+        /// <summary>机械臂伸到头（3.5）：抓取点要跑出手的活动框时，把机器人拽回来，抓取点停在框边上；不脱手</summary>
         private void HoldWithinReach(EvaStructure s)
         {
             var local = robot.ToLocal(s.GripPoint);
@@ -520,7 +520,7 @@ namespace SignalLost.Prototypes.Level4Eva
         private void Release()
         {
             var s = LetGo();
-            Debug.Log($"[L4] 松开 {s.displayName}（进度 {s.Progress:0.###}/{s.travel}）");
+            Debug.Log($"[L3] 松开 {s.displayName}（进度 {s.Progress:0.###}/{s.travel}）");
             if (s.weight == EvaStructure.Weight.Elastic && !s.Done)
             {
                 s.SpringBack(0.35f);
@@ -548,7 +548,7 @@ namespace SignalLost.Prototypes.Level4Eva
             sounds.Clack(0.8f);
             evaSounds.Lock();
             Burst(s.GripPoint, 10);
-            Debug.Log($"[L4] {s.displayName} 到位");
+            Debug.Log($"[L3] {s.displayName} 到位");
             switch (Current)
             {
                 case Step.Knobs:
@@ -642,7 +642,7 @@ namespace SignalLost.Prototypes.Level4Eva
                 Step.Antenna => 4,
                 _ => 5,
             };
-            Debug.Log($"[L4] 步骤 {from} → {step}");
+            Debug.Log($"[L3] 步骤 {from} → {step}");
             if ((from >= Step.Link) != (step >= Step.Link)) SendScreen();
             else SendStatus();
         }
@@ -653,14 +653,14 @@ namespace SignalLost.Prototypes.Level4Eva
             if (Current is Step.Waiting or Step.ArmCalibrate or Step.Link or Step.Complete) level = 0;
             if (level == HintLevel) return;
             HintLevel = level;
-            if (level > 0) Debug.Log($"[L4] {Current} 第 {level} 级提示（{StepTime:0} 秒）");
+            if (level > 0) Debug.Log($"[L3] {Current} 第 {level} 级提示（{StepTime:0} 秒）");
         }
 
         /// <summary>跳过当前步骤（工作人员快捷键 K）</summary>
         public void SkipStep()
         {
             if (Held != null) Release();
-            Debug.Log($"[L4] 工作人员跳过 {Current}");
+            Debug.Log($"[L3] 工作人员跳过 {Current}");
             robot.SetPose(Current is Step.Waiting ? robot.Position : Vector2.zero, Current is Step.Waiting ? robot.Roll : 0f);
             switch (Current)
             {
@@ -877,7 +877,7 @@ namespace SignalLost.Prototypes.Level4Eva
             if (pause == Paused) return;
             Paused = pause;
             Time.timeScale = pause ? 0f : 1f;
-            Debug.Log(pause ? "[L4] 终端离线 / 后台，暂停" : "[L4] 终端恢复，继续");
+            Debug.Log(pause ? "[L3] 终端离线 / 后台，暂停" : "[L3] 终端恢复，继续");
         }
 
         private void HandleKeys()
@@ -895,7 +895,7 @@ namespace SignalLost.Prototypes.Level4Eva
 
         public void Recalibrate(string source)
         {
-            Debug.Log($"[L4] 重新校准推进器中立姿态（{source}）");
+            Debug.Log($"[L3] 重新校准推进器中立姿态（{source}）");
             thrusters.Calibrate();
         }
 

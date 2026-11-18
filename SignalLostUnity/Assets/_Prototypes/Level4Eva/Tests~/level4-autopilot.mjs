@@ -1,4 +1,4 @@
-// 关卡 4 自动联调：同时扮演手机（/terminal，发 motion）和手势端（/hand，发 hand），像玩家一样走完整关并检查 PC 的回应。
+// 关卡 3 自动联调：同时扮演手机（/terminal，发 motion）和手势端（/hand，发 hand），像玩家一样走完整关并检查 PC 的回应。
 //
 // 用法（Unity 打开 Level4Eva 场景并进入 Play；不要同时开着真的手势控制台和手机，它们会把模拟连接顶掉）：
 //   node level4-autopilot.mjs [--project <SignalLostUnity 路径>] [--shots <截图目录>] [--host 127.0.0.1] [--port 8765]
@@ -146,7 +146,7 @@ class Peer {
   }
 }
 
-const phone = new Peer('手机', '/terminal', { proto: 1, code: '', device: { model: 'mock-phone (level4)', os: 'node', amplitude: true }, screen: { w: 2800, h: 1260 } });
+const phone = new Peer('手机', '/terminal', { proto: 1, code: '', device: { model: 'mock-phone (level3)', os: 'node', amplitude: true }, screen: { w: 2800, h: 1260 } });
 const handPeer = new Peer('手势端', '/hand', { proto: 1, client: 'hand', camera: { w: 1280, h: 720, fps: 30 } });
 
 const pose = { right: 0, forward: 0, spin: 0 };
@@ -302,7 +302,7 @@ async function main() {
 
   // 等待接入 → 对位
   await until((s) => s.step === 'Align', '手机校准后进入对位', 6000);
-  check(screens.some((s) => s.id === 'eva' && s.widgets.some((w) => w.id === 'thrust' && w.type === 'led')), '手机收到第四关界面（状态 + 推进器指示灯）');
+  check(screens.some((s) => s.id === 'eva' && s.widgets.some((w) => w.id === 'thrust' && w.type === 'led')), '手机收到第三关界面（状态 + 推进器指示灯）');
   check(state.thrusters.source === 'Phone' && state.thrusters.ready, '推进器来源是手机且在线');
   const v0 = state.view;
   check(Math.abs(state.robot.roll + 90) < 1 && v0[0] > 1 && v0[1] > 0.5, '开局面板在画面右上方、横过来 90°', `view=${v0.map((v) => v.toFixed(2))} roll=${state.robot.roll.toFixed(0)}`);

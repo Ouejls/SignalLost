@@ -1,4 +1,4 @@
-// 关卡 4 的 HUD（docs/关卡设计.md 4.6）：沿用关卡 1、2 的 CJK 字体栈、1920×1080 布局尺度和状态色。
+// 关卡 3 的 HUD（docs/关卡设计.md 3.6）：沿用关卡 1、2 的 CJK 字体栈、1920×1080 布局尺度和状态色。
 // 摄像机画布（ScreenSpaceCamera），截图时 HUD 一起进画面；摄像机随机器人翻滚，HUD 始终摆正。
 //   左上：站点 + 地面链路信号条    上中：步骤与目标、8 个步骤    右上：手势 / 手机 / 推进器状态
 //   左下：姿态球（翻滚、偏移、手机实际姿态与虚像）和结构读数    中央：对位框、机械爪准星、提示卡
@@ -87,7 +87,7 @@ namespace SignalLost.Prototypes.Level4Eva
 
             var identity = Panel(root, "Station", new Vector2(0, 1), new Vector2(24, -24), new Vector2(300, 108));
             Label(identity, "Station", "SL-1  /  EVA", 19, EvaPalette.Info, new Vector2(16, -12), new Vector2(270, 30));
-            Label(identity, "Location", "04  ·  舱外维修", 28, EvaPalette.White, new Vector2(16, -44), new Vector2(270, 40));
+            Label(identity, "Location", "03  ·  舱外维修", 28, EvaPalette.White, new Vector2(16, -44), new Vector2(270, 40));
             var link = Panel(root, "Link", new Vector2(0, 1), new Vector2(24, -142), new Vector2(300, 64));
             Label(link, "Title", "地面链路", 19, EvaPalette.Muted, new Vector2(16, -10), new Vector2(150, 26));
             Label(link, "Sub", "SL-1 ⇄ 地面站", 15, EvaPalette.Muted, new Vector2(16, -36), new Vector2(150, 22));

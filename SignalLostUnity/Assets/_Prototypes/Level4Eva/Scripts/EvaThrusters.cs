@@ -1,4 +1,4 @@
-// 关卡 4 的推进器输入：手机 motion → 平移指令 + 翻滚指令（依据 docs/关卡设计.md 0「输入」、4.2、4.5、4.8）。
+// 关卡 3 的推进器输入：手机 motion → 平移指令 + 翻滚指令（依据 docs/关卡设计.md 0「输入」、3.2、3.5、3.8）。
 //
 // 平移：和关卡 2 的 ShaftTilt 同一套换算。g 低通滤波，校准时的方向记为中立的「下」u；App 固定横屏、顶端朝左，
 //   手机右侧是设备 -y：右轴 r = 设备 -y 去掉 u 分量，前轴 f = r × u。当前「下」在 (r, f) 上的分量是倾斜方向，
@@ -217,7 +217,7 @@ namespace SignalLost.Prototypes.Level4Eva
             calibrated = true;
             collecting = false;
             spinFiltered = 0f;
-            Debug.Log($"[L4] 推进器校准中立姿态：g 方向 ({down.x:F2}, {down.y:F2}, {down.z:F2})");
+            Debug.Log($"[L3] 推进器校准中立姿态：g 方向 ({down.x:F2}, {down.y:F2}, {down.z:F2})");
             CalibratedNeutral?.Invoke();
         }
     }

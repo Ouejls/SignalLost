@@ -1,10 +1,10 @@
-// 关卡 4 白模场景生成器：菜单 SignalLost/关卡 4 白模/生成场景。
+// 关卡 3 白模场景生成器：菜单 SignalLost/关卡 3 白模/生成场景。
 //
-// 依据 docs/关卡设计.md 4.10：一块面板、对位框（HUD）、两颗旋钮、一块盖板、一个卡歪的模块、一块弹性挡板、一个锁定环、
+// 依据 docs/关卡设计.md 3.10：一块面板、对位框（HUD）、两颗旋钮、一块盖板、一个卡歪的模块、一块弹性挡板、一个锁定环、
 // 一个天线主轴卡口，全部用基本几何体。重新生成会覆盖 Level4Eva.unity：场景不要手改，改这里再生成。
 //
 // 面板在世界 z = 0（正面朝 -z），面板平面坐标就是世界 x、y（单位米），工作位置在面板中心正前方 2.4 米。
-// 结构的外观按 4.3 区分：轻 = 白色 / 浅灰；重 = 钢灰 + 橙黑警示条纹；弹性 = 琥珀色弯板 + 弹簧。
+// 结构的外观按 3.3 区分：轻 = 白色 / 浅灰；重 = 钢灰 + 橙黑警示条纹；弹性 = 琥珀色弯板 + 弹簧。
 // 可抓的部位（把手、T 形柄）用 M_Eva_Grip，对准时发青光、抓住时发橙光。
 
 using System;
@@ -32,12 +32,12 @@ namespace SignalLost.Prototypes.Level4Eva.Editor
 
         private static Material white, gray, steel, orange, cyan, dark, hazard, springSteel, grip, lamp, hint, labelMaterial;
 
-        [MenuItem("SignalLost/关卡 4 白模/生成场景")]
+        [MenuItem("SignalLost/关卡 3 白模/生成场景")]
         public static void Build()
         {
-            if (EditorApplication.isPlaying) throw new InvalidOperationException("先停止 Play 再生成关卡 4");
+            if (EditorApplication.isPlaying) throw new InvalidOperationException("先停止 Play 再生成关卡 3");
             if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().isDirty)
-                throw new InvalidOperationException("先保存当前场景再生成关卡 4");
+                throw new InvalidOperationException("先保存当前场景再生成关卡 3");
             Folder(Root + "/Materials");
             LoadMaterials();
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -136,7 +136,7 @@ namespace SignalLost.Prototypes.Level4Eva.Editor
             level.baffleHintRenderers = baffleHints;
             level.sparks = sparks;
             SetSerialized(gameplay.GetComponent<ShaftSounds>(), "volume", 0.55f);
-            // 开局姿态：面板在画面右上方、横过来（4.4 步骤 1）
+            // 开局姿态：面板在画面右上方、横过来（3.4 步骤 1）
             level.robot.transform.SetPositionAndRotation(new Vector3(-EvaRobot.RotCW(level.startView, level.startRoll).x, -EvaRobot.RotCW(level.startView, level.startRoll).y, -2.8f), Quaternion.Euler(0f, 0f, -level.startRoll));
 
             var network = new GameObject("SignalLostSession", typeof(Terminal), typeof(TerminalOverlay), typeof(HandTransport));
@@ -154,7 +154,7 @@ namespace SignalLost.Prototypes.Level4Eva.Editor
                 EditorBuildSettings.scenes = scenes.ToArray();
             }
             AssetDatabase.SaveAssets();
-            Debug.Log("[L4] 关卡 4 白模场景已生成：" + ScenePath);
+            Debug.Log("[L3] 关卡 3 白模场景已生成：" + ScenePath);
         }
 
         // ---------------------------------------------------------------------
@@ -221,7 +221,7 @@ namespace SignalLost.Prototypes.Level4Eva.Editor
             Box("Plate", root, Vector3.zero, new Vector3(0.92f, 0.64f, 0.03f), white);
             Box("Inset", root, new Vector3(0f, 0.04f, -0.018f), new Vector3(0.78f, 0.3f, 0.008f), gray);
             Label("SERVICE COVER", root, new Vector3(0f, 0.08f, -0.025f), 0.045f, new Color(0.18f, 0.25f, 0.28f));
-            // 往下的箭头：滑动类结构标明往哪边滑（4.4 步骤 3）
+            // 往下的箭头：滑动类结构标明往哪边滑（3.4 步骤 3）
             Box("ArrowShaft", root, new Vector3(0f, -0.08f, -0.024f), new Vector3(0.028f, 0.13f, 0.006f), orange);
             Box("ArrowHeadL", root, new Vector3(-0.026f, -0.15f, -0.024f), new Vector3(0.026f, 0.08f, 0.006f), orange).transform.localRotation = Quaternion.Euler(0f, 0f, 40f);
             Box("ArrowHeadR", root, new Vector3(0.026f, -0.15f, -0.024f), new Vector3(0.026f, 0.08f, 0.006f), orange).transform.localRotation = Quaternion.Euler(0f, 0f, -40f);
