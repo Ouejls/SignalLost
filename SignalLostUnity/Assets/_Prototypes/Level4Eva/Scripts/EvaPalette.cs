@@ -1,4 +1,4 @@
-// 关卡 4 的 HUD 和指示灯颜色：沿用关卡 1、2 的状态色（ShaftHud），保持各关一致。
+// 关卡 3 的 HUD 和指示灯颜色：沿用关卡 1、2 的状态色（ShaftHud），保持各关一致。
 
 using SignalLost.Prototypes.Level2Shaft;
 using UnityEngine;
