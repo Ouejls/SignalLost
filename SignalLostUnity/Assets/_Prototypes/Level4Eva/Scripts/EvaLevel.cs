@@ -631,7 +631,7 @@ namespace SignalLost.Prototypes.Level4Eva
                     Say("主通信阵列恢复 · 与地面的链路接通", EvaPalette.Good);
                     break;
                 case Step.Complete:
-                    Say("舱外维修完成 · 按 R 重新开始", EvaPalette.Good);
+                    Say(Application.CanStreamedLevelBeLoaded("Level4Docking") ? "舱外维修完成 · Enter 前往对接舱" : "舱外维修完成 · 按 R 重新开始", EvaPalette.Good);
                     break;
             }
             SignalBars = step switch
@@ -885,6 +885,9 @@ namespace SignalLost.Prototypes.Level4Eva
             var k = Keyboard.current;
             if (k == null) return;
             if (k.rKey.wasPressedThisFrame) ResetLevel();
+            if (Current == Step.Complete && k.enterKey.wasPressedThisFrame &&
+                Application.CanStreamedLevelBeLoaded("Level4Docking"))
+                UnityEngine.SceneManagement.SceneManager.LoadScene("Level4Docking");
             if (k.cKey.wasPressedThisFrame)
             {
                 if (k.shiftKey.isPressed) RecalibrateArm();

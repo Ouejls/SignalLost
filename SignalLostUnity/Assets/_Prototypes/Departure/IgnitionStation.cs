@@ -1,0 +1,175 @@
+using UnityEngine;
+
+namespace SignalLost.Prototypes.Departure
+{
+    public sealed class IgnitionStation : DepartureStation
+    {
+        readonly FuelHose hose=new();
+        Transform plug, cable, socket, debris, earth;
+        readonly Transform[] gates=new Transform[3];
+        int stage, locked, obstacle;
+        readonly float[] arrivals={8,16,24,32};
+        float pull, twist, lastY, escape, beat;
+        bool caught, alerted;
+        Vector2 startHand,error,aim,velocity,window;
+        readonly Vector3[] trail=new Vector3[36];
+        int samples;
+        float nextTrace;
+        Vector2 Gate => new((locked-1)*2f,.7f-pull);
+        protected override string PhoneValue => $"信号 {Mathf.CeilToInt((1-escape)*5)}/5";
+        protected override void Setup()
+        {
+            plug=Piece("软管接头",PrimitiveType.Capsule,hose.Position,Vector3.one*.24f,amber);
+            cable=Piece("燃料主管",PrimitiveType.Cylinder,hose.Position,Vector3.one,metal);
+            socket=Piece("捕获接口",PrimitiveType.Cube,FuelHose.Socket,new Vector3(.68f,.65f,.4f),aqua);
+            for(int i=0;i<3;i++)
+            {
+                gates[i]=Piece("点火闸 "+(i+1),PrimitiveType.Cube,new Vector3((i-1)*2,.7f,0),new Vector3(.85f,.26f,.42f),metal);
+                gates[i].gameObject.SetActive(false);
+            }
+            debris=Piece("碎片",PrimitiveType.Cube,Vector3.zero,Vector3.one*.4f,metal);
+            debris.gameObject.SetActive(false);
+            earth=Piece("后视地球",PrimitiveType.Sphere,new Vector3(-4,-2.4f,.5f),Vector3.one,aqua);
+            earth.gameObject.SetActive(false);
+            Phase("06　接通燃料线","抓住左侧接头，左右倾斜泵大摆幅，向右摆起时松手。");
+        }
+        protected override void Tick(float dt)
+        {
+            if(stage==0)
+            {
+                if(pressed && Near(hand,hose.Position,.75f)) { hose.Grab(); startHand=hand; }
+                if(released) { if(arm.Tracking) hose.Throw(); else hose.Reset(); }
+                hose.Advance(dt,lean,hand-startHand);
+                if(age>=nextTrace)
+                {
+                    trail[samples++%trail.Length]=hose.Position;
+                    nextTrace=age+.045f;
+                }
+                plug.position=hose.Position;
+                Vector3 delta=hose.Position-hose.Anchor;
+                cable.position=hose.Anchor+delta*.5f; cable.up=delta.normalized;
+                cable.localScale=new Vector3(.07f,delta.magnitude*.5f,.07f);
+                readings=$"接头速度 {hose.Velocity.magnitude:F1} m/s　侧向偏移 {hose.Position.z:F1} m";
+                if(age>=30 && age>=beat) { TerminalTick(); beat=age+.9f; }
+                if(hose.Current==FuelHose.State.Connected)
+                {
+                    stage=1; foreach(var t in new[]{plug,cable,socket}) t.gameObject.SetActive(false);
+                    foreach(var g in gates) g.gameObject.SetActive(true);
+                    Phase("06　点火控制台","反向倾斜稳住圆点，再抓住亮起的闸，下拉到底并顺时针拧 90°。");
+                    Report("燃料线接通","confirm");
+                }
+            }
+            else if(stage==1)
+            {
+                error=lean+Disturbance(age,.42f+locked*.12f);
+                hand+=new Vector2(Mathf.Sin(age*19),Mathf.Cos(age*16))*error.magnitude*.28f;
+                bool steady=error.magnitude<=.33f;
+                if(pressed && steady && Near(hand,Gate,.65f)) { caught=true; lastY=hand.y; }
+                if(caught && !steady) Report("偏出稳定区，点火闸脱手","warn");
+                if(!grip || !steady) caught=false;
+                if(caught)
+                {
+                    if(pull<1.2f) pull=Mathf.Clamp(pull+lastY-hand.y,0,1.2f);
+                    else twist+=Mathf.Max(0,turn);
+                    lastY=hand.y;
+                }
+                else pull=Mathf.MoveTowards(pull,Mathf.Min(pull,.64f),dt*.35f);
+                var gate=gates[locked];
+                gate.position=Gate; gate.rotation=Quaternion.Euler(0,0,-twist); Tint(gate,amber);
+                readings=$"已锁定 {locked}/3　行程 {pull/1.2f:P0}　角度 {twist:F0}°";
+                if(twist>=90)
+                {
+                    Tint(gate,aqua); locked++; caught=false; pull=twist=0; Report("点火闸锁定","confirm");
+                    if(locked==3)
+                    {
+                        stage=2; foreach(var g in gates) g.gameObject.SetActive(false);
+                        earth.gameObject.SetActive(true);
+                        Phase("06　脱离轨道","倾斜控制推力十字，追踪窗口。碎片掠过时暂时避开航线。");
+                        Report("主推进器点火","impact");
+                    }
+                }
+            }
+            else if(stage==2)
+            {
+                velocity=Vector2.Lerp(velocity,lean*1.8f,1-Mathf.Exp(-dt*3));
+                aim=Vector2.ClampMagnitude(aim+velocity*dt,3f);
+                if(age<60) window=Disturbance(age*.55f,.94f);
+                float radius=age>=60 ? 1.25f:.48f;
+                if(Near(aim,window,radius)) escape=Mathf.Min(1,escape+dt/30);
+                bool warning=obstacle<arrivals.Length && arrivals[obstacle]-age<=2;
+                debris.gameObject.SetActive(warning);
+                if(warning)
+                {
+                    if(!alerted) { Report("碎片进入轨道窗口","warn"); alerted=true; }
+                    float remaining=arrivals[obstacle]-age;
+                    debris.position=window+Vector2.right*remaining*2;
+                    if(remaining<=0)
+                    {
+                        if(Near(aim,window,.7f)) { escape=Mathf.Max(0,escape-.06f); Report("撞击 · 航线偏移","impact"); }
+                        obstacle++; alerted=false;
+                    }
+                }
+                earth.localScale=Vector3.one*Mathf.Lerp(1,.22f,escape);
+                readings=$"逃逸 {escape:P0}　{PhoneValue}";
+                if(escape>=1) { stage=3; Phase("轨道脱离完成","任务结束。"); Report("已脱离地球轨道","confirm"); }
+            }
+        }
+        void TerminalTick() => SignalLost.Prototypes.PhoneTerminal.Terminal.Vibrate("tick");
+        protected override void SkipStep()
+        {
+            if(stage==0)
+            {
+                foreach(var t in new[]{plug,cable,socket}) t.gameObject.SetActive(false);
+                foreach(var g in gates) g.gameObject.SetActive(true);
+                stage=1;
+                Phase("06　点火控制台","稳住控制台，下拉点火闸并拧转。");
+            }
+            else if(stage==1)
+            {
+                foreach(var g in gates) g.gameObject.SetActive(false);
+                earth.gameObject.SetActive(true);
+                stage=2;
+                Phase("06　脱离轨道","倾斜追踪窗口，避开碎片。");
+            }
+            else if(stage==2) { escape=1; stage=3; Phase("轨道脱离完成","任务结束。"); }
+        }
+        protected override void Instruments()
+        {
+            if(stage==0)
+            {
+                Mark(FuelHose.Socket+Vector3.up*.65f,"燃料接口");
+                Vector2 radar=new(Screen.width*.84f,Screen.height*.34f);
+                float scale=Screen.height*.033f;
+                Ring(radar,scale*3,metal);
+                Line(radar,radar+new Vector2(lean.x,-lean.y)*scale,amber);
+                for(int i=1;i<Mathf.Min(samples,trail.Length);i++)
+                {
+                    Vector3 a=trail[(samples-i-1)%trail.Length], b=trail[(samples-i)%trail.Length];
+                    Line(radar+new Vector2(a.x,-a.z)*scale,radar+new Vector2(b.x,-b.z)*scale,aqua);
+                }
+                Vector2 port=radar+new Vector2(FuelHose.Socket.x,-FuelHose.Socket.z)*scale;
+                Ring(port,4,amber);
+                if(hose.Current==FuelHose.State.Swinging && hose.Position.y>-.45f)
+                    for(int i=1;i<=8;i++) {float t=i*.05f; Mark(hose.Position+hose.Velocity*t+.5f*hose.Gravity*t*t,"·");}
+            }
+            else if(stage==1) Stability(error);
+            else if(stage==2)
+            {
+                Mark(aim,"+",30); Mark(window,"□",age>=60?96:52);
+                Mark(new Vector2(-4,-3),"后视");
+                if(alerted) Mark(window+Vector2.up*.55f,"〈 碎片 〉");
+                for(int i=0;i<(int)(escape*35);i++)
+                {
+                    float x=Mathf.Repeat(i*.618f+Time.time*.13f,1)*Screen.width;
+                    float y=Mathf.Repeat(i*.783f+Time.time*2,1)*Screen.height;
+                    GUI.DrawTexture(new Rect(x,y,6,1),Texture2D.whiteTexture);
+                }
+            }
+            for(int i=0;i<5;i++)
+            {
+                var bottom=new Vector2(Screen.width-85+i*12,Screen.height-30);
+                Line(bottom,bottom-Vector2.up*(6+i*4),i<Mathf.CeilToInt((1-escape)*5)?aqua:metal,6);
+            }
+        }
+    }
+}
