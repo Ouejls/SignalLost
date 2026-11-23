@@ -12,6 +12,15 @@ namespace SignalLost.Prototypes.Departure.Editor
 {
     public static class DepartureSceneBuilder
     {
+        [MenuItem("SignalLost/远航准备/从第四关开始试玩")]
+        public static void PlayDeparture()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode ||
+                !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            EditorSceneManager.OpenScene(DockingSceneBuilder.ScenePath);
+            EditorApplication.isPlaying = true;
+        }
+
         [MenuItem("SignalLost/远航准备/生成第四至六关")]
         public static void Generate()
         {

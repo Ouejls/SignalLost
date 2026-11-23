@@ -19,12 +19,15 @@ namespace SignalLost.Prototypes.Departure
         int sampleIndex;
         readonly Vector2 rack=new(-3,0), well=new(3,0), tray=new(0,-2);
         Transform core, carried;
+        Transform aperture;
         int slot=-1, service=-1, fixedCount, controls;
         float yaw=150, pitch, angle, hot, roll, hold, pull, lastY, power, stable;
         bool latched, inside, turning, overrideDown, authorized, pulling, balancing, finished;
         Vector2 drive,error;
         protected override bool ShowOverride => fixedCount==3 && !authorized && pitch>70;
-        protected override string PhoneValue => $"功率 {power:P0}　新棒 {fixedCount}/3";
+        protected override string PhoneValue => ShowOverride
+            ? $"按住覆盖按钮　{Mathf.Clamp01(hold/2f):P0}"
+            : $"功率 {power:P0}　新棒 {fixedCount}/3";
         protected override void OnEnable()
         {
             base.OnEnable();
@@ -43,6 +46,15 @@ namespace SignalLost.Prototypes.Departure
         {
             core=new GameObject("万向核心").transform;
             core.SetParent(transform,false);
+            aperture=new GameObject("检修口").transform;
+            aperture.SetParent(transform,false);
+            for(int i=0;i<12;i++)
+            {
+                var rotation=Quaternion.Euler(0,0,i*30f);
+                var edge=Piece("屏蔽环",PrimitiveType.Cube,rotation*(Vector3.up*1.7f)+Vector3.back*.45f,
+                    new Vector3(.88f,.12f,.34f),i%3==0 ? amber : metal,aperture);
+                edge.localRotation=rotation;
+            }
             Piece("屏蔽球",PrimitiveType.Sphere,Vector3.zero,Vector3.one*2.5f,metal,core);
             for(int i=0;i<6;i++)
             {
@@ -91,6 +103,7 @@ namespace SignalLost.Prototypes.Departure
             if(balancing)
             {
                 error=Disturbance(age*(1+power*.35f),.4f+power*.28f)+lean;
+                core.localPosition=Vector2.ClampMagnitude(error,1)*.32f;
                 if(error.magnitude<.33f) power=Mathf.Min(1,power+dt/12);
                 stable=power>=1 && error.magnitude<.33f ? stable+dt : 0;
                 readings=$"核心功率 {power:P0}　保持 {stable:F1}/3 秒";
@@ -232,12 +245,19 @@ namespace SignalLost.Prototypes.Departure
         }
         protected override void Instruments()
         {
-            if(balancing) { Stability(error); return; }
+            if(balancing) { Stability(finished ? Vector2.zero : error); return; }
             Mark(rack,"新棒架"); Mark(well,"废料井"); Mark(tray,"接料盘");
             if(fixedCount==3 && controls<3) Mark(new Vector2((controls-1)*.8f,.4f-pull),"▼ 控制棒");
             else if(latched) Mark(Vector2.zero,(slot+1).ToString());
             for(int i=0;i<6;i++) Mark(new Vector2((i-2.5f)*.8f,-3),$"{i+1} {(rods[i]==Rod.Fixed?"✓":Time.time<cool[i]?"热":diagnosed[i]?(Fault(i)?"!":"好"):"?")}");
             var origin=new Vector2(Screen.width*.83f,Screen.height*.31f);
+            if(service>=0 && rods[service]==Rod.CarryOld)
+            {
+                var position=view.WorldToScreenPoint(hand);
+                var center=new Vector2(position.x,Screen.height-position.y);
+                Ring(center,20,Color.Lerp(Color.red,Color.white,hot/5));
+                Mark(hand+Vector2.up*.42f,$"{Mathf.Max(0,hot):F1}s");
+            }
             Ring(origin,32,metal);
             float rad=yaw/200f*2.4f;
             Line(origin,origin+new Vector2(Mathf.Sin(rad),-Mathf.Cos(rad))*30,Mathf.Abs(yaw)>189?Color.red:aqua);
