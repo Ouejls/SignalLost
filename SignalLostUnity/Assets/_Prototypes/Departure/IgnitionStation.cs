@@ -7,6 +7,9 @@ namespace SignalLost.Prototypes.Departure
         readonly FuelHose hose=new();
         Transform plug, cable, socket, debris, earth;
         readonly Transform[] gates=new Transform[3];
+        readonly Transform[] gateRails=new Transform[3], lamps=new Transform[3];
+        Transform console;
+        float impactAt=-10f;
         int stage, locked, obstacle;
         readonly float[] arrivals={8,16,24,32};
         float pull, twist, lastY, escape, beat;
@@ -22,10 +25,16 @@ namespace SignalLost.Prototypes.Departure
             plug=Piece("软管接头",PrimitiveType.Capsule,hose.Position,Vector3.one*.24f,amber);
             cable=Piece("燃料主管",PrimitiveType.Cylinder,hose.Position,Vector3.one,metal);
             socket=Piece("捕获接口",PrimitiveType.Cube,FuelHose.Socket,new Vector3(.68f,.65f,.4f),aqua);
+            console=Piece("点火控制台",PrimitiveType.Cube,new Vector3(0,0,1),new Vector3(6.4f,2.8f,.4f),metal*.55f);
+            console.gameObject.SetActive(false);
             for(int i=0;i<3;i++)
             {
                 gates[i]=Piece("点火闸 "+(i+1),PrimitiveType.Cube,new Vector3((i-1)*2,.7f,0),new Vector3(.85f,.26f,.42f),metal);
                 gates[i].gameObject.SetActive(false);
+                gateRails[i]=Piece("导槽",PrimitiveType.Cube,new Vector3((i-1)*2,.1f,.4f),new Vector3(.15f,1.65f,.16f),metal);
+                lamps[i]=Piece("锁定灯",PrimitiveType.Sphere,new Vector3((i-1)*2,1.02f,.3f),Vector3.one*.2f,metal);
+                gateRails[i].gameObject.SetActive(false);
+                lamps[i].gameObject.SetActive(false);
             }
             debris=Piece("碎片",PrimitiveType.Cube,Vector3.zero,Vector3.one*.4f,metal);
             debris.gameObject.SetActive(false);
@@ -54,7 +63,7 @@ namespace SignalLost.Prototypes.Departure
                 if(hose.Current==FuelHose.State.Connected)
                 {
                     stage=1; foreach(var t in new[]{plug,cable,socket}) t.gameObject.SetActive(false);
-                    foreach(var g in gates) g.gameObject.SetActive(true);
+                    SetConsole(true);
                     Phase("06　点火控制台","反向倾斜稳住圆点，再抓住亮起的闸，下拉到底并顺时针拧 90°。");
                     Report("燃料线接通","confirm");
                 }
@@ -75,14 +84,16 @@ namespace SignalLost.Prototypes.Departure
                 }
                 else pull=Mathf.MoveTowards(pull,Mathf.Min(pull,.64f),dt*.35f);
                 var gate=gates[locked];
+                Tint(lamps[locked],steady ? amber : Color.red);
                 gate.position=Gate; gate.rotation=Quaternion.Euler(0,0,-twist); Tint(gate,amber);
                 readings=$"已锁定 {locked}/3　行程 {pull/1.2f:P0}　角度 {twist:F0}°";
                 if(twist>=90)
                 {
-                    Tint(gate,aqua); locked++; caught=false; pull=twist=0; Report("点火闸锁定","confirm");
+                    Tint(gate,aqua); Tint(lamps[locked],aqua);
+                    locked++; caught=false; pull=twist=0; Report("点火闸锁定","confirm");
                     if(locked==3)
                     {
-                        stage=2; foreach(var g in gates) g.gameObject.SetActive(false);
+                        stage=2; SetConsole(false); impactAt=Time.time;
                         earth.gameObject.SetActive(true);
                         Phase("06　脱离轨道","倾斜控制推力十字，追踪窗口。碎片掠过时暂时避开航线。");
                         Report("主推进器点火","impact");
@@ -107,7 +118,12 @@ namespace SignalLost.Prototypes.Departure
                     debris.position=window+Vector2.right*remaining*2;
                     if(remaining<=0)
                     {
-                        if(Near(aim,window,.7f)) { escape=Mathf.Max(0,escape-.06f); Report("撞击 · 航线偏移","impact"); }
+                        if(Near(aim,window,.7f))
+                        {
+                            escape=Mathf.Max(0,escape-.06f);
+                            impactAt=Time.time;
+                            Report("撞击 · 航线偏移","impact");
+                        }
                         obstacle++; alerted=false;
                     }
                 }
@@ -117,18 +133,28 @@ namespace SignalLost.Prototypes.Departure
             }
         }
         void TerminalTick() => SignalLost.Prototypes.PhoneTerminal.Terminal.Vibrate("tick");
+        void SetConsole(bool visible)
+        {
+            console.gameObject.SetActive(visible);
+            for(int i=0;i<gates.Length;i++)
+            {
+                gates[i].gameObject.SetActive(visible);
+                gateRails[i].gameObject.SetActive(visible);
+                lamps[i].gameObject.SetActive(visible);
+            }
+        }
         protected override void SkipStep()
         {
             if(stage==0)
             {
                 foreach(var t in new[]{plug,cable,socket}) t.gameObject.SetActive(false);
-                foreach(var g in gates) g.gameObject.SetActive(true);
+                SetConsole(true);
                 stage=1;
                 Phase("06　点火控制台","稳住控制台，下拉点火闸并拧转。");
             }
             else if(stage==1)
             {
-                foreach(var g in gates) g.gameObject.SetActive(false);
+                SetConsole(false);
                 earth.gameObject.SetActive(true);
                 stage=2;
                 Phase("06　脱离轨道","倾斜追踪窗口，避开碎片。");
@@ -157,6 +183,14 @@ namespace SignalLost.Prototypes.Departure
             else if(stage==1) Stability(error);
             else if(stage==2)
             {
+                float impact=Mathf.Clamp01(1-(Time.time-impactAt)/.35f);
+                if(impact>0)
+                {
+                    var old=GUI.color;
+                    GUI.color=new Color(1f,.65f,.3f,impact*.36f);
+                    GUI.DrawTexture(new Rect(0,0,Screen.width,Screen.height),Texture2D.whiteTexture);
+                    GUI.color=old;
+                }
                 Mark(aim,"+",30);
                 float radius=age>=60 ? 1.25f:.48f;
                 Vector3 projected=view.WorldToScreenPoint(window);

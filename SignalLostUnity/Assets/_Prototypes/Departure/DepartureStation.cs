@@ -86,7 +86,12 @@ namespace SignalLost.Prototypes.Departure
         protected void Update()
         {
             var k=Keyboard.current;
-            if(k!=null && k.rKey.wasPressedThisFrame) { SceneManager.LoadScene(gameObject.scene.name); return; }
+            if(k!=null && k.rKey.wasPressedThisFrame)
+            {
+                Terminal.Instance?.KeepForNextScene();
+                SceneManager.LoadScene(gameObject.scene.name);
+                return;
+            }
             if(k!=null && k.tabKey.wasPressedThisFrame)
                 arm.SelectSource(arm.Source==ArmInputRouter.InputSource.Hand ? ArmInputRouter.InputSource.KeyboardMouse : ArmInputRouter.InputSource.Hand);
             lean=tilt.Deflection / tilt.MaxDeflection;
