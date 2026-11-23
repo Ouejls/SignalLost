@@ -90,6 +90,7 @@ namespace SignalLost.Prototypes.Level4Docking
             if (Stage == Phase.Complete && keys?.enterKey.wasPressedThisFrame == true &&
                 Application.CanStreamedLevelBeLoaded("Level5Reactor"))
             {
+                Terminal.Instance?.KeepForNextScene();
                 UnityEngine.SceneManagement.SceneManager.LoadScene("Level5Reactor");
                 return;
             }

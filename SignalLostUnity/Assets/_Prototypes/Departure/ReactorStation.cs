@@ -82,7 +82,10 @@ namespace SignalLost.Prototypes.Departure
             if(finished)
             {
                 if(Keyboard.current?.enterKey.wasPressedThisFrame==true && Application.CanStreamedLevelBeLoaded("Level6Ignition"))
+                {
+                    Terminal.Instance?.KeepForNextScene();
                     SceneManager.LoadScene("Level6Ignition");
+                }
                 return;
             }
             if(balancing)
@@ -127,7 +130,14 @@ namespace SignalLost.Prototypes.Departure
             }
             Aim(dt);
             carried.gameObject.SetActive(false);
-            if(!latched) { readings=$"软管 {yaw:F0}° / ±200°　俯仰 {pitch:F0}°　目标纬度 ±30°"; return; }
+            if(!latched)
+            {
+                int nearest=Mathf.RoundToInt(Mathf.Repeat(yaw-150f,360f)/60f)%6;
+                float bearing=Mathf.DeltaAngle(yaw-150f,nearest*60f);
+                readings=$"软管 {yaw:F0}° / ±200°　最近插槽 {nearest+1}　水平差 {bearing:+0;-0;0}°　俯仰 {pitch:F0}° → {(nearest%2==0?30:-30)}°";
+                hint=Mathf.Abs(yaw)>196f ? "软管已绷紧。向相反方向转动核心绕行。" : "左右倾斜选插槽，前后倾斜对准纬度，再回正手机吸附。";
+                return;
+            }
             int i=slot;
             bool hovering=Near(hand,Vector2.zero,.65f) && arm.Ready && arm.Tracking;
             if(hovering) observed[i]+=dt;
@@ -139,9 +149,20 @@ namespace SignalLost.Prototypes.Departure
             }
             if(hovering && (i!=2 || spike)) diagnosed[i]=true;
             var rod=rods[i];
+            hint=rod switch
+            {
+                Rod.Old => "在中央插槽悬停读取输出和温度。握住锁环，顺时针转动解锁。",
+                Rod.CarryOld => "把旧棒移到右侧废料井，张开手。",
+                Rod.Tray => hot>0 ? $"接料盘正在冷却，还剩 {hot:F1} 秒。" : "从下方接料盘抓起旧棒，再送入右侧废料井。",
+                Rod.Empty => "从左侧架上抓起新棒。",
+                Rod.CarryNew => "保持抓取，在中央插槽前拧腕，使接口角差接近零。",
+                Rod.Inserted => "顺时针拧转 90° 锁死。可松手回腕，再次抓住锁环。",
+                _ => "新棒已锁死。放开手，让手机回正后大幅倾斜，转向下一个插槽。"
+            };
             readings=$"插槽 {i+1}　软管 {yaw:F0}°　已换 {fixedCount}/3　";
             if(hovering) readings+=$"输出 {(Fault(i)&&i!=2&&rod!=Rod.Fixed?12:98)}%　温度 {(spike&&rod!=Rod.Fixed?135:68)}°　";
             if(cool[i]>Time.time) readings+=$"冷却 {cool[i]-Time.time:F1}s";
+            if(turning) readings+=$"　锁环 {angle:F0}° / 90°";
             if(rod==Rod.Old || rod==Rod.Inserted)
             {
                 if(pressed && hovering) turning=true;
