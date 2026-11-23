@@ -95,7 +95,9 @@ namespace SignalLost.Prototypes.Departure
                 aim=Vector2.ClampMagnitude(aim+velocity*dt,3f);
                 if(age<60) window=Disturbance(age*.55f,.94f);
                 float radius=age>=60 ? 1.25f:.48f;
-                if(Near(aim,window,radius)) escape=Mathf.Min(1,escape+dt/30);
+                Vector2 guidance=aim-window;
+                if(Mathf.Max(Mathf.Abs(guidance.x),Mathf.Abs(guidance.y))<=radius)
+                    escape=Mathf.Min(1,escape+dt/30);
                 bool warning=obstacle<arrivals.Length && arrivals[obstacle]-age<=2;
                 debris.gameObject.SetActive(warning);
                 if(warning)
@@ -155,7 +157,16 @@ namespace SignalLost.Prototypes.Departure
             else if(stage==1) Stability(error);
             else if(stage==2)
             {
-                Mark(aim,"+",30); Mark(window,"□",age>=60?96:52);
+                Mark(aim,"+",30);
+                float radius=age>=60 ? 1.25f:.48f;
+                Vector3 projected=view.WorldToScreenPoint(window);
+                Vector2 center=new(projected.x,Screen.height-projected.y);
+                float half=radius*Screen.height/(2*view.orthographicSize);
+                Vector2 h=Vector2.right*half, v=Vector2.up*half;
+                Line(center-h-v,center+h-v,aqua);
+                Line(center+h-v,center+h+v,aqua);
+                Line(center+h+v,center-h+v,aqua);
+                Line(center-h+v,center-h-v,aqua);
                 Mark(new Vector2(-4,-3),"后视");
                 if(alerted) Mark(window+Vector2.up*.55f,"〈 碎片 〉");
                 for(int i=0;i<(int)(escape*35);i++)

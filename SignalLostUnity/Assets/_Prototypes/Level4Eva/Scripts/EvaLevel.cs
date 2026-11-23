@@ -887,7 +887,10 @@ namespace SignalLost.Prototypes.Level4Eva
             if (k.rKey.wasPressedThisFrame) ResetLevel();
             if (Current == Step.Complete && k.enterKey.wasPressedThisFrame &&
                 Application.CanStreamedLevelBeLoaded("Level4Docking"))
+            {
+                Terminal.Instance?.KeepForNextScene();
                 UnityEngine.SceneManagement.SceneManager.LoadScene("Level4Docking");
+            }
             if (k.cKey.wasPressedThisFrame)
             {
                 if (k.shiftKey.isPressed) RecalibrateArm();

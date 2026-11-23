@@ -36,7 +36,7 @@ namespace SignalLost.Prototypes.Departure.Editor
             light.type=LightType.Directional;
             light.transform.rotation=Quaternion.Euler(22,-30,0);
             light.intensity=1.6f;
-            var net=new GameObject("SignalLostSession",typeof(Terminal),typeof(TerminalOverlay),typeof(HandTransport));
+            var net=new GameObject("SignalLostSession",typeof(SignalLost.Prototypes.Departure.DepartureSession),typeof(Terminal),typeof(TerminalOverlay),typeof(HandTransport));
             Flag(net.GetComponent<Terminal>(),"enableHandEndpoint",true);
             Flag(net.GetComponent<TerminalOverlay>(),"visible",false);
             Flag(net.GetComponent<HandTransport>(),"debugOverlay",false);
