@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using SignalLost.Core.Arm;
+using SignalLost.Prototypes.Departure;
 using SignalLost.Prototypes.Level2Shaft;
 using SignalLost.Prototypes.Level4Eva;
 using SignalLost.Prototypes.PhoneTerminal;
@@ -27,6 +28,7 @@ namespace SignalLost.Prototypes.Level4Docking
         private ShaftSounds metal;
         private float age, flash, noticeTime, signalFlash;
         private string notice;
+        private bool continueRequested;
         private static readonly string[] Titles = { "追踪与同步", "推进器故障", "应急锁扣", "开启舱门", "冷冻货舱", "对接完成" };
         private static readonly string[] Prompts = {
             "跟住橙色标记，保持转速与角度同步 2 秒。回正后环仍会转。", "跟住标记，同时让小窗里的补给舱回到准星。",
@@ -43,12 +45,28 @@ namespace SignalLost.Prototypes.Level4Docking
             hud.Initialize(portView);
             Restart();
         }
-        private void OnEnable() => Terminal.Connected += PhoneScreen;
-        private void OnDisable() => Terminal.Connected -= PhoneScreen;
+        private void OnEnable()
+        {
+            Terminal.Connected += PhoneScreen;
+            Terminal.InputReceived += PhoneInput;
+        }
+        private void OnDisable()
+        {
+            Terminal.Connected -= PhoneScreen;
+            Terminal.InputReceived -= PhoneInput;
+        }
+        private void PhoneInput(InputData input)
+        {
+            if (Stage == Phase.Complete && input.Widget == "continue" && input.IsPress)
+                continueRequested = true;
+        }
         private void PhoneScreen()
         {
-            Terminal.Screen(new ScreenData { Id = "docking", Theme = Theme.Normal, Widgets = new List<Widget> {
-                Widget.Text("status", "对接任务", Titles[(int)Stage], span: 3), Widget.Button("calibrate", "姿态回正") } });
+            var widgets = new List<Widget> { Widget.Text("status", "对接任务", Titles[(int)Stage], span: 4) };
+            if (Stage <= Phase.Approach) widgets.Add(Widget.Button("calibrate", "姿态回正", span: 4));
+            if (Stage == Phase.Complete && Application.CanStreamedLevelBeLoaded("Level5Reactor"))
+                widgets.Add(Widget.Button("continue", "进入反应堆厅", span: 4));
+            Terminal.Screen(new ScreenData { Id = "docking", Theme = Theme.Normal, Widgets = widgets });
         }
         private void Restart()
         {
@@ -59,11 +77,11 @@ namespace SignalLost.Prototypes.Level4Docking
             Enter(Phase.Sync);
             sparks.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             flash = signalFlash = 0;
-            PhoneScreen();
         }
         private void Enter(Phase next)
         {
             Stage = next;
+            continueRequested = false;
             age = noticeTime = 0f;
             bool outside = next <= Phase.Approach;
             exterior.SetActive(outside);
@@ -76,7 +94,7 @@ namespace SignalLost.Prototypes.Level4Docking
             if (next == Phase.Cargo) { frost.Play(); metal.Hum(); }
             else if (next == Phase.Sync) frost.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             if (next == Phase.Latch) air.Play(); else air.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-            if (Terminal.IsOnline) Terminal.Set("status", Titles[(int)next]);
+            if (Terminal.IsOnline) PhoneScreen();
         }
         private void Message(string value, string preset)
         {
@@ -87,11 +105,11 @@ namespace SignalLost.Prototypes.Level4Docking
         private void Update()
         {
             var keys = Keyboard.current;
-            if (Stage == Phase.Complete && keys?.enterKey.wasPressedThisFrame == true &&
+            if (Stage == Phase.Complete && (continueRequested || keys?.enterKey.wasPressedThisFrame == true) &&
                 Application.CanStreamedLevelBeLoaded("Level5Reactor"))
             {
-                Terminal.Instance?.KeepForNextScene();
-                UnityEngine.SceneManagement.SceneManager.LoadScene("Level5Reactor");
+                continueRequested = false;
+                DepartureSession.Load("Level5Reactor");
                 return;
             }
             if (keys != null && keys.rKey.wasPressedThisFrame) Restart();
@@ -115,6 +133,7 @@ namespace SignalLost.Prototypes.Level4Docking
         private void Fly(float dt)
         {
             float oldError = flight.AngleError;
+            if (!controls.Ready) flight.InterruptSync();
             var outcome = controls.Ready ? flight.Advance(dt, controls.Wheel, controls.Tilt) : DockingFlight.Outcome.Flying;
             switch (outcome)
             {
@@ -189,17 +208,21 @@ namespace SignalLost.Prototypes.Level4Docking
             else if (Stage == Phase.Hatch) data = $"锁扣  3 / 3     舱门手轮  {latch.Wheel:F0}° / 180°";
             else data = CargoLabel();
             string prompt = noticeTime > 0 ? notice : Prompts[(int)Stage];
-            if (Stage == Phase.Complete) prompt += "　Enter 进入反应堆厅";
-            if (outside && !controls.Ready) prompt = "竖握手机，保持正对屏幕以校准。电脑试玩按 Tab。";
-            if (!outside && Stage <= Phase.Hatch && !arm.Ready) prompt = "右手张开，面对摄像头保持不动以校准。电脑试玩按 Tab。";
+            if (Stage == Phase.Complete && Application.CanStreamedLevelBeLoaded("Level5Reactor"))
+                prompt = "手机点「进入反应堆厅」，或在电脑按 Enter。";
+            if (outside && !controls.Ready)
+                prompt = Terminal.IsOnline ? "手机竖握，屏幕朝自己，静止半秒校准。" : "按 F1 查看手机配对码，或按 Tab 使用键鼠。";
+            if (!outside && Stage <= Phase.Hatch && !arm.Ready && noticeTime <= 0f)
+                prompt = "放下手机，右手张开面对摄像头，保持不动以校准。键鼠试玩按 Tab。";
             string help = controls.KeyboardMode ? (outside ? "A / D 加扭矩　方向键追踪" : "鼠标定位　按住左键抓取　E 顺时针拧") :
                 (outside ? "手机竖握　左右转动加扭矩　C 回正" : "右手移动　握拳抓取　顺时针拧腕");
-            if (age >= 15 && Stage <= Phase.Hatch) prompt += "\n" + Hints[(int)Stage];
-            if (age >= 30 && Stage == Phase.Approach) data += $"     追踪误差  {(flight.ShipAxis-flight.RingAxis).ToString("F1")}°";
-            if (age >= 30 && Stage == Phase.Sync) data += flight.ShipSpeed > flight.RingSpeed ? "     → 加速" : "     ← 反打";
+            if (age >= 15 && Stage <= Phase.Hatch && (outside ? controls.Ready : arm.Ready))
+                prompt += "\n" + Hints[(int)Stage];
+            if (Stage == Phase.Latch && latch.Pull >= 1.6f && noticeTime <= 0 && arm.Ready)
+                prompt = "拉杆已到底。握住右侧拉杆，顺时针拧到 90°。";
             if (age >= 60 && Stage < Phase.Complete) help += "　F8 跳步";
             hud.Display(Titles[(int)Stage], prompt, data, help, flash, flight.Synchronous || signalFlash > 0f,
-                flight.Hold, flight.AngleLimit, outside);
+                flight, outside, Stage == Phase.Approach && age >= 30);
         }
         private string CargoLabel()
         {

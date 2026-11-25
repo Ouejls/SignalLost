@@ -24,6 +24,7 @@ namespace SignalLost.Prototypes.Level4Docking
         public float AngleLimit => Mathf.Lerp(5f, 15f, Distance);
         public float RateLimit => Mathf.Lerp(2f, 6f, Distance);
         public bool Synchronous => Mathf.Abs(AngleError) <= AngleLimit && Mathf.Abs(ShipSpeed - RingSpeed) <= RateLimit;
+        public void InterruptSync() => Hold = 0f;
         private Vector2 tiltSpeed;
         private float driftTime;
 

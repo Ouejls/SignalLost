@@ -1,6 +1,5 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.SceneManagement;
 using SignalLost.Prototypes.PhoneTerminal;
 
 namespace SignalLost.Prototypes.Departure
@@ -20,14 +19,15 @@ namespace SignalLost.Prototypes.Departure
         readonly Vector2 rack=new(-3,0), well=new(3,0), tray=new(0,-2);
         Transform core, carried;
         Transform aperture;
-        int slot=-1, service=-1, fixedCount, controls;
+        int slot=-1, service=-1, fixedCount, controls, targetCount;
         float yaw=150, pitch, angle, hot, roll, hold, pull, lastY, power, stable;
         bool latched, inside, turning, overrideDown, authorized, pulling, balancing, finished;
         Vector2 drive,error;
-        protected override bool ShowOverride => fixedCount==3 && !authorized && pitch>70;
+        protected override bool ShowOverride => fixedCount==targetCount && !authorized && pitch>=70f;
+        protected override bool UsesArm => !balancing;
         protected override string PhoneValue => ShowOverride
             ? $"按住覆盖按钮　{Mathf.Clamp01(hold/2f):P0}"
-            : $"功率 {power:P0}　新棒 {fixedCount}/3";
+            : $"功率 {power:P0}　新棒 {fixedCount}/{targetCount}";
         protected override void OnEnable()
         {
             base.OnEnable();
@@ -58,6 +58,7 @@ namespace SignalLost.Prototypes.Departure
             Piece("屏蔽球",PrimitiveType.Sphere,Vector3.zero,Vector3.one*2.5f,metal,core);
             for(int i=0;i<6;i++)
             {
+                if (Fault(i)) targetCount++;
                 var dir=Quaternion.Euler(0,-60*i,0)*Quaternion.Euler(i%2==0?30:-30,0,0)*Vector3.back;
                 sockets[i]=Piece("插槽 "+(i+1),PrimitiveType.Sphere,dir*1.28f,Vector3.one*.38f,Color.gray,core);
             }
@@ -70,6 +71,33 @@ namespace SignalLost.Prototypes.Departure
             Phase("05　反应堆满载","倾斜转动核心，对准后回正。悬停读数，抓住锁环顺时针拧 90°。");
         }
         bool Fault(int i) => System.Array.IndexOf(problemSlots,i+1)>=0;
+        int NearestSlot => Mathf.RoundToInt(Mathf.Repeat(yaw-150f,360f)/60f)%6;
+        static float Latitude(int index) => index%2==0 ? 30f : -30f;
+        // The geometric shortcut may pass the hose stop. The same slot can be reached from the other side.
+        float ReachableTurn(int index)
+        {
+            float delta = Mathf.DeltaAngle(yaw-150f, index*60f);
+            if (yaw+delta > 200f) return delta-360f;
+            if (yaw+delta < -200f) return delta+360f;
+            return delta;
+        }
+        string RouteHint()
+        {
+            int best = -1;
+            float bestCost = float.PositiveInfinity;
+            for (int i=0; i<rods.Length; i++)
+            {
+                if (rods[i] != Rod.Old || (diagnosed[i] && !Fault(i))) continue;
+                float cost = Mathf.Abs(ReachableTurn(i)) + Mathf.Abs(Latitude(i)-pitch);
+                if (!diagnosed[i]) cost += 500f;
+                if (cool[i] > elapsed) cost += 1000f;
+                if (cost < bestCost) { best=i; bestCost=cost; }
+            }
+            if (best < 0) return "";
+            float turnTo = ReachableTurn(best);
+            string bearing = Mathf.Abs(turnTo) < 8f ? "水平已对正" : $"{(turnTo > 0 ? "右转" : "左转")}{Mathf.Abs(turnTo):F0}°";
+            return $"试试 {best+1} 号　{bearing}　俯仰调到 {Latitude(best):F0}°";
+        }
         void Aim(float dt)
         {
             if(latched && lean.magnitude<.32f) inside=true;
@@ -79,10 +107,10 @@ namespace SignalLost.Prototypes.Departure
             drive=Vector2.Lerp(drive,lean,1-Mathf.Exp(-dt*8));
             yaw=Mathf.Clamp(yaw+drive.x*45*dt,-200,200);
             pitch=Mathf.Clamp(pitch+drive.y*45*dt,-48,88);
-            int nearest=Mathf.RoundToInt(Mathf.Repeat(yaw-150,360)/60)%6;
+            int nearest=NearestSlot;
             float delta=Mathf.DeltaAngle(yaw-150,nearest*60);
-            float latitude=nearest%2==0 ? 30:-30;
-            if(lean.magnitude<.56f && Mathf.Abs(delta)<8 && Mathf.Abs(latitude-pitch)<8 && Mathf.Abs(yaw+delta)<=200)
+            float latitude=Latitude(nearest);
+            if(fixedCount<targetCount && lean.magnitude<.56f && Mathf.Abs(delta)<8 && Mathf.Abs(latitude-pitch)<8 && Mathf.Abs(yaw+delta)<=200)
             {
                 slot=nearest; yaw+=delta; pitch=latitude; latched=true; inside=false; drive=Vector2.zero;
                 Report($"插槽 {slot+1} 对正");
@@ -91,15 +119,7 @@ namespace SignalLost.Prototypes.Departure
         }
         protected override void Tick(float dt)
         {
-            if(finished)
-            {
-                if(Keyboard.current?.enterKey.wasPressedThisFrame==true && Application.CanStreamedLevelBeLoaded("Level6Ignition"))
-                {
-                    Terminal.Instance?.KeepForNextScene();
-                    SceneManager.LoadScene("Level6Ignition");
-                }
-                return;
-            }
+            if(finished) return;
             if(balancing)
             {
                 error=Disturbance(age*(1+power*.35f),.4f+power*.28f)+lean;
@@ -107,15 +127,20 @@ namespace SignalLost.Prototypes.Departure
                 if(error.magnitude<.33f) power=Mathf.Min(1,power+dt/12);
                 stable=power>=1 && error.magnitude<.33f ? stable+dt : 0;
                 readings=$"核心功率 {power:P0}　保持 {stable:F1}/3 秒";
-                if(stable>=3) { finished=true; Phase("功率稳定","按 Enter 进入第六关。"); Report("满载稳定","confirm"); }
+                if(stable>=3) { finished=true; Finish("功率稳定","Level6Ignition","进入点火舱"); Report("满载稳定","confirm"); }
                 return;
             }
-            if(fixedCount==3)
+            if(fixedCount==targetCount)
             {
                 bool before=ShowOverride;
-                latched=false; Aim(dt);
+                Aim(dt);
                 if(before!=ShowOverride) { Phase("05　拔出控制棒","将顶部转向检修口，按住手机覆盖按钮两秒。键鼠按空格。"); }
-                if(pitch<70) { pulling=false; ClearHold(); }
+                if(pitch<70)
+                {
+                    pulling=false;
+                    pull=Mathf.MoveTowards(pull,0,dt*.4f);
+                    ClearHold();
+                }
                 else if(!authorized)
                 {
                     bool held=overrideDown || (arm.Source==SignalLost.Core.Arm.ArmInputRouter.InputSource.KeyboardMouse && Keyboard.current?.spaceKey.isPressed==true);
@@ -133,7 +158,7 @@ namespace SignalLost.Prototypes.Departure
                     if(pull>=1.29f)
                     {
                         safetyRods[controls].gameObject.SetActive(false);
-                        controls++; pull=0; pulling=false; Report("控制棒已拔出","warn");
+                        controls++; pull=0; pulling=false; Report($"控制棒已拔出　{controls}/3","alarm");
                         Tint(core.GetChild(0),Color.Lerp(metal,Color.red,controls*.22f));
                     }
                     if(controls==3) { balancing=true; Phase("05　稳住功率","反向倾斜，把光点稳定在圆圈内。"); }
@@ -145,16 +170,17 @@ namespace SignalLost.Prototypes.Departure
             carried.gameObject.SetActive(false);
             if(!latched)
             {
-                int nearest=Mathf.RoundToInt(Mathf.Repeat(yaw-150f,360f)/60f)%6;
-                float bearing=Mathf.DeltaAngle(yaw-150f,nearest*60f);
+                int nearest=NearestSlot;
+                float bearing=ReachableTurn(nearest);
                 readings=$"软管 {yaw:F0}° / ±200°　最近插槽 {nearest+1}　水平差 {bearing:+0;-0;0}°　俯仰 {pitch:F0}° → {(nearest%2==0?30:-30)}°";
                 hint=Mathf.Abs(yaw)>196f ? "软管已绷紧。向相反方向转动核心绕行。" : "左右倾斜选插槽，前后倾斜对准纬度，再回正手机吸附。";
+                if(age>=30f) hint += "　"+RouteHint();
                 return;
             }
             int i=slot;
             bool hovering=Near(hand,Vector2.zero,.65f) && arm.Ready && arm.Tracking;
             if(hovering) observed[i]+=dt;
-            bool spike=i==2 && Mathf.Repeat(observed[i],3f)>2.2f;
+            bool spike=Fault(i) && i==2 && Mathf.Repeat(observed[i],3f)>2.2f;
             if(hovering && Time.time>=nextSample)
             {
                 nextSample=Time.time+.08f;
@@ -172,9 +198,11 @@ namespace SignalLost.Prototypes.Departure
                 Rod.Inserted => "顺时针拧转 90° 锁死。可松手回腕，再次抓住锁环。",
                 _ => "新棒已锁死。放开手，让手机回正后大幅倾斜，转向下一个插槽。"
             };
-            readings=$"插槽 {i+1}　软管 {yaw:F0}°　已换 {fixedCount}/3　";
+            readings=$"插槽 {i+1}　软管 {yaw:F0}°　已换 {fixedCount}/{targetCount}　";
+            if (age>=30 && service<0 && (rod==Rod.Fixed || (diagnosed[i] && !Fault(i))))
+                hint = "松开手，手机回正后大幅倾斜，离开当前插槽。　" + RouteHint();
             if(hovering) readings+=$"输出 {(Fault(i)&&i!=2&&rod!=Rod.Fixed?12:98)}%　温度 {(spike&&rod!=Rod.Fixed?135:68)}°　";
-            if(cool[i]>Time.time) readings+=$"冷却 {cool[i]-Time.time:F1}s";
+            if(cool[i]>elapsed) readings+=$"冷却 {cool[i]-elapsed:F1}s";
             if(turning) readings+=$"　锁环 {angle:F0}° / 90°";
             if(rod==Rod.Old || rod==Rod.Inserted)
             {
@@ -187,10 +215,14 @@ namespace SignalLost.Prototypes.Departure
                     if(rod==Rod.Inserted)
                     {
                         rods[i]=Rod.Fixed; fixedCount++; service=-1;
-                        cool[(i+1)%6]=cool[(i+5)%6]=Time.time+15; Report("新棒已锁死","confirm");
-                        if(fixedCount==3) Phase("05　拔出控制棒","前倾使核心顶部朝向检修口。");
+                        cool[(i+1)%6]=cool[(i+5)%6]=elapsed+15; Report("新棒已锁死","confirm");
+                        if(fixedCount==targetCount)
+                        {
+                            latched=false;
+                            Phase("05　拔出控制棒","前倾使核心顶部朝向检修口。");
+                        }
                     }
-                    else if(cool[i]>Time.time) Report("相邻插槽过热，等待冷却","warn");
+                    else if(cool[i]>elapsed) Report($"过热保护　松手，等 {Mathf.CeilToInt(cool[i]-elapsed)} 秒再试","warn");
                     else if(!Fault(i)) Report("此棒输出正常，已复位");
                     else { rods[i]=Rod.CarryOld; service=i; hot=5; Report("五秒内送入右侧废料井"); }
                 }
@@ -218,7 +250,7 @@ namespace SignalLost.Prototypes.Departure
                 if(!grip) rods[i]=Rod.Empty;
                 else if(hovering && Mathf.Abs(roll)<=12) { rods[i]=Rod.Inserted; turning=true; angle=0; Report("已吸入，继续拧 90°"); }
             }
-            for(int j=0;j<6;j++) Tint(sockets[j],cool[j]>Time.time?Color.red:rods[j]==Rod.Fixed?aqua:diagnosed[j]?(Fault(j)?amber:Color.white):Color.gray);
+            for(int j=0;j<6;j++) Tint(sockets[j],SlotColor(j));
         }
         void DisplayRod(Vector2 p,Color c)
         {
@@ -228,10 +260,10 @@ namespace SignalLost.Prototypes.Departure
         protected override void SkipStep()
         {
             if(finished) return;
-            if(fixedCount<3)
+            if(fixedCount<targetCount)
             {
-                foreach(int number in problemSlots) rods[number-1]=Rod.Fixed;
-                fixedCount=3; latched=false; service=-1;
+                for (int i=0; i<rods.Length; i++) if (Fault(i)) rods[i]=Rod.Fixed;
+                fixedCount=targetCount; latched=false; service=-1;
                 carried.gameObject.SetActive(false);
                 Phase("05　拔出控制棒","将核心顶部转向检修口。");
             }
@@ -241,16 +273,41 @@ namespace SignalLost.Prototypes.Departure
                 controls=3; balancing=true;
                 Phase("05　稳住功率","反向倾斜以抵消晃动。");
             }
-            else { power=1; stable=3; finished=true; Phase("功率稳定","按 Enter 进入第六关。"); }
+            else { power=1; stable=3; finished=true; Finish("功率稳定","Level6Ignition","进入点火舱"); }
+        }
+        Color SlotColor(int index)
+        {
+            if (cool[index] > elapsed) return Color.red;
+            if (rods[index] == Rod.Fixed) return aqua;
+            if (!diagnosed[index]) return Color.gray;
+            return Fault(index) ? amber : Color.white;
+        }
+
+        void SlotMap(Vector2 center, float radius)
+        {
+            Ring(center, radius, metal);
+            Line(center-Vector2.up*(radius+8f),center-Vector2.up*(radius+18f),aqua,3);
+            for (int i=0; i<rods.Length; i++)
+            {
+                float azimuth = (i*60f-yaw+150f)*Mathf.Deg2Rad;
+                Vector2 at = center + new Vector2(Mathf.Sin(azimuth),-Mathf.Cos(azimuth))*radius;
+                Color color = SlotColor(i);
+                if (latched && i==slot) Ring(at,15,aqua);
+                Caption(at,(i+1).ToString(),18,color);
+                if (cool[i] > elapsed)
+                    Caption(at+Vector2.up*17f,$"{Mathf.CeilToInt(cool[i]-elapsed)}s",13,color);
+            }
+            Caption(center,"插槽",15,Color.white);
+            Caption(center+Vector2.up*(radius+26f),"橙 待换　绿 已锁",14,Color.white);
         }
         protected override void Instruments()
         {
             if(balancing) { Stability(finished ? Vector2.zero : error); return; }
             Mark(rack,"新棒架"); Mark(well,"废料井"); Mark(tray,"接料盘");
-            if(fixedCount==3 && controls<3) Mark(new Vector2((controls-1)*.8f,.4f-pull),"▼ 控制棒");
+            if(fixedCount==targetCount && controls<3) Mark(new Vector2((controls-1)*.8f,.4f-pull),"▼ 控制棒");
             else if(latched) Mark(Vector2.zero,(slot+1).ToString());
-            for(int i=0;i<6;i++) Mark(new Vector2((i-2.5f)*.8f,-3),$"{i+1} {(rods[i]==Rod.Fixed?"✓":Time.time<cool[i]?"热":diagnosed[i]?(Fault(i)?"!":"好"):"?")}");
             var origin=new Vector2(Screen.width*.83f,Screen.height*.31f);
+            if(fixedCount < targetCount) SlotMap(origin+Vector2.up*(Screen.height*.27f), Mathf.Clamp(Screen.height*.073f,36,62));
             if(service>=0 && rods[service]==Rod.CarryOld)
             {
                 var position=view.WorldToScreenPoint(hand);

@@ -1,5 +1,6 @@
 using SignalLost.Prototypes.PhoneTerminal;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace SignalLost.Prototypes.Departure
 {
@@ -8,6 +9,17 @@ namespace SignalLost.Prototypes.Departure
     [DefaultExecutionOrder(-200)]
     public sealed class DepartureSession : MonoBehaviour
     {
+        public static bool KeyboardMode { get; set; }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetInputMode() => KeyboardMode = false;
+
+        public static void Load(string scene)
+        {
+            Terminal.Instance?.KeepForNextScene();
+            SceneManager.LoadScene(scene);
+        }
+
         private void Awake()
         {
             if (Terminal.Instance == null || Terminal.Instance.gameObject == gameObject) return;

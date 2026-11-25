@@ -18,8 +18,10 @@ namespace SignalLost.Prototypes.Departure
         readonly Vector3[] trail=new Vector3[36];
         int samples;
         float nextTrace;
+        bool releaseWindow;
         Vector2 Gate => new((locked-1)*2f,.7f-pull);
         protected override string PhoneValue => $"信号 {Mathf.CeilToInt((1-escape)*5)}/5";
+        protected override bool UsesArm => stage < 2;
         protected override void Setup()
         {
             plug=Piece("软管接头",PrimitiveType.Capsule,hose.Position,Vector3.one*.24f,amber);
@@ -47,8 +49,25 @@ namespace SignalLost.Prototypes.Departure
             if(stage==0)
             {
                 if(pressed && Near(hand,hose.Position,.75f)) { hose.Grab(); startHand=hand; }
-                if(released) { if(arm.Tracking) hose.Throw(); else hose.Reset(); }
-                hose.Advance(dt,lean,hand-startHand);
+                if(hose.Current == FuelHose.State.Swinging && !grip)
+                {
+                    if (released && arm.Tracking) hose.Throw();
+                    else hose.Reset();
+                }
+                var result = hose.Advance(dt,lean,hand-startHand);
+                releaseWindow = hose.CanRelease();
+                if (result == FuelHose.ThrowResult.TooFast || result == FuelHose.ThrowResult.Missed)
+                {
+                    samples = 0;
+                    Report(result == FuelHose.ThrowResult.TooFast ? "接头撞开了。重新抓住，减小摆幅再抛。" : "接头已收回。重新抓住，朝右摆到绿色提示时松手。", "warn");
+                }
+                hint = hose.Current switch
+                {
+                    FuelHose.State.Waiting => "把机械爪移到左侧接头，握住它。",
+                    FuelHose.State.Flying => "接头飞行中，可轻倾手机修正轨迹。",
+                    _ when releaseWindow => "现在张手，保持手机倾斜。",
+                    _ => "保持抓取，左右交替倾斜，把接头荡向右侧接口。"
+                };
                 if(age>=nextTrace)
                 {
                     trail[samples++%trail.Length]=hose.Position;
@@ -59,8 +78,8 @@ namespace SignalLost.Prototypes.Departure
                 cable.position=hose.Anchor+delta*.5f; cable.up=delta.normalized;
                 cable.localScale=new Vector3(.07f,delta.magnitude*.5f,.07f);
                 readings=$"接头速度 {hose.Velocity.magnitude:F1} m/s　侧向偏移 {hose.Position.z:F1} m";
-                if(age>=30 && age>=beat) { TerminalTick(); beat=age+.9f; }
-                if(hose.Current==FuelHose.State.Connected)
+                if(hose.Current==FuelHose.State.Swinging && age>=30 && age>=beat) { TerminalTick(); beat=age+.9f; }
+                if(result==FuelHose.ThrowResult.Connected)
                 {
                     stage=1; foreach(var t in new[]{plug,cable,socket}) t.gameObject.SetActive(false);
                     SetConsole(true);
@@ -85,6 +104,8 @@ namespace SignalLost.Prototypes.Departure
                 else pull=Mathf.MoveTowards(pull,Mathf.Min(pull,.64f),dt*.35f);
                 var gate=gates[locked];
                 Tint(lamps[locked],steady ? amber : Color.red);
+                hint = !steady ? "反向倾斜，把十字移回稳定圈，再抓亮起的闸。" :
+                    pull >= 1.2f ? "已拉到底。握住闸柄，顺时针拧到 90°。" : "抓住亮起的闸，沿导槽向下拉到底。";
                 gate.position=Gate; gate.rotation=Quaternion.Euler(0,0,-twist); Tint(gate,amber);
                 readings=$"已锁定 {locked}/3　行程 {pull/1.2f:P0}　角度 {twist:F0}°";
                 if(twist>=90)
@@ -129,10 +150,19 @@ namespace SignalLost.Prototypes.Departure
                 }
                 earth.localScale=Vector3.one*Mathf.Lerp(1,.22f,escape);
                 readings=$"逃逸 {escape:P0}　{PhoneValue}";
-                if(escape>=1) { stage=3; Phase("轨道脱离完成","任务结束。"); Report("已脱离地球轨道","confirm"); }
+                if(escape>=1) FinishRun();
             }
         }
         void TerminalTick() => SignalLost.Prototypes.PhoneTerminal.Terminal.Vibrate("tick");
+        void FinishRun()
+        {
+            escape=1;
+            stage=3;
+            debris.gameObject.SetActive(false);
+            readings="逃逸 100%　任务完成";
+            Finish("轨道脱离完成","Level4Docking","从第四关再玩");
+            Report("已脱离地球轨道","confirm");
+        }
         void SetConsole(bool visible)
         {
             console.gameObject.SetActive(visible);
@@ -159,7 +189,7 @@ namespace SignalLost.Prototypes.Departure
                 stage=2;
                 Phase("06　脱离轨道","倾斜追踪窗口，避开碎片。");
             }
-            else if(stage==2) { escape=1; stage=3; Phase("轨道脱离完成","任务结束。"); }
+            else if(stage==2) FinishRun();
         }
         protected override void Instruments()
         {
@@ -177,8 +207,16 @@ namespace SignalLost.Prototypes.Departure
                 }
                 Vector2 port=radar+new Vector2(FuelHose.Socket.x,-FuelHose.Socket.z)*scale;
                 Ring(port,4,amber);
-                if(hose.Current==FuelHose.State.Swinging && hose.Position.y>-.45f)
-                    for(int i=1;i<=8;i++) {float t=i*.05f; Mark(hose.Position+hose.Velocity*t+.5f*hose.Gravity*t*t,"·");}
+                if(hose.Current==FuelHose.State.Swinging && (releaseWindow || hose.Position.y>-.45f))
+                {
+                    Color color = releaseWindow ? aqua : Color.white;
+                    for (int i=1; i<=10; i++)
+                    {
+                        Vector3 p=view.WorldToScreenPoint(hose.PredictedPosition(i*.05f));
+                        Line(new Vector2(p.x-2, Screen.height-p.y),new Vector2(p.x+2, Screen.height-p.y),color,3);
+                    }
+                    if (releaseWindow) Mark(hose.Position + Vector3.up*.45f,"松手");
+                }
             }
             else if(stage==1) Stability(error);
             else if(stage==2)
@@ -202,7 +240,12 @@ namespace SignalLost.Prototypes.Departure
                 Line(center+h+v,center-h+v,aqua);
                 Line(center-h+v,center-h-v,aqua);
                 Mark(new Vector2(-4,-3),"后视");
-                if(alerted) Mark(window+Vector2.up*.55f,"〈 碎片 〉");
+                Vector2 bar=new(Screen.width*.35f,Screen.height*.86f);
+                Vector2 barWidth=Vector2.right*(Screen.width*.3f);
+                Line(bar,bar+barWidth,metal,6);
+                Line(bar,bar+barWidth*escape,aqua,6);
+                if(alerted && obstacle < arrivals.Length)
+                    Mark(window+Vector2.up*.75f,$"碎片　{Mathf.Max(0f,arrivals[obstacle]-age):F1}s");
                 for(int i=0;i<(int)(escape*35);i++)
                 {
                     float x=Mathf.Repeat(i*.618f+Time.time*.13f,1)*Screen.width;
