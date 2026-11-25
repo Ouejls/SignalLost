@@ -20,6 +20,7 @@ namespace SignalLost.Prototypes.Level2Shaft
 {
     public sealed class ShaftLevel : MonoBehaviour
     {
+        public event System.Action Completed;
         public enum Step
         {
             Waiting,
@@ -293,7 +294,7 @@ namespace SignalLost.Prototypes.Level2Shaft
                     if (sounds != null) sounds.Hum();
                     break;
                 case Step.Done:
-                    hud.SetStep("竖井供电已恢复", "关卡完成 · 按 R 重新开始");
+                    hud.SetStep("竖井供电已恢复", Completed == null ? "关卡完成 · 按 R 重新开始" : "进入舱外维修");
                     hud.SetCenter("供电恢复");
                     break;
             }
@@ -301,6 +302,7 @@ namespace SignalLost.Prototypes.Level2Shaft
             // 主题跟着供电状态变：恢复供电前是告警红
             if ((from < Step.PowerUp) != (step < Step.PowerUp)) SendScreen();
             else SendStatus();
+            if (step == Step.Done) Completed?.Invoke();
         }
 
         private void UpdateHints()

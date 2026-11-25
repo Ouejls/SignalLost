@@ -111,6 +111,7 @@ namespace SignalLost.Prototypes.Level4Eva
         public float hintSkipAt = 60f;
 
         public Step Current { get; private set; }
+        public Action RestartPlaytest { get; set; }
         public float StepTime { get; private set; }
         /// <summary>0 无提示，1 文字，2 动作示意，3 可跳过</summary>
         public int HintLevel { get; private set; }
@@ -631,7 +632,8 @@ namespace SignalLost.Prototypes.Level4Eva
                     Say("主通信阵列恢复 · 与地面的链路接通", EvaPalette.Good);
                     break;
                 case Step.Complete:
-                    Say(Application.CanStreamedLevelBeLoaded("Level4Docking") ? "舱外维修完成 · Enter 前往对接舱" : "舱外维修完成 · 按 R 重新开始", EvaPalette.Good);
+                    if (RestartPlaytest == null)
+                        Say(Application.CanStreamedLevelBeLoaded("Level4Docking") ? "舱外维修完成 · Enter 前往对接舱" : "舱外维修完成 · 按 R 重新开始", EvaPalette.Good);
                     break;
             }
             SignalBars = step switch
@@ -884,6 +886,11 @@ namespace SignalLost.Prototypes.Level4Eva
         {
             var k = Keyboard.current;
             if (k == null) return;
+            if (Current == Step.Complete && RestartPlaytest != null && k.enterKey.wasPressedThisFrame)
+            {
+                RestartPlaytest();
+                return;
+            }
             if (k.rKey.wasPressedThisFrame) ResetLevel();
             if (Current == Step.Complete && k.enterKey.wasPressedThisFrame &&
                 Application.CanStreamedLevelBeLoaded("Level4Docking"))
