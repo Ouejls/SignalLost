@@ -5,6 +5,8 @@
 // 滑动导轨可以是圆弧：起点方向 axis，走完 travel 一共拐 arcAngle 度（0 是直线），滑块跟着切线转。
 // moving 的父物体要和面板平面对齐（世界 x 右、y 上），滑动改 localPosition（弯导轨再加 localRotation），旋转改 localRotation。
 
+using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace SignalLost.Prototypes.Level4Eva
@@ -36,8 +38,10 @@ namespace SignalLost.Prototypes.Level4Eva
         [Tooltip("滑动到底 / 弹性终点区的宽度（米）；旋转到位的容差（度）")]
         public float endZone = 0.01f;
         public Transform moving;
-        [Tooltip("对准、抓住时发光提示的部件（材质要开自发光）")]
+        [Tooltip("对准、抓住及待操作闪烁时发光提示的抓取部位（材质要开自发光）")]
         public Renderer[] gripRenderers;
+        [Tooltip("待操作时随结构一起闪烁高亮的主体部件（留空时运行时自动收集本结构下不含子结构的网格）")]
+        public Renderer[] highlightRenderers;
         [Tooltip("完成后变绿的指示灯（材质要开自发光）")]
         public Renderer[] statusRenderers;
         [Tooltip("可选：随进度依次点亮的指示灯，每走完 1/n 亮一盏（转一整圈的锁定环用；材质要开自发光）")]
@@ -62,6 +66,15 @@ namespace SignalLost.Prototypes.Level4Eva
         public Vector2 SlideDirection => kind == Kind.Slide ? EvaRobot.RotCW(axis.normalized, TurnAt(Progress)) : Vector2.zero;
         public bool IsHeavy => weight != Weight.Light;
 
+        private struct SurfaceCache
+        {
+            public Renderer renderer;
+            public Color baseColor;
+            public Color emissionColor;
+            public bool hasBaseColor;
+            public bool hasEmission;
+        }
+
         private static readonly int EmissionColor = Shader.PropertyToID("_EmissionColor");
         private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
         private Vector3 homeLocal;
@@ -69,6 +82,7 @@ namespace SignalLost.Prototypes.Level4Eva
         private bool captured;
         private float springFrom, springT = 1f, springDuration;
         private MaterialPropertyBlock block;
+        private SurfaceCache[] surfaces;
         private int litLamps = -1;
 
         private void Awake() => Capture();
@@ -78,7 +92,70 @@ namespace SignalLost.Prototypes.Level4Eva
             if (captured || moving == null) return;
             homeLocal = moving.localPosition;
             homeRotation = moving.localRotation;
+            CacheSurfaces();
             captured = true;
+        }
+
+        private void CacheSurfaces()
+        {
+            var list = highlightRenderers != null && highlightRenderers.Length > 0 ? highlightRenderers : CollectHighlightRenderers();
+            var caches = new List<SurfaceCache>(list.Length);
+            foreach (var r in list)
+            {
+                if (r == null) continue;
+                var mat = r.sharedMaterial;
+                var hasBase = mat != null && mat.HasProperty(BaseColor);
+                var hasEmissive = mat != null && mat.IsKeywordEnabled("_EMISSION") && mat.HasProperty(EmissionColor);
+                caches.Add(new SurfaceCache
+                {
+                    renderer = r,
+                    baseColor = hasBase ? mat.GetColor(BaseColor) : Color.white,
+                    emissionColor = hasEmissive ? mat.GetColor(EmissionColor) : Color.black,
+                    hasBaseColor = hasBase,
+                    hasEmission = hasEmissive,
+                });
+            }
+            surfaces = caches.ToArray();
+        }
+
+        private Renderer[] CollectHighlightRenderers()
+        {
+            if (moving == null) return Array.Empty<Renderer>();
+            var excluded = new HashSet<Renderer>();
+            void Exclude(Renderer[] list)
+            {
+                if (list == null) return;
+                foreach (var r in list) if (r != null) excluded.Add(r);
+            }
+            Exclude(gripRenderers);
+            Exclude(statusRenderers);
+            Exclude(progressRenderers);
+            var parent = transform.parent;
+            if (parent != null)
+            {
+                foreach (var other in parent.GetComponentsInChildren<EvaStructure>(true))
+                {
+                    if (other == this) continue;
+                    Exclude(other.statusRenderers);
+                    Exclude(other.progressRenderers);
+                }
+            }
+            var firstGrip = gripRenderers != null && gripRenderers.Length > 0 ? gripRenderers[0] : null;
+            var result = new List<Renderer>();
+            foreach (var r in moving.GetComponentsInChildren<Renderer>(true))
+            {
+                if (r == null || excluded.Contains(r) || r.GetComponent<TextMesh>() != null) continue;
+                var owner = r.GetComponentInParent<EvaStructure>();
+                if (owner != this)
+                {
+                    // 天线主轴（滑动）与子物体卡口（旋转）共用同一个把手：滑入阶段也高亮套筒本体
+                    var sharesGrip = firstGrip != null && owner != null && owner.gripRenderers != null && Array.IndexOf(owner.gripRenderers, firstGrip) >= 0;
+                    if (!sharesGrip) continue;
+                }
+                if (r.name is "LockedMark" or "OpenMark" or "AlignDot") continue;
+                result.Add(r);
+            }
+            return result.ToArray();
         }
 
         public void ResetStructure()
@@ -124,17 +201,56 @@ namespace SignalLost.Prototypes.Level4Eva
             Springing = true;
         }
 
-        public void Highlight(Color emission)
+        public void Highlight(Color emission) => Highlight(emission, Color.black, 0f);
+
+        /// <summary>设置抓取部位与主体的高亮：gripEmission 作用于 gripRenderers，bodyColor/bodyStrength 作用于主体网格</summary>
+        public void Highlight(Color gripEmission, Color bodyColor, float bodyStrength)
         {
-            if (gripRenderers == null) return;
+            Capture();
             block ??= new MaterialPropertyBlock();
-            foreach (var r in gripRenderers)
+            if (gripRenderers != null)
             {
-                if (r == null) continue;
-                r.GetPropertyBlock(block);
-                block.SetColor(EmissionColor, emission);
-                r.SetPropertyBlock(block);
+                foreach (var r in gripRenderers)
+                {
+                    if (r == null) continue;
+                    r.GetPropertyBlock(block);
+                    block.SetColor(EmissionColor, gripEmission);
+                    r.SetPropertyBlock(block);
+                }
             }
+            if (surfaces == null) return;
+            var active = bodyStrength > 0.001f;
+            var strength = Mathf.Clamp01(bodyStrength);
+            for (var i = 0; i < surfaces.Length; i++)
+            {
+                var s = surfaces[i];
+                if (s.renderer == null) continue;
+                s.renderer.GetPropertyBlock(block);
+                if (s.hasEmission)
+                {
+                    block.SetColor(EmissionColor, active ? s.emissionColor + bodyColor * (1.1f * strength) : s.emissionColor);
+                    if (s.hasBaseColor) block.SetColor(BaseColor, active ? Color.Lerp(s.baseColor, bodyColor, 0.25f * strength) : s.baseColor);
+                }
+                else if (s.hasBaseColor)
+                {
+                    block.SetColor(BaseColor, active ? Color.Lerp(s.baseColor, Color.white, 0.45f * strength) : s.baseColor);
+                }
+                s.renderer.SetPropertyBlock(block);
+            }
+        }
+
+        /// <summary>未完成且为当前步骤目标时，让状态指示灯随结构一起闪烁；flash <= 0 时恢复常亮橙灯</summary>
+        public void SetLampFlash(float flash)
+        {
+            if (Done || statusRenderers == null || statusRenderers.Length == 0) return;
+            if (flash <= 0.001f)
+            {
+                SetStatus(EvaPalette.Lamp, 1.4f);
+                return;
+            }
+            var t = Mathf.Clamp01(flash);
+            var color = Color.Lerp(EvaPalette.Lamp, Color.white, 0.3f * t);
+            SetStatus(color, Mathf.Lerp(0.45f, 2.5f, t));
         }
 
         private void UpdateProgressLamps()
@@ -156,7 +272,7 @@ namespace SignalLost.Prototypes.Level4Eva
             }
         }
 
-        private void SetStatus(Color color)
+        private void SetStatus(Color color, float emission = 1.4f)
         {
             if (statusRenderers == null) return;
             block ??= new MaterialPropertyBlock();
@@ -165,7 +281,7 @@ namespace SignalLost.Prototypes.Level4Eva
                 if (r == null) continue;
                 r.GetPropertyBlock(block);
                 block.SetColor(BaseColor, color);
-                block.SetColor(EmissionColor, color * 1.4f);
+                block.SetColor(EmissionColor, color * emission);
                 r.SetPropertyBlock(block);
             }
         }
