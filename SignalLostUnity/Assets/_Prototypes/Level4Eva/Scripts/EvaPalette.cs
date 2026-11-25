@@ -16,6 +16,8 @@ namespace SignalLost.Prototypes.Level4Eva
         public static readonly Color Panel = new(0.02f, 0.08f, 0.10f, 0.88f);
         /// <summary>结构上未完成的指示灯</summary>
         public static readonly Color Lamp = new(0.91f, 0.49f, 0.21f);
+        /// <summary>步骤 2–7 待操作结构的闪烁高亮色</summary>
+        public static readonly Color Prompt = Info;
         /// <summary>机械爪对准时结构发的光</summary>
         public static readonly Color Hover = new(0.16f, 0.62f, 0.7f);
         /// <summary>抓住时结构发的光</summary>
