@@ -113,6 +113,7 @@ namespace SignalLost.Prototypes.Level4Eva
 
         public Step Current { get; private set; }
         public Action RestartPlaytest { get; set; }
+        public event Action Completed;
         public float StepTime { get; private set; }
         /// <summary>0 无提示，1 文字，2 动作示意，3 可跳过</summary>
         public int HintLevel { get; private set; }
@@ -639,7 +640,7 @@ namespace SignalLost.Prototypes.Level4Eva
                     Say("主通信阵列恢复 · 与地面的链路接通", EvaPalette.Good);
                     break;
                 case Step.Complete:
-                    if (RestartPlaytest == null)
+                    if (RestartPlaytest == null && Completed == null)
                         Say(Application.CanStreamedLevelBeLoaded("Level4Docking") ? "舱外维修完成 · Enter 前往对接舱" : "舱外维修完成 · 按 R 重新开始", EvaPalette.Good);
                     break;
             }
@@ -654,6 +655,7 @@ namespace SignalLost.Prototypes.Level4Eva
             Debug.Log($"[L3] 步骤 {from} → {step}");
             if ((from >= Step.Link) != (step >= Step.Link)) SendScreen();
             else SendStatus();
+            if (step == Step.Complete && from != step) Completed?.Invoke();
         }
 
         private void UpdateHints()

@@ -32,11 +32,17 @@ namespace SignalLost.Prototypes.Level6ArkBurn
         /// <summary>左右倾斜角（度）：右倾为正、左倾为负</summary>
         public float RightRollDeg { get; private set; }
         /// <summary>是否收到了有效的真机或键盘输入</summary>
-        public bool HasSignal => UsingKeyboard || (Terminal.IsOnline && Time.realtimeSinceStartup - phoneHeardAt < 1.2f);
+        public bool HasSignal => UsingKeyboard || PhoneFresh;
+        public bool SlewReady => UsingKeyboard || (PhoneFresh && tilt != null && tilt.PhoneCalibrated);
+        public event System.Action Interrupted;
         public bool UsingKeyboard { get; private set; }
         public ShaftTilt Tilt => tilt;
 
         private ShaftTilt tilt;
+        private SignalLost.Core.Arm.ArmInputRouter arm;
+        private const float StaleAfter = .75f;
+        private bool PhoneFresh => Terminal.IsOnline && !Terminal.Instance.PhoneInBackground &&
+                                   Time.realtimeSinceStartup - phoneHeardAt < StaleAfter;
         private Vector3 filteredG;
         private bool hasFiltered;
         private float lastMotionAt;
@@ -52,10 +58,30 @@ namespace SignalLost.Prototypes.Level6ArkBurn
         private void Awake()
         {
             tilt = GetComponent<ShaftTilt>();
+            arm = GetComponent<SignalLost.Core.Arm.ArmInputRouter>();
         }
 
-        private void OnEnable() => Terminal.MotionReceived += OnMotion;
-        private void OnDisable() => Terminal.MotionReceived -= OnMotion;
+        private void OnEnable()
+        {
+            Terminal.MotionReceived += OnMotion;
+            Terminal.Disconnected += Disconnected;
+            Terminal.LifecycleChanged += Lifecycle;
+        }
+        private void OnDisable()
+        {
+            Terminal.MotionReceived -= OnMotion;
+            Terminal.Disconnected -= Disconnected;
+            Terminal.LifecycleChanged -= Lifecycle;
+        }
+        private void Disconnected(string reason) => Invalidate();
+        private void Lifecycle(bool background) { if (background) Invalidate(); }
+        private void Invalidate()
+        {
+            hasFiltered = false;
+            phoneHeardAt = float.NegativeInfinity;
+            CalibrateSlew();
+            if (!UsingKeyboard) Interrupted?.Invoke();
+        }
 
         /// <summary>重置键盘调试推杆角度（例如切入阶段 3 时，默认从微平状态开始以便测试“竖起啮合”）</summary>
         public void ResetKeyboardThrottle(float startPitchDeg = 32f)
@@ -80,9 +106,10 @@ namespace SignalLost.Prototypes.Level6ArkBurn
         private void OnMotion(MotionData m)
         {
             var g = new Vector3(m.Gx, m.Gy, m.Gz);
-            if (g.sqrMagnitude < 1f) return;
+            if (!Terminal.IsOnline || Terminal.Instance.PhoneInBackground || !(g.sqrMagnitude >= 1f && g.sqrMagnitude < 900f)) return;
 
             var now = Time.realtimeSinceStartup;
+            if (hasFiltered && now - phoneHeardAt >= StaleAfter) Invalidate();
             phoneHeardAt = now;
             var dt = hasFiltered ? Mathf.Clamp(now - lastMotionAt, 0f, 0.5f) : 0f;
             lastMotionAt = now;
@@ -121,8 +148,9 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             keyboardPitchDeg = Mathf.Clamp(keyboardPitchDeg + pitchDelta * keyboardPitchSpeed * dt, -20f, 88f);
             keyboardRollDeg = Mathf.Lerp(keyboardRollDeg, rollTarget, 1f - Mathf.Exp(-dt * 10f));
 
-            var phoneFresh = Terminal.IsOnline && Time.realtimeSinceStartup - phoneHeardAt < 1.2f;
-            UsingKeyboard = !phoneFresh || Time.unscaledTime < keyboardActiveUntil;
+            if (hasFiltered && !PhoneFresh) Invalidate();
+            UsingKeyboard = arm != null && arm.Source == SignalLost.Core.Arm.ArmInputRouter.InputSource.KeyboardMouse ||
+                            Time.unscaledTime < keyboardActiveUntil;
 
             if (UsingKeyboard)
             {

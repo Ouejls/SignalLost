@@ -330,7 +330,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             hintText = Label(hintPill, "Hint", "", 26, EvaPalette.Warn, new Vector2(0f, -12f), new Vector2(1020f, 38f));
             hintPill.gameObject.SetActive(false);
 
-            helpLine = Label(root, "Help", "R 重置 · C 校准手机 · Shift+C 校准手势 · Shift+K 跳过阶段 · Tab 切手势/键鼠 · W/S 推杆 A/D 转向与配平 · H 隐藏", 17, EvaPalette.Muted, new Vector2(0f, -504f), new Vector2(1500f, 32f), anchorCenter: true);
+            helpLine = Label(root, "Help", "R 重置 · C 校准手机 · Shift+C 校准手势 · Shift+K 跳步 · Tab 切手势/键鼠/触屏 · W/S 推杆 A/D 配平 · H 隐藏", 17, EvaPalette.Muted, new Vector2(0f, -504f), new Vector2(1500f, 32f), anchorCenter: true);
         }
 
         private void BuildControls()
@@ -592,7 +592,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             if (settingsOpen && settingsStatusText != null)
             {
                 var src = arm != null ? arm.Source.ToString() : "-";
-                var pState = Terminal.IsOnline ? "手机已连接" : "键盘调试模式";
+                var pState = phone != null && phone.UsingKeyboard ? "键盘调试模式" : Terminal.IsOnline ? "手机已连接" : "等待手机接入";
                 settingsStatusText.text = $"机械臂：{src}\n终端：{pState}";
             }
             if (connectionOpen && connectionText != null)
