@@ -12,7 +12,26 @@ namespace SignalLost.Prototypes.PhoneTerminal
         [SerializeField] private bool visible = true;
         [SerializeField] private Color textColor = new(0.11f, 0.17f, 0.16f);
 
+        private static TerminalOverlay instance;
         private GUIStyle style;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() => instance = null;
+
+        private void Awake()
+        {
+            if (instance != null && instance != this)
+            {
+                Destroy(this);
+                return;
+            }
+            instance = this;
+        }
+
+        private void OnDestroy()
+        {
+            if (instance == this) instance = null;
+        }
 
         private void Update()
         {

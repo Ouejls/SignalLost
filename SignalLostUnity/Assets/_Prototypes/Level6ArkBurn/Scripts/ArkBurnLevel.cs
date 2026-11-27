@@ -246,6 +246,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             pinHeld = false;
             hud?.SetHint(null);
             hud?.SetCenterMessage(null);
+            hud?.SetReticle(false, Vector2.zero, false, false);
 
             switch (next)
             {
@@ -551,7 +552,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             var ghostAlpha = stageAge >= 22f ? Mathf.Clamp01((stageAge - 22f) / 3f) : 0f;
             visuals?.SetCrankGhostAlpha(ghostAlpha);
 
-            hud?.SetReticle(handReady, vp, hovering, crankHeld);
+            hud?.SetReticle(handReady, vp, hovering, crankHeld, "小手轮");
             hud?.SetFlywheelHud(true, heavySpeed01, smallInput01);
 
             if (heavySpeed01 >= 1f)
@@ -729,7 +730,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             visuals?.SetThrottleLever(0.55f, 0.55f, false, false, false, false);
             visuals?.SetRedlinePin(0f, false, false, false, false);
             visuals?.UpdateGripper(handReady, latchHeld ? visuals.safetyLatchHandle.position : handWorld, latchHeld);
-            hud?.SetReticle(handReady, vp, hovering, latchHeld);
+            hud?.SetReticle(handReady, vp, hovering, latchHeld, "安全总闸");
 
             if (stageAge >= 12f)
                 hud?.SetHint("握拳抓住中右侧闪烁的安全总闸，直接向下拉到底");
@@ -880,7 +881,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             visuals?.SetRedlinePin(redlinePinPull01, true, true, hovering, pinHeld);
             visuals?.UpdateGripper(handReady, pinHeld ? visuals.redlinePinHandle.position : handWorld, pinHeld);
 
-            hud?.SetReticle(handReady, vp, hovering, pinHeld);
+            hud?.SetReticle(handReady, vp, hovering, pinHeld, "红色限位销");
             hud?.SetThrottleHud(true, true, true, true, 0.60f, 0.60f, phoneInput != null ? phoneInput.UprightPitchDeg : 20f, false, false, 0f, trimZoneHalfWidth);
             hud?.SetScreenFx(0.18f, 0f, 0f);
 
