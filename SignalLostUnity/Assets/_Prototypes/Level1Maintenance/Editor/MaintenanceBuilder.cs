@@ -101,13 +101,15 @@ namespace SignalLost.Prototypes.Level1Maintenance.Editor
             {
                 var boltRoot = new GameObject("Bolt_" + (i + 1)).transform;
                 boltRoot.SetParent(station, false); boltRoot.localPosition = boltPositions[i];
-                HexHead(boltRoot);
+                var hexHead = HexHead(boltRoot);
                 var stem = Cylinder("Thread", boltRoot, new Vector3(0, 0, 0.07f), 0.032f, 0.13f, gray);
                 stem.transform.localRotation = Quaternion.Euler(90, 0, 0);
-                Box("DriveSlot", boltRoot, new Vector3(0, 0, -0.035f), new Vector3(0.11f, 0.021f, 0.01f), dark, 0.003f);
+                var driveSlot = Box("DriveSlot", boltRoot, new Vector3(0, 0, -0.035f), new Vector3(0.11f, 0.021f, 0.01f), dark, 0.003f);
                 var bolt = boltRoot.gameObject.AddComponent<MaintenancePart>();
                 bolt.kind = MaintenancePart.PartKind.Bolt; bolt.index = i; bolt.displayName = "螺栓 " + (i + 1); bolt.level = level;
                 bolt.homePosition = boltPositions[i]; bolt.pickHalfSize = new Vector2(0.15f, 0.15f);
+                bolt.gripRenderers = new[] { hexHead.GetComponent<Renderer>() };
+                bolt.highlightRenderers = new[] { stem.GetComponent<Renderer>(), driveSlot.GetComponent<Renderer>() };
                 Body(boltRoot.gameObject, new Vector3(0.18f, 0.18f, 0.18f));
                 level.bolts[i] = bolt;
                 Label((i + 1).ToString(), hinge, hinge.InverseTransformPoint(station.TransformPoint(boltPositions[i] + new Vector3(0.17f, 0, 0.035f))), 0.035f, new Color(0.22f, 0.31f, 0.33f));
@@ -164,11 +166,14 @@ namespace SignalLost.Prototypes.Level1Maintenance.Editor
         {
             var root = new GameObject(replacement ? "ReplacementB" : "Module" + (char)('A' + index)).transform;
             root.SetParent(parent, false); root.localPosition = position; root.localRotation = Quaternion.Euler(0, 0, roll);
-            Box("Case", root, Vector3.zero, new Vector3(0.60f, 0.86f, 0.26f), white, 0.035f);
-            Box("Front", root, new Vector3(0, 0, -0.145f), new Vector3(0.49f, 0.73f, 0.04f), gray, 0.025f);
-            Box("Grip", root, new Vector3(0, -0.09f, -0.205f), new Vector3(0.32f, 0.08f, 0.09f), steel, 0.02f);
-            Box("Key", root, new Vector3(-0.25f, 0.35f, 0.06f), new Vector3(0.12f, 0.20f, 0.30f), orange, 0.014f);
-            for (var i = 0; i < 4; i++) Box("Vent", root, new Vector3(-0.13f + i * 0.085f, -0.28f, -0.172f), new Vector3(0.036f, 0.095f, 0.01f), dark, 0.005f);
+            var bodyRenderers = new List<Renderer>
+            {
+                Box("Case", root, Vector3.zero, new Vector3(0.60f, 0.86f, 0.26f), white, 0.035f).GetComponent<Renderer>(),
+                Box("Front", root, new Vector3(0, 0, -0.145f), new Vector3(0.49f, 0.73f, 0.04f), gray, 0.025f).GetComponent<Renderer>(),
+                Box("Key", root, new Vector3(-0.25f, 0.35f, 0.06f), new Vector3(0.12f, 0.20f, 0.30f), orange, 0.014f).GetComponent<Renderer>(),
+            };
+            var grip = Box("Grip", root, new Vector3(0, -0.09f, -0.205f), new Vector3(0.32f, 0.08f, 0.09f), steel, 0.02f);
+            for (var i = 0; i < 4; i++) bodyRenderers.Add(Box("Vent", root, new Vector3(-0.13f + i * 0.085f, -0.28f, -0.172f), new Vector3(0.036f, 0.095f, 0.01f), dark, 0.005f).GetComponent<Renderer>());
             var lamp = Box("Status", root, new Vector3(0.17f, 0.25f, -0.175f), new Vector3(0.034f, 0.13f, 0.018f), good, 0.005f);
             Label(replacement ? "SPARE" : ((char)('A' + index)).ToString(), root, new Vector3(-0.05f, 0.18f, -0.173f), replacement ? 0.039f : 0.085f, new Color(0.13f, 0.23f, 0.27f));
             Label("24V DC", root, new Vector3(0, 0.035f, -0.173f), 0.025f, new Color(0.18f, 0.28f, 0.30f));
@@ -177,6 +182,8 @@ namespace SignalLost.Prototypes.Level1Maintenance.Editor
             part.kind = replacement ? MaintenancePart.PartKind.Replacement : MaintenancePart.PartKind.Module;
             part.level = level; part.index = index; part.displayName = name; part.homePosition = position; part.initialRoll = roll;
             part.pickHalfSize = replacement ? new Vector2(0.5f,0.5f) : new Vector2(0.31f, 0.43f); part.lamps = new[] { lamp.GetComponent<Renderer>() };
+            part.gripRenderers = new[] { grip.GetComponent<Renderer>() };
+            part.highlightRenderers = bodyRenderers.ToArray();
             return part;
         }
         private static Transform Finger(Transform parent, int side)
@@ -219,7 +226,7 @@ namespace SignalLost.Prototypes.Level1Maintenance.Editor
             go.transform.SetParent(parent, false); go.transform.localPosition = position; go.transform.localScale = new Vector3(radius * 2, height / 2, radius * 2);
             go.GetComponent<Renderer>().sharedMaterial = material; UnityEngine.Object.DestroyImmediate(go.GetComponent<Collider>()); return go;
         }
-        private static void HexHead(Transform parent)
+        private static GameObject HexHead(Transform parent)
         {
             const string path = Root + "/Meshes/HexHead.asset";
             var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
@@ -242,6 +249,7 @@ namespace SignalLost.Prototypes.Level1Maintenance.Editor
             }
             var go=new GameObject("HexHead",typeof(MeshFilter),typeof(MeshRenderer));go.transform.SetParent(parent,false);go.transform.localScale=new Vector3(0.09f,0.09f,0.06f);
             go.GetComponent<MeshFilter>().sharedMesh=mesh;go.GetComponent<MeshRenderer>().sharedMaterial=steel;
+            return go;
         }
         private static void Label(string text, Transform parent, Vector3 at, float size, Color color)
         {

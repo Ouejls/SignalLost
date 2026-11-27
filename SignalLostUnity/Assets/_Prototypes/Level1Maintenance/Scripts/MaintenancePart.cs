@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace SignalLost.Prototypes.Level1Maintenance
@@ -13,31 +15,145 @@ namespace SignalLost.Prototypes.Level1Maintenance
         public float initialRoll;
         public Vector2 pickHalfSize = new(0.22f, 0.29f);
         public Renderer[] lamps;
+        [Tooltip("对准、抓住及待操作闪烁时重点发光的抓取部位（螺栓头 / 模块把手）；留空时运行时自动按名称收集")]
+        public Renderer[] gripRenderers;
+        [Tooltip("待操作时随部件一起闪烁高亮的主体网格；留空时运行时自动收集")]
+        public Renderer[] highlightRenderers;
         public bool Installed { get; private set; }
         public bool Held { get; private set; }
         public bool ReleasedBolt => kind == PartKind.Bolt && BoltAngle >= level.boltRequiredAngle;
         public float BoltAngle { get; private set; }
         public float Roll { get; private set; }
         public Rigidbody Body { get; private set; }
-        private Renderer[] surfaces;
-        private Color[] baseColors;
+
+        private struct SurfaceCache
+        {
+            public Renderer renderer;
+            public Color baseColor;
+            public Color emissionColor;
+            public bool hasBaseColor;
+            public bool hasEmission;
+        }
+
+        private static readonly int EmissionColor = Shader.PropertyToID("_EmissionColor");
+        private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
+
+        private SurfaceCache[] gripSurfaces;
+        private SurfaceCache[] bodySurfaces;
+        private List<Material> runtimeMaterials;
         private MaterialPropertyBlock properties;
-        private bool highlighted;
+        private bool captured;
         private float lastImpact;
 
         private void Awake()
         {
             properties = new MaterialPropertyBlock();
             Body = GetComponent<Rigidbody>();
-            surfaces = GetComponentsInChildren<Renderer>();
-            baseColors = new Color[surfaces.Length];
-            for (var i = 0; i < surfaces.Length; i++)
-                baseColors[i] = surfaces[i].sharedMaterial != null && surfaces[i].sharedMaterial.HasProperty("_BaseColor")
-                    ? surfaces[i].sharedMaterial.GetColor("_BaseColor") : Color.white;
+            Capture();
         }
+
+        private void OnDestroy()
+        {
+            if (runtimeMaterials == null) return;
+            foreach (var mat in runtimeMaterials)
+                if (mat != null) Destroy(mat);
+            runtimeMaterials.Clear();
+        }
+
+        private void Capture()
+        {
+            if (captured) return;
+            captured = true;
+            var gripList = gripRenderers != null && gripRenderers.Length > 0 ? gripRenderers : CollectGripRenderers();
+            var bodyList = highlightRenderers != null && highlightRenderers.Length > 0 ? highlightRenderers : CollectBodyRenderers(gripList);
+            var clones = new Dictionary<Material, Material>();
+            gripSurfaces = BuildSurfaceCache(gripList, clones);
+            bodySurfaces = BuildSurfaceCache(bodyList, clones);
+        }
+
+        private Renderer[] CollectGripRenderers()
+        {
+            var excluded = LampSet();
+            var targetName = kind == PartKind.Bolt ? "HexHead" : "Grip";
+            var matched = new List<Renderer>();
+            Renderer firstValid = null;
+            foreach (var r in GetComponentsInChildren<Renderer>(true))
+            {
+                if (r == null || excluded.Contains(r) || r.GetComponent<TextMesh>() != null) continue;
+                if (firstValid == null) firstValid = r;
+                if (string.Equals(r.name, targetName, StringComparison.Ordinal)) matched.Add(r);
+            }
+            if (matched.Count == 0 && firstValid != null) matched.Add(firstValid);
+            return matched.ToArray();
+        }
+
+        private Renderer[] CollectBodyRenderers(Renderer[] grips)
+        {
+            var excluded = LampSet();
+            if (grips != null)
+                foreach (var r in grips) if (r != null) excluded.Add(r);
+            var result = new List<Renderer>();
+            foreach (var r in GetComponentsInChildren<Renderer>(true))
+            {
+                if (r == null || excluded.Contains(r) || r.GetComponent<TextMesh>() != null) continue;
+                result.Add(r);
+            }
+            return result.ToArray();
+        }
+
+        private HashSet<Renderer> LampSet()
+        {
+            var set = new HashSet<Renderer>();
+            if (lamps != null)
+                foreach (var r in lamps) if (r != null) set.Add(r);
+            return set;
+        }
+
+        private SurfaceCache[] BuildSurfaceCache(Renderer[] list, Dictionary<Material, Material> clones)
+        {
+            if (list == null || list.Length == 0) return Array.Empty<SurfaceCache>();
+            var caches = new List<SurfaceCache>(list.Length);
+            foreach (var r in list)
+            {
+                if (r == null) continue;
+                var mat = EnsureEmissiveMaterial(r, clones);
+                var hasBase = mat != null && mat.HasProperty(BaseColor);
+                var hasEmissive = mat != null && mat.IsKeywordEnabled("_EMISSION") && mat.HasProperty(EmissionColor);
+                caches.Add(new SurfaceCache
+                {
+                    renderer = r,
+                    baseColor = hasBase ? mat.GetColor(BaseColor) : Color.white,
+                    emissionColor = hasEmissive ? mat.GetColor(EmissionColor) : Color.black,
+                    hasBaseColor = hasBase,
+                    hasEmission = hasEmissive,
+                });
+            }
+            return caches.ToArray();
+        }
+
+        /// <summary>在不修改共享走廊材质资产的前提下，为缺少 _EMISSION 关键字的部件创建零自发光运行时实例以支持青/橙发光高亮</summary>
+        private Material EnsureEmissiveMaterial(Renderer r, Dictionary<Material, Material> clones)
+        {
+            var mat = r.sharedMaterial;
+            if (!Application.isPlaying || mat == null || !mat.HasProperty(EmissionColor) || mat.IsKeywordEnabled("_EMISSION")) return mat;
+            if (!clones.TryGetValue(mat, out var clone))
+            {
+                clone = new Material(mat) { name = mat.name + " (L1Highlight)" };
+                clone.EnableKeyword("_EMISSION");
+                clone.SetColor(EmissionColor, Color.black);
+                clone.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+                clones[mat] = clone;
+                runtimeMaterials ??= new List<Material>();
+                runtimeMaterials.Add(clone);
+            }
+            r.sharedMaterial = clone;
+            return clone;
+        }
+
         public void ResetPart()
         {
             if (Body == null) Body = GetComponent<Rigidbody>();
+            Capture();
             Freeze();
             Held = false;
             Installed = kind != PartKind.Replacement;
@@ -46,7 +162,7 @@ namespace SignalLost.Prototypes.Level1Maintenance
             transform.localPosition = homePosition;
             transform.localRotation = Quaternion.Euler(0, 0, Roll);
             SyncBody();
-            Highlight(false);
+            Highlight(Color.black);
             SetLamp(MaintenanceHud.Muted, 0.15f);
         }
         private void Freeze()
@@ -117,27 +233,82 @@ namespace SignalLost.Prototypes.Level1Maintenance
             Body.useGravity = true;
             Body.interpolation = RigidbodyInterpolation.Interpolate;
         }
-        public void Highlight(bool enabled)
+        public void Highlight(bool enabled) =>
+            Highlight(enabled ? MaintenanceHud.Hover * 1.6f : Color.black, enabled ? MaintenanceHud.Hover : Color.black, enabled ? 0.35f : 0f);
+
+        public void Highlight(Color gripEmission) => Highlight(gripEmission, Color.black, 0f);
+
+        /// <summary>设置抓取部位与主体的高亮（移植 L3 视觉语言）：gripEmission 作用于抓取部位，bodyColor/bodyStrength 作用于主体网格</summary>
+        public void Highlight(Color gripEmission, Color bodyColor, float bodyStrength)
         {
-            if (highlighted == enabled || surfaces == null) return;
-            highlighted = enabled;
-            for (var i = 0; i < surfaces.Length; i++)
+            Capture();
+            properties ??= new MaterialPropertyBlock();
+            var gripActive = gripEmission.maxColorComponent > 0.001f;
+            if (gripSurfaces != null)
             {
-                if (lamps != null && System.Array.IndexOf(lamps, surfaces[i]) >= 0) continue;
-                surfaces[i].GetPropertyBlock(properties);
-                properties.SetColor("_BaseColor", enabled ? Color.Lerp(baseColors[i], MaintenanceHud.Cyan, 0.22f) : baseColors[i]);
-                surfaces[i].SetPropertyBlock(properties);
+                for (var i = 0; i < gripSurfaces.Length; i++)
+                {
+                    var s = gripSurfaces[i];
+                    if (s.renderer == null) continue;
+                    s.renderer.GetPropertyBlock(properties);
+                    if (s.hasEmission)
+                    {
+                        properties.SetColor(EmissionColor, gripActive ? s.emissionColor + gripEmission : s.emissionColor);
+                    }
+                    else if (s.hasBaseColor)
+                    {
+                        var tint = gripActive ? new Color(Mathf.Clamp01(gripEmission.r), Mathf.Clamp01(gripEmission.g), Mathf.Clamp01(gripEmission.b), 1f) : s.baseColor;
+                        properties.SetColor(BaseColor, gripActive ? Color.Lerp(s.baseColor, tint, 0.45f) : s.baseColor);
+                    }
+                    s.renderer.SetPropertyBlock(properties);
+                }
+            }
+            if (bodySurfaces == null) return;
+            var active = bodyStrength > 0.001f;
+            var strength = Mathf.Clamp01(bodyStrength);
+            for (var i = 0; i < bodySurfaces.Length; i++)
+            {
+                var s = bodySurfaces[i];
+                if (s.renderer == null) continue;
+                s.renderer.GetPropertyBlock(properties);
+                if (s.hasEmission)
+                {
+                    properties.SetColor(EmissionColor, active ? s.emissionColor + bodyColor * (1.1f * strength) : s.emissionColor);
+                    if (s.hasBaseColor) properties.SetColor(BaseColor, active ? Color.Lerp(s.baseColor, bodyColor, 0.25f * strength) : s.baseColor);
+                }
+                else if (s.hasBaseColor)
+                {
+                    properties.SetColor(BaseColor, active ? Color.Lerp(s.baseColor, bodyColor, 0.45f * strength) : s.baseColor);
+                }
+                s.renderer.SetPropertyBlock(properties);
             }
         }
+
+        /// <summary>待操作目标闪烁时同步闪烁模块状态灯；flash <= 0 时恢复默认暗灯</summary>
+        public void SetLampFlash(float flash, Color? promptColor = null)
+        {
+            if (lamps == null || lamps.Length == 0) return;
+            if (flash <= 0.001f)
+            {
+                SetLamp(MaintenanceHud.Muted, 0.15f);
+                return;
+            }
+            var t = Mathf.Clamp01(flash);
+            var baseCol = promptColor ?? MaintenanceHud.Cyan;
+            var color = Color.Lerp(baseCol, Color.white, 0.3f * t);
+            SetLamp(color, Mathf.Lerp(0.45f, 2.5f, t));
+        }
+
         public void SetLamp(Color color, float emission = 1.1f)
         {
             if (lamps == null) return;
+            properties ??= new MaterialPropertyBlock();
             foreach (var lamp in lamps)
             {
                 if (lamp == null) continue;
                 lamp.GetPropertyBlock(properties);
-                properties.SetColor("_BaseColor", color);
-                properties.SetColor("_EmissionColor", color * emission);
+                properties.SetColor(BaseColor, color);
+                properties.SetColor(EmissionColor, color * emission);
                 lamp.SetPropertyBlock(properties);
             }
         }
