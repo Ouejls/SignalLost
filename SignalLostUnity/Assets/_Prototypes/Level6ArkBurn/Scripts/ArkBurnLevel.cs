@@ -1,0 +1,1194 @@
+// 终局关「方舟转向与点火（SLEW & BURN）」重型物理升级版主控制器：
+//   1. Jettison（手势）：顺时针弹簧耦合重型飞轮，每转一圈撞上 1 根咬死剪力销（共 3 根）；需连续发力冲断硬点，
+//      松手时张力略微回弹；每断一根，窗外巨型受损桁架对应卡扣爆火花松脱并下沉，断满 3 根延迟 0.2s 轰然抛离。
+//   2. Slew（手机 = 万吨方舟）：真正的真空二阶力矩/角加速度控制（松手不自动刹停，必须提前反打推进器刹停！）；
+//      角速度过高时船体结构应力槽持续蓄满，满 100% 触发应急泄压喷气弹歪姿态并冷却 1.5s。
+//   3. SafetyLatch → ThrottleDetent → ThrottlePreheat（0%→60%）→ RedlineOverride（60% 机械撞停 + 右手拔红色限位销）
+//      → ThrottleMaxQ（60%→100% 约 8–10 秒狂暴抗偏矩角力，80% 处喷口偏心方向突变，窗外星海肉眼扯歪，偏出绿区推力掉回 60%）。
+//   4. 结局直切：0.5s 极致静音 → 白光过曝 + 2.5s 重震动 → 外部拉远空间站 → SIGNAL LOST → SECOND LIFE。
+//   * 所有阶段后台保留超时隐性动态辅助，保证展会现场陌生人也能在挣扎后爽快通关。
+
+using System.Collections.Generic;
+using System.Text;
+using SignalLost.Core.Arm;
+using SignalLost.Prototypes.Level4Eva;
+using SignalLost.Prototypes.PhoneTerminal;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace SignalLost.Prototypes.Level6ArkBurn
+{
+    [DefaultExecutionOrder(-20)]
+    public sealed class ArkBurnLevel : MonoBehaviour
+    {
+        public enum Stage
+        {
+            Jettison,
+            Slew,
+            SafetyLatch,
+            ThrottleDetent,
+            ThrottlePreheat,
+            RedlineOverride,
+            ThrottleMaxQ,
+            SilenceBeat,
+            IgnitionFlash,
+            EndingExterior,
+            EndingTitle,
+        }
+
+        [Header("核心组件")]
+        public ArkBurnVisuals visuals;
+        public ArkBurnPhoneInput phoneInput;
+        public ArkBurnSounds sounds;
+        public ArkBurnHud hud;
+        public ArmInputRouter arm;
+
+        [Header("阶段 1：小手轮带动重型飞轮达到临界转速")]
+        [Tooltip("重型飞轮脱离桁架所需的临界角速度（度/秒）")]
+        public float heavyCriticalSpeed = 220f;
+        [Tooltip("小手轮向重型飞轮的传动耦合加速度（越小飞轮越沉重，加速越慢）")]
+        public float flywheelCoupling = 0.30f;
+        [Tooltip("重型飞轮的轴承摩擦阻力（度/秒²）：小手轮停转或太慢时飞轮会回落减速")]
+        public float flywheelDrag = 14f;
+        public float crankGrabRadius = 0.44f;
+
+        [Header("阶段 2：真真空大惯量二阶力矩转向 + 结构应力泄压")]
+        public Vector2 escapeTargetAngles = new(118f, 8f);
+        [Tooltip("推进器满倾角加速度（度/秒²），压低以体现万吨空间站惯量")]
+        public float slewTorqueAccel = 8.0f;
+        [Tooltip("极低真空被动阻尼（近似纯真空，放平手机后持续滑行，必须提前反打刹停）")]
+        public float vacuumDamping = 0.008f;
+        [Tooltip("触发结构应力蓄积的角速度阈值（度/秒）")]
+        public float stressSpeedThreshold = 15.0f;
+        [Tooltip("结构应力充满速度（1/秒）与冷却速度（1/秒）")]
+        public float stressBuildRate = 0.50f;
+        public float stressCoolRate = 0.34f;
+        [Tooltip("结构过载泄压时推进器冷却离线时长（秒，期间保持惯性滑行）")]
+        public float stressBlowoutDuration = 1.8f;
+        [Tooltip("航向锁相容差（度）、刹停速度上限（度/秒）与保持时长")]
+        public float slewLockToleranceDeg = 8.5f;
+        public float slewLockMaxSpeed = 4.2f;
+        public float slewLockHoldSec = 1.8f;
+
+        [Header("阶段 3：重型液压推杆 + 60% 撞停拔销 + MAX-Q 抗偏矩")]
+        public float detentMinPitchDeg = 54f;
+        public float throttleSweepDeg = 46f;
+        [Tooltip("预热段（0→60%）液压铁杆最大追随速度（比例/秒），制造巨物沉重滞后")]
+        public float preheatHydraulicRate = 0.28f;
+        [Tooltip("MAX-Q 段（60→100%）在绿区内的液压爬升速度（约 8–10 秒冲顶）")]
+        public float maxQClimbRate = 0.052f;
+        [Tooltip("偏出配平绿区时推力回落速度（绝不跌破 60%）")]
+        public float maxQBleedRate = 0.062f;
+        [Tooltip("偏心推力强度（足够把船扯歪，需玩家反向明显倾手机掰回来）")]
+        public float asymmetricTorque = 0.78f;
+        public float trimZoneHalfWidth = 0.46f;
+
+        public Stage CurrentStage { get; private set; }
+
+        private const string OriginTitle = "SIGNAL LOST";
+        private const string FinalTitle = "SECOND LIFE";
+        private const string GlyphPool = "0123456789ABCDEF/#%*";
+
+        private float stageAge;
+        private float toastUntil;
+        private string toastText;
+        private Color toastColor = EvaPalette.Info;
+
+        // 阶段 1：小手轮带动重型飞轮蓄速
+        private bool crankHeld;
+        private float prevCrankHandAngle;
+        private float smallWheelAngle;
+        private float smallWheelSignedSpeed;    // 有符号转速，防来回小幅乱晃作弊
+        private float heavyFlywheelAngle;
+        private float heavyFlywheelSpeed;       // 重型飞轮当前转速（度/秒，向临界转速爬升）
+        private float crankTickAccum;
+        private bool waitingJettisonDelay;
+        private float jettisonDelayTimer;
+
+        // 阶段 2：二阶真空惯性 + 应力槽
+        private Vector2 stationAngles;
+        private Vector2 stationAngularVel;
+        private float slewLockTimer;
+        private float stressLoad01;
+        private float blowoutCooldownTimer;
+        private float lastStressVibAt = -10f;
+
+        // 阶段 3：总闸、液压推杆、60% 拔销与 MAX-Q 抗偏矩
+        private bool latchHeld;
+        private float latchPull01;
+        private float latchPrevWorldY;
+
+        private bool pinHeld;
+        private float redlinePinPull01;
+        private float redlinePinPrevWorldX;
+
+        private float engagedPitchRefDeg = 64f;
+        private float commandLever01;
+        private float heavyLever01;
+        private float trimPos;
+        private float trimVel;
+        private float trimOffCenterTime;
+        private float recoilSign = 1f;
+        private bool recoilFlipped;
+        private float lastBurnVibAt = -10f;
+        private float phoneSetAt;
+        private int lastSentThrustPct = -1;
+
+        private float endingTimer;
+        private bool prevGrab;
+
+        private void Awake()
+        {
+            if (visuals == null) visuals = GetComponent<ArkBurnVisuals>();
+            if (phoneInput == null) phoneInput = GetComponent<ArkBurnPhoneInput>();
+            if (sounds == null) sounds = GetComponent<ArkBurnSounds>();
+            if (hud == null) hud = GetComponent<ArkBurnHud>();
+            if (arm == null) arm = GetComponent<ArmInputRouter>();
+        }
+
+        private void OnEnable() => Terminal.Connected += PushPhoneScreen;
+        private void OnDisable() => Terminal.Connected -= PushPhoneScreen;
+        private void Start() => Restart();
+
+        public void SelectArmSource(ArmInputRouter.InputSource src)
+        {
+            if (arm == null) return;
+            arm.SelectSource(src);
+            ShowToast(src == ArmInputRouter.InputSource.Hand ? "已切为手势机械臂" : "已切为键鼠调试", EvaPalette.Info);
+        }
+
+        public void RecalibrateArm()
+        {
+            arm?.Recalibrate();
+            ShowToast("机械臂手势已重新校准", EvaPalette.Info);
+        }
+
+        public void RecalibratePhone()
+        {
+            phoneInput?.CalibrateSlew();
+            ShowToast("手机倾斜中立姿态已重新校准", EvaPalette.Info);
+        }
+
+        public void Restart()
+        {
+            crankHeld = false;
+            smallWheelAngle = 0f;
+            smallWheelSignedSpeed = 0f;
+            heavyFlywheelAngle = 0f;
+            heavyFlywheelSpeed = 0f;
+            crankTickAccum = 0f;
+            waitingJettisonDelay = false;
+            jettisonDelayTimer = 0f;
+
+            stationAngles = Vector2.zero;
+            stationAngularVel = Vector2.zero;
+            slewLockTimer = 0f;
+            stressLoad01 = 0f;
+            blowoutCooldownTimer = 0f;
+
+            latchHeld = false;
+            latchPull01 = 0f;
+            pinHeld = false;
+            redlinePinPull01 = 0f;
+
+            commandLever01 = 0f;
+            heavyLever01 = 0f;
+            trimPos = 0f;
+            trimVel = 0f;
+            trimOffCenterTime = 0f;
+            recoilSign = 1f;
+            recoilFlipped = false;
+            lastSentThrustPct = -1;
+            endingTimer = 0f;
+            prevGrab = false;
+
+            visuals?.ResetVisuals();
+            sounds?.RestoreAudio();
+            hud?.SetGameplayVisible(true);
+            hud?.SetEndingTitle(false, "", "", EvaPalette.White);
+            hud?.SetScreenFx(0f, 0f, 0f);
+            hud?.SetCenterMessage(null);
+            hud?.SetHint(null);
+            phoneInput?.CalibrateSlew();
+            phoneInput?.ResetKeyboardThrottle(28f);
+
+            EnterStage(Stage.Jettison);
+        }
+
+        private void EnterStage(Stage next)
+        {
+            CurrentStage = next;
+            stageAge = 0f;
+            crankHeld = false;
+            latchHeld = false;
+            pinHeld = false;
+            hud?.SetHint(null);
+            hud?.SetCenterMessage(null);
+
+            switch (next)
+            {
+                case Stage.Jettison:
+                    hud?.SetHeader("阶段 1｜持续快速摇动左侧小手轮，带动重型飞轮达到临界转速以抛离桁架", 0);
+                    visuals?.SetCameraAnglesOffset(2f, 0f);
+                    visuals?.SetCabinAlert(0.28f, 0f);
+                    visuals?.SetEarthScarIntensity(0.3f);
+                    break;
+
+                case Stage.Slew:
+                    phoneInput?.CalibrateSlew();
+                    hud?.SetHeader("阶段 2｜真空大惯量转向：轻推加速、提前反打刹停，亲手把地球转到身后", 1);
+                    visuals?.SetCameraAnglesOffset(-3f, 0f);
+                    visuals?.SetCabinAlert(0.55f, 0f);
+                    visuals?.SetEarthScarIntensity(0.55f);
+                    break;
+
+                case Stage.SafetyLatch:
+                    arm?.RequireRelease();
+                    hud?.SetHeader("阶段 3｜右手抓住中右侧主点火安全总闸，向下拉到底", 2);
+                    visuals?.SetCameraAnglesOffset(9f, 0f);
+                    visuals?.SetCabinAlert(0.75f, 0.25f);
+                    visuals?.SetEarthScarIntensity(0.72f);
+                    break;
+
+                case Stage.ThrottleDetent:
+                    phoneInput?.ResetKeyboardThrottle(28f);
+                    heavyLever01 = 0.45f;
+                    hud?.SetHeader("阶段 3｜立起手机啮合红色液压推杆（推杆带重型滞后）", 2);
+                    visuals?.SetCameraAnglesOffset(13f, 0f);
+                    visuals?.SetCabinAlert(0.85f, 0.42f);
+                    break;
+
+                case Stage.ThrottlePreheat:
+                    heavyLever01 = 0f;
+                    commandLever01 = 0f;
+                    hud?.SetHeader("阶段 3｜向前压平手机，将沉重的液压推杆推至 60% 机械限位锁", 2);
+                    visuals?.SetCameraAnglesOffset(12f, 0f);
+                    visuals?.SetCabinAlert(0.95f, 0.58f);
+                    break;
+
+                case Stage.RedlineOverride:
+                    arm?.RequireRelease();
+                    heavyLever01 = 0.60f;
+                    redlinePinPull01 = 0f;
+                    hud?.SetHeader("阶段 3｜推杆撞停在 60% 安全锁！右手抓住红色限位销向右拔出", 2);
+                    visuals?.SetCameraAnglesOffset(12f, 0f);
+                    visuals?.SetCabinAlert(1.0f, 0.8f);
+                    break;
+
+                case Stage.ThrottleMaxQ:
+                    heavyLever01 = 0.60f;
+                    trimPos = 0f;
+                    trimVel = 0f;
+                    trimOffCenterTime = 0f;
+                    recoilSign = 1f;
+                    recoilFlipped = false;
+                    hud?.SetHeader("阶段 3｜MAX-Q 全功率过载！压满油门并用左右倾角对抗狂暴偏心推力", 2);
+                    visuals?.SetCameraAnglesOffset(9f, 0f);
+                    visuals?.SetCabinAlert(1.0f, 0.92f);
+                    break;
+
+                case Stage.SilenceBeat:
+                    hud?.SetGameplayVisible(false);
+                    sounds?.EnterDeadSilence();
+                    Terminal.StopVibration();
+                    visuals?.SetThrottleGuides(false, false, false, 0f);
+                    visuals?.SetRedlinePin(1f, false, false, false, false);
+                    visuals?.SetArcProgress(1f, true);
+                    visuals?.SetThrottleLever(1f, 1f, false, true, true, true);
+                    visuals?.SetCameraAnglesOffset(6f, 0f);
+                    visuals?.SetStationAttitude(stationAngles.x, stationAngles.y, 0f);
+                    break;
+
+                case Stage.IgnitionFlash:
+                    sounds?.IgnitionBlast();
+                    visuals?.TriggerMechanicalShake(0.18f, 32f);
+                    SendIgnitionShockwave();
+                    Terminal.Fx("flash", 900);
+                    break;
+
+                case Stage.EndingExterior:
+                    endingTimer = 0f;
+                    visuals?.SetEndingActive(true);
+                    break;
+
+                case Stage.EndingTitle:
+                    endingTimer = 0f;
+                    Terminal.Fx("blackout", 0);
+                    break;
+            }
+
+            PushPhoneScreen();
+        }
+
+        private void Update()
+        {
+            var dt = Mathf.Min(Time.deltaTime, 0.05f);
+            stageAge += dt;
+
+            HandleHotkeys();
+            visuals?.UpdateTruss(dt);
+            hud?.UpdateStatusPanels(arm, phoneInput);
+
+            if (Time.unscaledTime > toastUntil)
+                hud?.SetToast(null, EvaPalette.Info);
+
+            switch (CurrentStage)
+            {
+                case Stage.Jettison: UpdateJettison(dt); break;
+                case Stage.Slew: UpdateSlew(dt); break;
+                case Stage.SafetyLatch: UpdateSafetyLatch(dt); break;
+                case Stage.ThrottleDetent: UpdateThrottleDetent(dt); break;
+                case Stage.ThrottlePreheat: UpdateThrottlePreheat(dt); break;
+                case Stage.RedlineOverride: UpdateRedlineOverride(dt); break;
+                case Stage.ThrottleMaxQ: UpdateThrottleMaxQ(dt); break;
+                case Stage.SilenceBeat: UpdateSilenceBeat(); break;
+                case Stage.IgnitionFlash: UpdateIgnitionFlash(); break;
+                case Stage.EndingExterior: UpdateEndingExterior(dt); break;
+                case Stage.EndingTitle: UpdateEndingTitle(dt); break;
+            }
+
+            prevGrab = arm != null && arm.Ready && arm.Tracking && arm.Grabbing;
+        }
+
+        private void HandleHotkeys()
+        {
+            var k = Keyboard.current;
+            if (k == null) return;
+            var shift = k.leftShiftKey.isPressed || k.rightShiftKey.isPressed;
+
+            if (k.rKey.wasPressedThisFrame) { Restart(); return; }
+            if (k.hKey.wasPressedThisFrame) hud?.ToggleHelp();
+            if (k.tabKey.wasPressedThisFrame && arm != null)
+            {
+                SelectArmSource(arm.Source == ArmInputRouter.InputSource.Hand
+                    ? ArmInputRouter.InputSource.KeyboardMouse
+                    : ArmInputRouter.InputSource.Hand);
+            }
+            if (k.cKey.wasPressedThisFrame)
+            {
+                if (shift) RecalibrateArm();
+                else RecalibratePhone();
+            }
+            if (k.kKey.wasPressedThisFrame && (shift || stageAge >= 60f))
+                SkipCurrentStage();
+        }
+
+        private void SkipCurrentStage()
+        {
+            switch (CurrentStage)
+            {
+                case Stage.Jettison:
+                    visuals?.DetachTruss();
+                    sounds?.JettisonBoom();
+                    EnterStage(Stage.Slew);
+                    break;
+                case Stage.Slew:
+                    stationAngles = escapeTargetAngles;
+                    stationAngularVel = Vector2.zero;
+                    visuals?.SetStationAttitude(stationAngles.x, stationAngles.y, 0f);
+                    EnterStage(Stage.SafetyLatch);
+                    break;
+                case Stage.SafetyLatch:
+                    latchPull01 = 1f;
+                    EnterStage(Stage.ThrottleDetent);
+                    break;
+                case Stage.ThrottleDetent:
+                    engagedPitchRefDeg = 64f;
+                    EnterStage(Stage.ThrottlePreheat);
+                    break;
+                case Stage.ThrottlePreheat:
+                    heavyLever01 = 0.60f;
+                    EnterStage(Stage.RedlineOverride);
+                    break;
+                case Stage.RedlineOverride:
+                    redlinePinPull01 = 1f;
+                    EnterStage(Stage.ThrottleMaxQ);
+                    break;
+                case Stage.ThrottleMaxQ:
+                    heavyLever01 = 1f;
+                    EnterStage(Stage.SilenceBeat);
+                    break;
+            }
+        }
+
+        // ---------------------------------------------------------------------
+        // 阶段 1：小手轮带动巨型重型飞轮缓慢加速至临界转速，触发离心脱钩抛离桁架
+        // ---------------------------------------------------------------------
+
+        private void UpdateJettison(float dt)
+        {
+            hud?.SetSlewHud(false, Vector2.zero, 0f, 0f, 0f, 0f, false);
+            hud?.SetThrottleHud(false, false, false, false, 0f, 0f, 0f, false, false, 0f, 1f);
+            hud?.SetScreenFx(0.06f, 0f, 0f);
+
+            if (waitingJettisonDelay)
+            {
+                jettisonDelayTimer += dt;
+                heavyFlywheelAngle += heavyFlywheelSpeed * dt;
+                visuals?.SetFlywheelTransmission(smallWheelAngle, heavyFlywheelAngle, 1f, false, false, false);
+                visuals?.UpdateCameraRig(dt, 0.032f);
+                sounds?.SetLoops(0.55f, 0f, 0.45f, 0f);
+                if (jettisonDelayTimer >= 0.25f)
+                {
+                    waitingJettisonDelay = false;
+                    visuals?.DetachTruss();
+                    sounds?.JettisonBoom();
+                    Terminal.Vibrate(VibratePreset.Impact, prio: 2);
+                    ShowToast("临界转速达成，外挂巨型桁架已脱离！接管整站真空姿态控制", EvaPalette.Good);
+                    EnterStage(Stage.Slew);
+                }
+                return;
+            }
+
+            var handWorld = HandOnConsolePlane(out var vp, out var handReady, out var grab, out var pressed);
+            var wheelCenter = visuals != null && visuals.smallWheelPivot != null ? visuals.smallWheelPivot.position : new Vector3(-0.72f, 1.18f, -0.74f);
+            var dist = Vector2.Distance(new Vector2(handWorld.x, handWorld.y), new Vector2(wheelCenter.x, wheelCenter.y));
+            var hovering = handReady && dist <= crankGrabRadius;
+
+            hud?.SetCenterMessage(handReady ? null : "请将右手举到摄像头前保持 1 秒以校准机械臂\n（调试可按 Tab 切键鼠）");
+
+            if (pressed && hovering)
+            {
+                crankHeld = true;
+                prevCrankHandAngle = Mathf.Atan2(handWorld.y - wheelCenter.y, handWorld.x - wheelCenter.x) * Mathf.Rad2Deg;
+                Terminal.Vibrate(VibratePreset.Tick);
+            }
+            if (!grab || !handReady) crankHeld = false;
+
+            var instSmallSpeed = 0f;
+            if (crankHeld)
+            {
+                var offset = new Vector2(handWorld.x - wheelCenter.x, handWorld.y - wheelCenter.y);
+                if (offset.magnitude > 0.045f)
+                {
+                    var ang = Mathf.Atan2(offset.y, offset.x) * Mathf.Rad2Deg;
+                    // 有符号旋转角增量：必须持续朝同一方向画圈摇动，来回小幅乱晃会正负抵消
+                    var rawDelta = Mathf.Clamp(-Mathf.DeltaAngle(prevCrankHandAngle, ang), -45f, 45f);
+                    prevCrankHandAngle = ang;
+                    smallWheelAngle += rawDelta;
+                    instSmallSpeed = rawDelta / Mathf.Max(0.008f, dt);
+                }
+            }
+
+            // 平滑有符号手轮速度（松手后快速衰减）
+            smallWheelSignedSpeed = Mathf.Lerp(smallWheelSignedSpeed, instSmallSpeed, 1f - Mathf.Exp(-dt * (crankHeld ? 7.5f : 4.5f)));
+            var smallMag = Mathf.Abs(smallWheelSignedSpeed);
+
+            // 后台隐性保底：超过 28 秒卡关后缓慢降低重型飞轮摩擦阻力、提升传动耦合
+            var assist01 = Mathf.Clamp01((stageAge - 28f) / 18f);
+            var effCoupling = Mathf.Lerp(flywheelCoupling, flywheelCoupling * 1.9f, assist01);
+            var effDrag = Mathf.Lerp(flywheelDrag, 3.5f, assist01);
+
+            // 小手轮带动巨型重型飞轮缓慢加速；摇得不够快或松手时，飞轮因轴承阻尼缓缓回落减速
+            var driveTarget = smallMag * 0.92f;
+            if (driveTarget > heavyFlywheelSpeed)
+            {
+                heavyFlywheelSpeed += (driveTarget - heavyFlywheelSpeed) * effCoupling * dt;
+            }
+            heavyFlywheelSpeed = Mathf.Max(0f, heavyFlywheelSpeed - effDrag * dt);
+
+            var heavyStep = heavyFlywheelSpeed * dt;
+            heavyFlywheelAngle += heavyStep;
+            crankTickAccum += Mathf.Abs(instSmallSpeed * dt) + heavyStep * 0.45f;
+
+            var heavySpeed01 = Mathf.Clamp01(heavyFlywheelSpeed / Mathf.Max(40f, heavyCriticalSpeed));
+            var smallInput01 = Mathf.Clamp01(smallMag / 260f);
+
+            if (crankTickAccum >= 48f)
+            {
+                crankTickAccum -= 48f;
+                sounds?.CrankTick(heavySpeed01);
+                Terminal.Vibrate(VibratePreset.Tick, prio: 0);
+            }
+
+            visuals?.UpdateCameraRig(dt, heavySpeed01 * heavySpeed01 * 0.022f);
+            sounds?.SetLoops(0f, 0f, heavySpeed01 * 0.48f, crankHeld && smallInput01 > 0.25f ? 0.55f : 0f);
+            visuals?.SetFlywheelTransmission(smallWheelAngle, heavyFlywheelAngle, heavySpeed01, true, hovering, crankHeld);
+            visuals?.SetSafetyLatch(0f, false, false, false, false);
+            visuals?.SetThrottleLever(0.55f, 0.55f, false, false, false, false);
+            visuals?.UpdateGripper(handReady, crankHeld && visuals.crankHandle != null ? visuals.crankHandle.position : handWorld, crankHeld);
+
+            if (stageAge >= 14f)
+                hud?.SetHint("持续朝同一方向快速画大圈摇动小手轮，不要中途停顿，把后方重型飞轮转速顶到 100%！");
+            var ghostAlpha = stageAge >= 22f ? Mathf.Clamp01((stageAge - 22f) / 3f) : 0f;
+            visuals?.SetCrankGhostAlpha(ghostAlpha);
+
+            hud?.SetReticle(handReady, vp, hovering, crankHeld);
+            hud?.SetFlywheelHud(true, heavySpeed01, smallInput01);
+
+            if (heavySpeed01 >= 1f)
+            {
+                visuals?.SetCrankGhostAlpha(0f);
+                sounds?.LatchClunk();
+                hud?.SetFlywheelHud(false, 1f, 0f);
+                hud?.SetReticle(false, vp, false, false);
+                visuals?.UpdateGripper(false, Vector3.zero, false);
+                waitingJettisonDelay = true;
+                jettisonDelayTimer = 0f;
+                ShowToast("重型飞轮突破临界转速！离心脱钩触发中…", EvaPalette.Warn);
+            }
+        }
+
+        // ---------------------------------------------------------------------
+        // 阶段 2：真真空大惯量二阶力矩转向 + 结构应力泄压（冷却期间完全保持真空惯性！）
+        // ---------------------------------------------------------------------
+
+        private void UpdateSlew(float dt)
+        {
+            hud?.SetReticle(false, Vector2.zero, false, false);
+            hud?.SetFlywheelHud(false, 0f, 0f);
+            hud?.SetThrottleHud(false, false, false, false, 0f, 0f, 0f, false, false, 0f, 1f);
+            visuals?.UpdateGripper(false, Vector3.zero, false);
+            // 巨型飞轮在阶段 2 继续靠余惯性缓缓空转停下，增加物理连贯性
+            heavyFlywheelSpeed = Mathf.Max(0f, heavyFlywheelSpeed - 22f * dt);
+            heavyFlywheelAngle += heavyFlywheelSpeed * dt;
+            visuals?.SetFlywheelTransmission(smallWheelAngle, heavyFlywheelAngle, heavyFlywheelSpeed / heavyCriticalSpeed, false, false, false);
+            visuals?.SetSafetyLatch(0f, false, false, false, false);
+            visuals?.SetThrottleLever(0.55f, 0.55f, false, false, false, false);
+
+            var tiltNorm = phoneInput != null ? phoneInput.GetSlewTiltNormalized() : Vector2.zero;
+
+            // 后台隐性保底：卡关超 40 秒后才逐步注入微弱阻尼与放宽容差
+            var assist01 = Mathf.Clamp01((stageAge - 40f) / 24f);
+            var effDamping = Mathf.Lerp(vacuumDamping, 0.45f, assist01);
+            var effTolerance = Mathf.Lerp(slewLockToleranceDeg, 14f, assist01);
+            var effMaxSpeed = Mathf.Lerp(slewLockMaxSpeed, 8.0f, assist01);
+
+            if (blowoutCooldownTimer > 0f)
+            {
+                // 过载泄压期间：推进器彻底离线无法操作，同时严格保持当前真空角动量惯性滑行！
+                blowoutCooldownTimer = Mathf.Max(0f, blowoutCooldownTimer - dt);
+                stationAngularVel *= Mathf.Exp(-dt * vacuumDamping);
+                stressLoad01 = Mathf.MoveTowards(stressLoad01, 0f, dt / Mathf.Max(0.4f, stressBlowoutDuration));
+            }
+            else
+            {
+                if (tiltNorm.sqrMagnitude > 0.004f)
+                    stationAngularVel += tiltNorm * slewTorqueAccel * dt;
+
+                stationAngularVel *= Mathf.Exp(-dt * effDamping);
+                stationAngularVel = Vector2.ClampMagnitude(stationAngularVel, 28f);
+            }
+
+            stationAngles += stationAngularVel * dt;
+            stationAngles.x = Mathf.Repeat(stationAngles.x + 180f, 360f) - 180f;
+            stationAngles.y = Mathf.Clamp(stationAngles.y, -46f, 46f);
+            if (Mathf.Abs(stationAngles.y) >= 45.8f) stationAngularVel.y *= -0.35f;
+
+            var speed = stationAngularVel.magnitude;
+
+            if (blowoutCooldownTimer <= 0f)
+            {
+                if (speed > stressSpeedThreshold)
+                {
+                    var over01 = Mathf.Clamp01((speed - stressSpeedThreshold) / 9f);
+                    stressLoad01 = Mathf.Clamp01(stressLoad01 + (0.26f + over01 * stressBuildRate) * dt);
+                }
+                else
+                {
+                    stressLoad01 = Mathf.Max(0f, stressLoad01 - stressCoolRate * dt);
+                }
+
+                if (stressLoad01 >= 1f)
+                {
+                    blowoutCooldownTimer = stressBlowoutDuration;
+                    sounds?.StressOverloadBlow();
+                    visuals?.TriggerMechanicalShake(0.11f, 20f);
+                    Terminal.Vibrate(VibratePreset.Impact, prio: 2);
+                    // 不停下也不反转空间站！保持原有角速度继续在真空中失控滑行，仅加微小泄压扰动
+                    stationAngularVel += new Vector2(0f, Random.Range(-1.2f, 1.2f));
+                    ShowToast("⚠ 结构过载泄压！推进器强制冷却，空间站保持惯性滑行！", EvaPalette.Bad);
+                }
+            }
+
+            if (stressLoad01 > 0.3f && blowoutCooldownTimer <= 0f && Time.unscaledTime - lastStressVibAt > 0.38f)
+            {
+                lastStressVibAt = Time.unscaledTime;
+                var amp = Mathf.Lerp(0.35f, 0.9f, stressLoad01);
+                Terminal.Vibrate(new VibrateData
+                {
+                    Wave = new[] { new[] { 70f, amp }, new[] { 45f, 0f }, new[] { 60f, amp * 0.75f } },
+                    Repeat = -1,
+                    Prio = 1,
+                });
+            }
+
+            visuals?.SetStationAttitude(stationAngles.x, stationAngles.y, Mathf.Clamp(-stationAngularVel.x * 0.16f, -4.5f, 4.5f));
+
+            var errYaw = Mathf.DeltaAngle(stationAngles.x, escapeTargetAngles.x);
+            var errPitch = escapeTargetAngles.y - stationAngles.y;
+            var errVec = new Vector2(errYaw, errPitch);
+            var errDeg = errVec.magnitude;
+
+            var inWindow = blowoutCooldownTimer <= 0f && errDeg <= effTolerance && speed <= effMaxSpeed;
+            if (inWindow)
+            {
+                // 仅在玩家已真正反打刹慢后才给轻微锁相稳定
+                stationAngularVel *= Mathf.Exp(-dt * 1.4f);
+                slewLockTimer += dt;
+            }
+            else
+            {
+                slewLockTimer = Mathf.Max(0f, slewLockTimer - dt * 1.5f);
+            }
+
+            var lock01 = Mathf.Clamp01(slewLockTimer / Mathf.Max(0.4f, slewLockHoldSec));
+            var resonance01 = Mathf.Clamp01(1f - errDeg / 24f) * Mathf.Clamp01(1f - speed / 10f);
+
+            visuals?.UpdateCameraRig(dt, stressLoad01 * 0.026f + (blowoutCooldownTimer > 0f ? 0.03f : 0f));
+            sounds?.SetLoops(stressLoad01, resonance01, 0f, 0f);
+            hud?.SetSlewHud(true, errVec.normalized, errDeg, speed, lock01, stressLoad01, blowoutCooldownTimer > 0f);
+            hud?.SetScreenFx(0.09f + stressLoad01 * 0.12f, 0f, 0f);
+
+            if (stageAge >= 14f)
+                hud?.SetHint("纯真空超大惯量！轻倾加速后不要超过应力红线，距目标还剩约 30° 时就提前向反方向反打刹停");
+
+            if (lock01 >= 1f)
+            {
+                stationAngularVel = Vector2.zero;
+                sounds?.LockChime();
+                Terminal.Vibrate(VibratePreset.Confirm, prio: 2);
+                ShowToast("深空航向惯性刹停锁相！准备解除主点火总闸", EvaPalette.Good);
+                EnterStage(Stage.SafetyLatch);
+            }
+        }
+
+        // ---------------------------------------------------------------------
+        // 阶段 3a：右手下拉控制台中央主点火安全总闸
+        // ---------------------------------------------------------------------
+
+        private void UpdateSafetyLatch(float dt)
+        {
+            visuals?.UpdateCameraRig(dt);
+            sounds?.SetLoops(0f, 0.2f, 0.1f, 0f);
+            hud?.SetSlewHud(false, Vector2.zero, 0f, 0f, 0f, 0f, false);
+            hud?.SetThrottleHud(false, false, false, false, 0f, 0f, 0f, false, false, 0f, 1f);
+            hud?.SetScreenFx(0.11f, 0f, 0f);
+
+            var handWorld = HandOnConsolePlane(out var vp, out var handReady, out var grab, out var pressed);
+            var latchPos = visuals != null && visuals.safetyLatchHandle != null ? visuals.safetyLatchHandle.position : new Vector3(0.56f, 1.35f, -0.74f);
+            var dist = Vector2.Distance(new Vector2(handWorld.x, handWorld.y), new Vector2(latchPos.x, latchPos.y));
+            var hovering = handReady && dist <= 0.35f;
+
+            if (pressed && hovering)
+            {
+                latchHeld = true;
+                latchPrevWorldY = handWorld.y;
+                Terminal.Vibrate(VibratePreset.Tick);
+            }
+            if (!grab || !handReady) latchHeld = false;
+
+            if (latchHeld)
+            {
+                var dy = latchPrevWorldY - handWorld.y;
+                latchPrevWorldY = handWorld.y;
+                if (dy > 0f) latchPull01 = Mathf.Clamp01(latchPull01 + dy / 0.34f);
+            }
+
+            visuals?.SetSafetyLatch(latchPull01, true, hovering, latchHeld, false);
+            visuals?.SetThrottleLever(0.55f, 0.55f, false, false, false, false);
+            visuals?.SetRedlinePin(0f, false, false, false, false);
+            visuals?.UpdateGripper(handReady, latchHeld ? visuals.safetyLatchHandle.position : handWorld, latchHeld);
+            hud?.SetReticle(handReady, vp, hovering, latchHeld);
+
+            if (stageAge >= 12f)
+                hud?.SetHint("握拳抓住中右侧闪烁的安全总闸，直接向下拉到底");
+
+            if (latchPull01 >= 0.98f)
+            {
+                visuals?.SetSafetyLatch(1f, false, false, false, true);
+                visuals?.TriggerMechanicalShake(0.045f, 22f);
+                sounds?.LatchClunk();
+                Terminal.Vibrate(VibratePreset.Confirm, prio: 2);
+                ShowToast("护罩已弹开！请立起手机啮合红色液压推杆", EvaPalette.Warn);
+                EnterStage(Stage.ThrottleDetent);
+            }
+        }
+
+        // ---------------------------------------------------------------------
+        // 阶段 3b：竖起手机啮合推杆（青色指令游标秒跟手机，铁杆沉重跟随）
+        // ---------------------------------------------------------------------
+
+        private void UpdateThrottleDetent(float dt)
+        {
+            visuals?.UpdateCameraRig(dt);
+            sounds?.SetLoops(0f, 0.2f, 0.16f, 0f);
+            hud?.SetReticle(false, Vector2.zero, false, false);
+            visuals?.UpdateGripper(false, Vector3.zero, false);
+            visuals?.SetSafetyLatch(1f, false, false, false, true);
+            visuals?.SetRedlinePin(0f, true, false, false, false);
+
+            var pitch = phoneInput != null ? phoneInput.UprightPitchDeg : 28f;
+            commandLever01 = Mathf.Clamp01((72f - pitch) / 56f);
+            heavyLever01 = Mathf.MoveTowards(heavyLever01, commandLever01, dt * 0.55f);
+
+            var ready = pitch >= detentMinPitchDeg;
+            visuals?.SetThrottleLever(heavyLever01, commandLever01, true, true, false, false);
+            visuals?.SetThrottleGuides(true, ready, false, 0f);
+            visuals?.SetArcProgress(0f, true);
+
+            hud?.SetThrottleHud(true, true, false, false, 0f, commandLever01, pitch, stageAge >= 8f, false, 0f, trimZoneHalfWidth);
+            hud?.SetScreenFx(0.12f, 0f, 0f);
+
+            if (stageAge >= 8f)
+                hud?.SetHint("将手机竖立朝向自己（键盘按住 S），把红色推杆拉回起跑啮合位");
+
+            if (ready)
+            {
+                engagedPitchRefDeg = Mathf.Clamp(pitch, detentMinPitchDeg, 78f);
+                sounds?.EngageClick();
+                visuals?.TriggerMechanicalShake(0.032f, 28f);
+                Terminal.Vibrate(VibratePreset.Tick, prio: 2);
+                ShowToast("咔哒！液压推杆已啮合 —— 向前压平手机推至 60% 限位锁", EvaPalette.Good);
+                EnterStage(Stage.ThrottlePreheat);
+            }
+        }
+
+        // ---------------------------------------------------------------------
+        // 阶段 3c：0% → 60% 重型液压预热推进，哐当撞停在 60% 机械安全限位销！
+        // ---------------------------------------------------------------------
+
+        private void UpdateThrottlePreheat(float dt)
+        {
+            visuals?.SetSafetyLatch(1f, false, false, false, true);
+            visuals?.SetRedlinePin(0f, true, false, false, false);
+            visuals?.UpdateGripper(false, Vector3.zero, false);
+
+            var pitch = phoneInput != null ? phoneInput.UprightPitchDeg : 30f;
+            commandLever01 = Mathf.Clamp01((engagedPitchRefDeg - pitch) / Mathf.Max(20f, throttleSweepDeg));
+            var cappedTarget = Mathf.Min(commandLever01, 0.60f);
+
+            // 实体红色铁杆以沉重液压速度追向指令游标，制造强烈通感重量！
+            var prev = heavyLever01;
+            heavyLever01 = Mathf.MoveTowards(heavyLever01, cappedTarget, dt * preheatHydraulicRate);
+            var hydStrain = Mathf.Clamp01(Mathf.Abs(cappedTarget - heavyLever01) * 3.5f + Mathf.Abs(heavyLever01 - prev) / Mathf.Max(0.001f, dt * preheatHydraulicRate) * 0.6f);
+
+            visuals?.UpdateCameraRig(dt, heavyLever01 * 0.015f + hydStrain * 0.012f);
+            visuals?.SetThrottleLever(heavyLever01, commandLever01, true, true, true, false);
+            visuals?.SetThrottleGuides(false, false, heavyLever01 < 0.48f, stageAge);
+            visuals?.SetArcProgress(heavyLever01, true);
+            visuals?.SetCabinAlert(0.95f, heavyLever01);
+
+            sounds?.SetLoops(0f, 0f, Mathf.Lerp(0.18f, 0.58f, heavyLever01 / 0.6f), hydStrain);
+
+            // 液压推动时的低沉脉动震动
+            if (hydStrain > 0.25f && Time.unscaledTime - lastBurnVibAt > 0.34f)
+            {
+                lastBurnVibAt = Time.unscaledTime;
+                Terminal.Vibrate(new VibrateData
+                {
+                    Wave = new[] { new[] { 120f, 0.32f + heavyLever01 * 0.35f } },
+                    Repeat = -1,
+                    Prio = 1,
+                });
+            }
+
+            SyncPhoneThrust(heavyLever01);
+            hud?.SetThrottleHud(true, true, true, false, heavyLever01, commandLever01, pitch, false, false, 0f, trimZoneHalfWidth);
+            hud?.SetScreenFx(0.13f + heavyLever01 * 0.1f, 0f, 0f);
+
+            if (stageAge >= 9f && heavyLever01 < 0.35f)
+                hud?.SetHint("继续将手机向前压平（键盘按住 W），顶着液压阻尼推到 60%");
+
+            if (heavyLever01 >= 0.598f && commandLever01 >= 0.58f)
+            {
+                heavyLever01 = 0.60f;
+                sounds?.HardStopClunk();
+                visuals?.TriggerMechanicalShake(0.095f, 20f);
+                Terminal.Vibrate(VibratePreset.Impact, prio: 2);
+                ShowToast("哐当！推杆被 60% 物理安全限位销死死卡住 —— 请用右手拔销解锁！", EvaPalette.Bad);
+                EnterStage(Stage.RedlineOverride);
+            }
+        }
+
+        // ---------------------------------------------------------------------
+        // 阶段 3d：推杆自动卡驻在 60%（左手可放松），右手抓住红色限位销向右拔出解锁！
+        // ---------------------------------------------------------------------
+
+        private void UpdateRedlineOverride(float dt)
+        {
+            visuals?.UpdateCameraRig(dt, 0.016f);
+            sounds?.SetLoops(0f, 0f, 0.62f, 0f);
+            sounds?.RedlineWarning(0.8f);
+            visuals?.SetSafetyLatch(1f, false, false, false, true);
+            visuals?.SetThrottleGuides(false, false, false, 0f);
+            visuals?.SetArcProgress(0.60f, true);
+            visuals?.SetThrottleLever(0.60f, 0.60f, false, true, true, true);
+
+            var handWorld = HandOnConsolePlane(out var vp, out var handReady, out var grab, out var pressed);
+            var pinPos = visuals != null && visuals.redlinePinHandle != null ? visuals.redlinePinHandle.position : new Vector3(0.32f, 1.32f, -0.74f);
+            var dist = Vector2.Distance(new Vector2(handWorld.x, handWorld.y), new Vector2(pinPos.x, pinPos.y));
+            var hovering = handReady && dist <= 0.34f;
+
+            if (pressed && hovering)
+            {
+                pinHeld = true;
+                redlinePinPrevWorldX = handWorld.x;
+                Terminal.Vibrate(VibratePreset.Tick);
+            }
+            if (!grab || !handReady) pinHeld = false;
+
+            if (pinHeld)
+            {
+                var dx = handWorld.x - redlinePinPrevWorldX;
+                redlinePinPrevWorldX = handWorld.x;
+                if (dx > 0f) redlinePinPull01 = Mathf.Clamp01(redlinePinPull01 + dx / 0.24f);
+            }
+
+            visuals?.SetRedlinePin(redlinePinPull01, true, true, hovering, pinHeld);
+            visuals?.UpdateGripper(handReady, pinHeld ? visuals.redlinePinHandle.position : handWorld, pinHeld);
+
+            hud?.SetReticle(handReady, vp, hovering, pinHeld);
+            hud?.SetThrottleHud(true, true, true, true, 0.60f, 0.60f, phoneInput != null ? phoneInput.UprightPitchDeg : 20f, false, false, 0f, trimZoneHalfWidth);
+            hud?.SetScreenFx(0.18f, 0f, 0f);
+
+            if (stageAge >= 8f)
+                hud?.SetHint("左手无需绷紧！右手握拳抓住推杆右侧闪烁的红色限位销，向右一口气拔出");
+
+            if (redlinePinPull01 >= 0.96f)
+            {
+                visuals?.SetRedlinePin(1f, false, false, false, false);
+                visuals?.TriggerMechanicalShake(0.06f, 26f);
+                sounds?.LatchClunk();
+                Terminal.Vibrate(VibratePreset.Confirm, prio: 2);
+                ShowToast("过载限位销已拔除！压满油门，迎战 MAX-Q 偏心推力！", EvaPalette.Bad);
+                EnterStage(Stage.ThrottleMaxQ);
+            }
+        }
+
+        // ---------------------------------------------------------------------
+        // 阶段 3e：60% → 100% 约 8–10 秒 MAX-Q 抗偏矩高潮角力（窗外星海肉眼扯歪，偏出回落至 60%）
+        // ---------------------------------------------------------------------
+
+        private void UpdateThrottleMaxQ(float dt)
+        {
+            hud?.SetReticle(false, Vector2.zero, false, false);
+            visuals?.UpdateGripper(false, Vector3.zero, false);
+            visuals?.SetSafetyLatch(1f, false, false, false, true);
+            visuals?.SetRedlinePin(1f, false, false, false, false);
+            visuals?.SetThrottleGuides(false, false, false, 0f);
+
+            var pitch = phoneInput != null ? phoneInput.UprightPitchDeg : 10f;
+            var rollDeg = phoneInput != null ? phoneInput.RightRollDeg : 0f;
+
+            commandLever01 = Mathf.Clamp01((engagedPitchRefDeg - pitch) / Mathf.Max(20f, throttleSweepDeg));
+
+            // 推力冲到 80% 时，受损喷口突然爆响并反向翻转偏心推力，把玩家拉入终极角力高潮！
+            if (!recoilFlipped && heavyLever01 >= 0.80f)
+            {
+                recoilFlipped = true;
+                recoilSign = -1f;
+                sounds?.RecoilShiftBang();
+                visuals?.TriggerMechanicalShake(0.13f, 24f);
+                Terminal.Vibrate(VibratePreset.Impact, prio: 2);
+                ShowToast("⚠ 右舷喷口过载失压！偏心推力反向突变 —— 立刻向右掰回航向！", EvaPalette.Bad);
+            }
+
+            // 后台隐性保底：挣扎超过 18 秒后逐步减轻偏矩并放大绿区
+            var assist01 = Mathf.Clamp01((trimOffCenterTime - 10f) / 14f);
+            var effTorque = Mathf.Lerp(asymmetricTorque, asymmetricTorque * 0.38f, assist01);
+            var effTrimLimit = Mathf.Lerp(trimZoneHalfWidth, 0.86f, assist01);
+
+            // 有惯性的偏矩动力学：偏心推力把船狠狠往 recoilSign 一侧扯，玩家必须反向明显倾手机对抗！
+            var gust = 0.82f + 0.28f * Mathf.Sin(stageAge * 2.1f);
+            var playerCounter = Mathf.Clamp(rollDeg / 18f, -1.25f, 1.25f);
+            var netForce = recoilSign * effTorque * gust + playerCounter * 1.15f;
+            trimVel = Mathf.Lerp(trimVel, netForce * 1.4f, 1f - Mathf.Exp(-dt * 4.5f));
+            trimPos = Mathf.Clamp(trimPos + trimVel * dt - trimPos * dt * 1.6f, -1.35f, 1.35f);
+
+            var inTrim = Mathf.Abs(trimPos) <= effTrimLimit;
+            if (!inTrim) trimOffCenterTime += dt;
+
+            // 真正的有张力进度：必须压满油门（> 0.80）且稳在绿区内，推力才沉重攀升；偏出绿区则缓缓掉回 60%！
+            var pushingHard = commandLever01 >= 0.78f;
+            var hydStrain = 0f;
+            if (inTrim && pushingHard)
+            {
+                heavyLever01 = Mathf.MoveTowards(heavyLever01, 1f, dt * maxQClimbRate);
+                hydStrain = 0.85f;
+            }
+            else if (!inTrim)
+            {
+                heavyLever01 = Mathf.MoveTowards(heavyLever01, 0.60f, dt * maxQBleedRate);
+                hydStrain = 0.45f;
+            }
+            else
+            {
+                // 玩家没把手机压满，推力缓缓停滞或小幅回退
+                heavyLever01 = Mathf.MoveTowards(heavyLever01, Mathf.Max(0.60f, commandLever01), dt * 0.04f);
+            }
+
+            // 视觉直击巨物角力：整个窗外星海与相机随偏矩肉眼歪斜！
+            var visualTwistDeg = trimPos * 14f;
+            visuals?.SetStationAttitude(stationAngles.x + trimPos * 11f, stationAngles.y, visualTwistDeg);
+            visuals?.SetCameraAnglesOffset(9f, -trimPos * 4.5f);
+
+            var burn01 = Mathf.InverseLerp(0.60f, 1.0f, heavyLever01);
+            var shake = Mathf.Lerp(0.022f, 0.068f, burn01) + (inTrim ? 0f : 0.032f);
+            visuals?.UpdateCameraRig(dt, shake);
+            visuals?.SetThrottleLever(heavyLever01, commandLever01, true, true, true, true);
+            visuals?.SetArcProgress(heavyLever01, true);
+            visuals?.SetCabinAlert(1f, Mathf.Lerp(0.75f, 1f, burn01));
+            visuals?.SetEarthScarIntensity(Mathf.Lerp(0.78f, 1.0f, burn01));
+
+            sounds?.SetLoops(inTrim ? 0.15f : 0.75f, 0f, Mathf.Lerp(0.65f, 1.0f, burn01), hydStrain);
+            sounds?.RedlineWarning(inTrim ? Mathf.Lerp(0.6f, 0.32f, burn01) : 0.25f);
+
+            if (Time.unscaledTime - lastBurnVibAt > 0.30f)
+            {
+                lastBurnVibAt = Time.unscaledTime;
+                var amp = Mathf.Lerp(0.55f, 1.0f, burn01);
+                Terminal.Vibrate(new VibrateData
+                {
+                    Wave = new[] { new[] { 220f, amp }, new[] { 40f, inTrim ? amp * 0.6f : 0f } },
+                    Repeat = -1,
+                    Prio = 1,
+                });
+            }
+
+            SyncPhoneThrust(heavyLever01);
+            hud?.SetThrottleHud(true, false, true, false, heavyLever01, commandLever01, pitch, false, true, trimPos, effTrimLimit);
+            hud?.SetScreenFx(0.18f + burn01 * 0.24f + (inTrim ? 0f : 0.1f), 0f, 0f);
+
+            if (!pushingHard)
+                hud?.SetHint("把手机向前压到底（键盘按住 W）保持满油门！");
+            else if (!inTrim)
+                hud?.SetHint(trimPos > 0f ? "船体向右偏歪！保持压平油门，同时用力向左倾斜手机（A）掰回来！" : "船体向左偏歪！保持压平油门，同时用力向右倾斜手机（D）掰回来！");
+            else
+                hud?.SetHint(null);
+
+            if (heavyLever01 >= 0.996f)
+            {
+                sounds?.LatchClunk();
+                EnterStage(Stage.SilenceBeat);
+            }
+        }
+
+        // ---------------------------------------------------------------------
+        // 结局衔接：0.5 秒极致静音 → 白光过曝 → 外部拉远镜头 → SIGNAL LOST → SECOND LIFE
+        // ---------------------------------------------------------------------
+
+        private void UpdateSilenceBeat()
+        {
+            visuals?.UpdateCameraRig(Time.deltaTime, 0f);
+            hud?.SetScreenFx(0.05f, 0f, 0f);
+            if (stageAge >= 0.5f) EnterStage(Stage.IgnitionFlash);
+        }
+
+        private void UpdateIgnitionFlash()
+        {
+            visuals?.UpdateCameraRig(Time.deltaTime, 0.11f);
+            var flash = Mathf.Clamp01(stageAge / 0.18f);
+            hud?.SetScreenFx(0.1f, flash, 0f);
+            if (stageAge >= 0.72f) EnterStage(Stage.EndingExterior);
+        }
+
+        private void UpdateEndingExterior(float dt)
+        {
+            endingTimer += dt;
+            visuals?.UpdateEndingShot(endingTimer);
+
+            var flashFade = Mathf.Clamp01(1f - endingTimer / 1.15f);
+            var noise = endingTimer < 3.4f ? 0.08f : Mathf.Lerp(0.08f, 0.95f, (endingTimer - 3.4f) / 1.9f);
+            var black = endingTimer < 4.6f ? 0f : Mathf.Clamp01((endingTimer - 4.6f) / 0.9f);
+            hud?.SetScreenFx(noise, flashFade, black);
+
+            if (endingTimer >= 5.6f) EnterStage(Stage.EndingTitle);
+        }
+
+        private void UpdateEndingTitle(float dt)
+        {
+            endingTimer += dt;
+            hud?.SetScreenFx(0.06f, 0f, 1f);
+
+            if (endingTimer < 2.2f)
+            {
+                hud?.SetEndingTitle(true, OriginTitle, "", EvaPalette.White);
+            }
+            else if (endingTimer < 4.3f)
+            {
+                var p = (endingTimer - 2.2f) / 2.1f;
+                var sb = new StringBuilder(OriginTitle.Length);
+                var frameSeed = Mathf.FloorToInt(endingTimer * 24f);
+                for (var i = 0; i < OriginTitle.Length; i++)
+                {
+                    if (i == 0 || i == 6 || i == 7)
+                    {
+                        sb.Append(FinalTitle[i]);
+                    }
+                    else
+                    {
+                        var lockAt = 0.2f + (i / (float)OriginTitle.Length) * 0.72f;
+                        if (p >= lockAt) sb.Append(FinalTitle[i]);
+                        else sb.Append(GlyphPool[(frameSeed * 7 + i * 13) % GlyphPool.Length]);
+                    }
+                }
+                var col = Color.Lerp(EvaPalette.White, EvaPalette.Info, p);
+                hud?.SetEndingTitle(true, sb.ToString(), "", col);
+            }
+            else
+            {
+                hud?.SetEndingTitle(true, FinalTitle, "SL-1  //  ORBITAL ESCAPE CONFIRMED   ·   按 R 重新开始", EvaPalette.Info);
+            }
+        }
+
+        // ---------------------------------------------------------------------
+        // 工具方法
+        // ---------------------------------------------------------------------
+
+        private Vector3 HandOnConsolePlane(out Vector2 viewport, out bool ready, out bool grabbing, out bool pressed)
+        {
+            ready = arm != null && arm.Ready && arm.Tracking;
+            grabbing = ready && arm.Grabbing;
+            pressed = grabbing && !prevGrab;
+            var pos = arm != null ? arm.Position : new Vector2(0.5f, 0.5f);
+            viewport = new Vector2(Mathf.Clamp01(pos.x), 1f - Mathf.Clamp01(pos.y));
+            if (visuals == null || visuals.mainCamera == null) return new Vector3(0f, 1.15f, -0.74f);
+            var cam = visuals.mainCamera;
+            var planeZ = -0.74f;
+            var ray = cam.ViewportPointToRay(new Vector3(viewport.x, viewport.y, 0f));
+            var t = Mathf.Abs(ray.direction.z) > 1e-4f ? (planeZ - ray.origin.z) / ray.direction.z : 1.4f;
+            return ray.origin + ray.direction * Mathf.Clamp(t, 0.4f, 3.2f);
+        }
+
+        private void SyncPhoneThrust(float value01)
+        {
+            var pct = Mathf.RoundToInt(Mathf.Clamp01(value01) * 100f);
+            if (Time.unscaledTime >= phoneSetAt && pct != lastSentThrustPct && Terminal.IsOnline)
+            {
+                phoneSetAt = Time.unscaledTime + 0.12f;
+                lastSentThrustPct = pct;
+                Terminal.Set("thrust", pct);
+            }
+        }
+
+        private void PushPhoneScreen()
+        {
+            if (!Terminal.IsOnline) return;
+            switch (CurrentStage)
+            {
+                case Stage.Jettison:
+                    Terminal.Screen(new ScreenData
+                    {
+                        Id = "ark_jettison",
+                        Theme = Theme.Alert,
+                        Widgets = new List<Widget>
+                        {
+                            Widget.Text("status", "紧急起航 · 阶段 1/3", "快速摇小手轮带动重型飞轮", span: 3),
+                            Widget.Led("led", "抛离锁", "warn"),
+                        },
+                    });
+                    break;
+                case Stage.Slew:
+                    Terminal.Screen(new ScreenData
+                    {
+                        Id = "ark_slew",
+                        Theme = Theme.Alert,
+                        Widgets = new List<Widget>
+                        {
+                            Widget.Text("status", "整站真空转向 · 阶段 2/3", "轻推加速 · 提前反打刹停", span: 3),
+                            Widget.Led("led", "应力", "blink"),
+                        },
+                    });
+                    break;
+                case Stage.SafetyLatch:
+                    Terminal.Screen(new ScreenData
+                    {
+                        Id = "ark_latch",
+                        Theme = Theme.Alert,
+                        Widgets = new List<Widget>
+                        {
+                            Widget.Text("status", "主引擎解锁 · 阶段 3/3", "右手下拉主点火安全总闸", span: 3),
+                            Widget.Led("led", "保险", "crit"),
+                        },
+                    });
+                    break;
+                case Stage.ThrottleDetent:
+                    Terminal.Screen(new ScreenData
+                    {
+                        Id = "ark_detent",
+                        Theme = Theme.Alert,
+                        Widgets = new List<Widget>
+                        {
+                            Widget.Gauge("thrust", "主引擎液压", 0f, 100f, 0f, "%", span: 2),
+                            Widget.Text("status", "推力杆接管", "立起手机啮合推杆", span: 2),
+                        },
+                    });
+                    break;
+                case Stage.ThrottlePreheat:
+                    Terminal.Screen(new ScreenData
+                    {
+                        Id = "ark_preheat",
+                        Theme = Theme.Alert,
+                        Widgets = new List<Widget>
+                        {
+                            Widget.Gauge("thrust", "主引擎液压", 0f, 100f, Mathf.RoundToInt(heavyLever01 * 100f), "%", span: 2),
+                            Widget.Text("status", "已啮合", "向前压平推至 60% 限位", span: 2),
+                        },
+                    });
+                    break;
+                case Stage.RedlineOverride:
+                    Terminal.Screen(new ScreenData
+                    {
+                        Id = "ark_pin",
+                        Theme = Theme.Alert,
+                        Widgets = new List<Widget>
+                        {
+                            Widget.Gauge("thrust", "锁定在 60%", 0f, 100f, 60f, "%", span: 2),
+                            Widget.Text("status", "机械限位", "右手拔出红色限位销！", span: 2),
+                        },
+                    });
+                    break;
+                case Stage.ThrottleMaxQ:
+                    Terminal.Screen(new ScreenData
+                    {
+                        Id = "ark_maxq",
+                        Theme = Theme.Alert,
+                        Widgets = new List<Widget>
+                        {
+                            Widget.Gauge("thrust", "MAX-Q 推力", 0f, 100f, Mathf.RoundToInt(heavyLever01 * 100f), "%", span: 2),
+                            Widget.Text("status", "过载角力", "压满油门 + 左右掰回航向", span: 2),
+                        },
+                    });
+                    break;
+                case Stage.EndingTitle:
+                    Terminal.Screen(new ScreenData
+                    {
+                        Id = "ark_lost",
+                        Theme = Theme.Dark,
+                        Widgets = new List<Widget>
+                        {
+                            Widget.Text("status", "SL-1", "SIGNAL LOST", span: 4, mono: true),
+                        },
+                    });
+                    break;
+            }
+        }
+
+        private static void SendIgnitionShockwave()
+        {
+            Terminal.Vibrate(new VibrateData
+            {
+                Wave = new[]
+                {
+                    new[] { 180f, 0.55f },
+                    new[] { 420f, 1.0f },
+                    new[] { 650f, 0.95f },
+                    new[] { 550f, 0.7f },
+                    new[] { 450f, 0.4f },
+                    new[] { 250f, 0.18f },
+                },
+                Repeat = -1,
+                Prio = 2,
+            });
+        }
+
+        private void ShowToast(string text, Color color)
+        {
+            toastText = text;
+            toastColor = color;
+            toastUntil = Time.unscaledTime + 3.4f;
+            hud?.SetToast(toastText, toastColor);
+        }
+    }
+}

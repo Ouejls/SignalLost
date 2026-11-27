@@ -30,6 +30,9 @@ EditorBuildSettings:
     path: Assets/_Prototypes/Departure/Level6Ignition.unity
     guid: f73579c294ef4b8db1a11cb8d35ac8d0
   - enabled: 1
+    path: Assets/_Prototypes/Level6ArkBurn/Level6ArkBurn.unity
+    guid: 4e0e801197bd2104280671d7e05bdcca
+  - enabled: 1
     path: Assets/_Prototypes/protoBplayTesting/protoBplayTesting.unity
     guid: 11670c61dda769747b89550a1cdf3493
   m_configObjects:
