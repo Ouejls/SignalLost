@@ -15,6 +15,8 @@ namespace SignalLost.Prototypes.Level1Maintenance
         public static readonly Color Orange = ShaftHud.Warn;
         public static readonly Color Bad = ShaftHud.Bad;
         public static readonly Color Muted = new(0.61f, 0.73f, 0.77f);
+        public static readonly Color Hover = new(0.16f, 0.62f, 0.7f);
+        public static readonly Color Grip = new(0.95f, 0.55f, 0.18f);
         private static readonly Color White = new(0.94f, 0.94f, 0.91f);
         private static readonly Color PanelColor = new(0.02f, 0.08f, 0.10f, 0.88f);
         private MaintenanceLevel level;
@@ -25,7 +27,7 @@ namespace SignalLost.Prototypes.Level1Maintenance
         private UnityEngine.UI.Text[] milestones;
         private bool settingsOpen, connectionOpen;
         private RectTransform actionGuide, socketArrow;
-        private UnityEngine.UI.Text actionCaption;
+        private UnityEngine.UI.Text actionCaption, socketCaption;
         private MaintenanceActionGraphic actionGraphic, socketGraphic;
 
         private void Awake()
@@ -102,9 +104,18 @@ namespace SignalLost.Prototypes.Level1Maintenance
             Text(actionGuide, "GuideTitle", "动作示意", 19, Cyan, new Vector2(16, -12), new Vector2(268, 30), TextAnchor.UpperCenter);
             actionGraphic = GuideGraphic(actionGuide, "GestureDiagram", new Vector2(0.5f, 0.5f), new Vector2(0, 8), new Vector2(120, 120));
             actionCaption = Text(actionGuide, "GuideCaption", "", 20, Orange, new Vector2(16, -162), new Vector2(268, 40), TextAnchor.MiddleCenter);
-            socketGraphic = GuideGraphic(root, "SocketRotationArrow", Vector2.zero, Vector2.zero, new Vector2(90, 90));
+            var socketNode = new GameObject("SocketRotationGuide", typeof(RectTransform));
+            socketArrow = socketNode.GetComponent<RectTransform>();
+            socketArrow.SetParent(root, false);
+            Anchor(socketArrow, new Vector2(0.5f, 0.5f), Vector2.zero);
+            socketArrow.sizeDelta = new Vector2(220, 220);
+            socketGraphic = GuideGraphic(socketArrow, "SocketRotationArrow", new Vector2(0.5f, 0.5f), new Vector2(0, 10), new Vector2(174, 174));
             socketGraphic.showJaws = false;
-            socketArrow = socketGraphic.rectTransform;
+            socketGraphic.thickness = 6.5f;
+            socketGraphic.spinMotion = true;
+            var socketBadge = Panel(socketArrow, "SocketCaptionBg", new Vector2(0.5f, 0), new Vector2(0, -16), new Vector2(226, 40));
+            socketBadge.GetComponent<UnityEngine.UI.Image>().color = new Color(0.02f, 0.08f, 0.10f, 0.92f);
+            socketCaption = Text(socketBadge, "SocketCaption", "", 21, Cyan, new Vector2(8, -5), new Vector2(210, 30), TextAnchor.MiddleCenter);
             actionGuide.gameObject.SetActive(false);
             socketArrow.gameObject.SetActive(false);
 
@@ -176,15 +187,29 @@ namespace SignalLost.Prototypes.Level1Maintenance
                 }
                 actionGraphic.SetVerticesDirty();
             }
-            var showSocketArrow = guide && level.Current == MaintenanceLevel.Stage.Replace && level.Held != null && level.Held.kind == MaintenancePart.PartKind.Replacement;
+            var targetSlot = level.TargetSlotForHeld;
+            var showSocketArrow = targetSlot != null && !level.Paused && level.Input.Ready &&
+                (level.HoldingReplacement || !level.HoldingAligned);
             socketArrow.gameObject.SetActive(showSocketArrow);
             if (showSocketArrow)
             {
-                var at = level.viewCamera.WorldToScreenPoint(level.slots[1].position);
-                socketArrow.anchoredPosition = new Vector2(at.x, at.y) / Mathf.Max(.001f, root.GetComponent<Canvas>().scaleFactor) + new Vector2(0, 120);
-                socketGraphic.clockwise = level.Held.Roll > 0;
-                socketGraphic.color = Mathf.Abs(level.AngleError) <= level.insertionTolerance + .001f ? Good : Orange;
+                var worldAnchor = targetSlot.position + level.station.TransformDirection(new Vector3(0, 0, -0.23f));
+                var screenAt = level.viewCamera.WorldToScreenPoint(worldAnchor);
+                if (RectTransformUtility.ScreenPointToLocalPointInRectangle(root, screenAt, level.viewCamera, out var localAt))
+                    socketArrow.anchoredPosition = localAt;
+                var aligned = level.HoldingAligned;
+                var urgent = !aligned && (level.RecentlyRejected || level.HintLevel >= 2);
+                var cw = level.Held.Roll > 0;
+                var pulse = 0.65f + 0.35f * Mathf.Sin(Time.unscaledTime * 6.5f);
+                var baseColor = aligned ? Good : urgent ? Orange : Cyan;
+                socketGraphic.clockwise = cw;
+                socketGraphic.alignedRing = aligned;
+                socketGraphic.color = aligned ? Good : Color.Lerp(baseColor, White, 0.28f * pulse);
                 socketGraphic.SetVerticesDirty();
+                socketCaption.color = baseColor;
+                socketCaption.text = aligned
+                    ? "✓ 已对齐 · 推入空槽"
+                    : $"{(cw ? "↻ 顺时针" : "↺ 逆时针")} {Mathf.Abs(level.AngleError):0}°";
             }
             var screen = level.viewCamera.WorldToScreenPoint(level.gripper.position);
             var scale = root.GetComponent<Canvas>().scaleFactor;
@@ -220,12 +245,18 @@ namespace SignalLost.Prototypes.Level1Maintenance
             {
                 var readings = level.Readings(part);
                 inspectValues.text = $"输入  {readings.input:0} V\n输出  {readings.output:0} V";
-                inspectNote.text = part.Installed ? "对照串联链路，判断故障来源" : "模块已拆下 · 可放回原插槽";
+                var faultHint = level.Current == MaintenanceLevel.Stage.Diagnose && level.HintLevel >= 2 && part.Installed && part.index == 1;
+                inspectNote.text = faultHint
+                    ? "有输入、无输出 → 故障模块！握拳拔出"
+                    : part.Installed ? "对照串联链路，判断故障来源" : "模块已拆下 · 可放回原插槽";
                 fill = readings.output / 24f;
             }
             progress.rectTransform.sizeDelta = new Vector2(310 * Mathf.Clamp01(fill), 5);
             progress.color = fill >= 0.99f ? Good : Cyan;
-            inspectValues.color = level.Current == MaintenanceLevel.Stage.Diagnose && level.HintLevel >= 2 ? Cyan : White;
+            var diagnosePulse = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 6.5f);
+            inspectValues.color = level.Current == MaintenanceLevel.Stage.Diagnose && level.HintLevel >= 2
+                ? Color.Lerp(Cyan, Orange, 0.35f * diagnosePulse)
+                : White;
         }
         private void BuildConnection()
         {
@@ -304,32 +335,63 @@ namespace SignalLost.Prototypes.Level1Maintenance
 
     public sealed class MaintenanceActionGraphic : UnityEngine.UI.MaskableGraphic
     {
-        public bool open, clockwise, showJaws = true;
+        public bool open, clockwise, showJaws = true, spinMotion, alignedRing;
+        public float thickness = 4f;
         protected override void OnPopulateMesh(UnityEngine.UI.VertexHelper helper)
         {
             helper.Clear();
             var radius = Mathf.Min(rectTransform.rect.width, rectTransform.rect.height) * .38f;
-            var direction = clockwise ? -1f : 1f;
-            var sweep = (200f + 45f * Mathf.Sin(Time.unscaledTime * 2)) * Mathf.Deg2Rad;
-            const int segments = 28;
-            for (var i = 0; i < segments; i++)
+            var half = Mathf.Max(1.5f, thickness * 0.5f);
+            if (alignedRing)
             {
-                var a = Mathf.PI * .55f + direction * sweep * i / segments;
-                var b = Mathf.PI * .55f + direction * sweep * (i + 1) / segments;
-                Quad(helper, Point(a,radius-2), Point(a,radius+2), Point(b,radius+2), Point(b,radius-2));
+                const int ringSegs = 36;
+                for (var i = 0; i < ringSegs; i++)
+                {
+                    var a = Mathf.PI * 2f * i / ringSegs;
+                    var b = Mathf.PI * 2f * (i + 1) / ringSegs;
+                    Quad(helper, Point(a, radius - half), Point(a, radius + half), Point(b, radius + half), Point(b, radius - half));
+                }
+                return;
             }
-            var end = Mathf.PI * .55f + direction * sweep;
-            var tip = Point(end, radius);
-            var tangent = new Vector2(-Mathf.Sin(end),Mathf.Cos(end)) * direction;
-            var radial = Point(end,1);
-            var index = helper.currentVertCount;
-            helper.AddVert(tip+tangent*9,color,Vector2.zero); helper.AddVert(tip-tangent*7+radial*8,color,Vector2.zero); helper.AddVert(tip-tangent*7-radial*8,color,Vector2.zero);
-            helper.AddTriangle(index,index+1,index+2);
+            var direction = clockwise ? -1f : 1f;
+            if (spinMotion)
+            {
+                var phase = Mathf.PI * .5f + direction * (Time.unscaledTime * 1.45f);
+                var sweep = 115f * Mathf.Deg2Rad;
+                DrawArcArrow(helper, radius, half, phase, sweep, direction, 18);
+                DrawArcArrow(helper, radius, half, phase + Mathf.PI, sweep, direction, 18);
+            }
+            else
+            {
+                var sweep = (200f + 45f * Mathf.Sin(Time.unscaledTime * 2)) * Mathf.Deg2Rad;
+                DrawArcArrow(helper, radius, half, Mathf.PI * .55f, sweep, direction, 28);
+            }
             if (!showJaws) return;
             var gap = open ? 17f : 8f;
             Rect(helper,-19,-15,38,12);
             Rect(helper,-gap-5,-3,8,24);
             Rect(helper,gap-3,-3,8,24);
+        }
+        private void DrawArcArrow(UnityEngine.UI.VertexHelper helper, float radius, float half, float start, float sweep, float direction, int segments)
+        {
+            for (var i = 0; i < segments; i++)
+            {
+                var a = start + direction * sweep * i / segments;
+                var b = start + direction * sweep * (i + 1) / segments;
+                Quad(helper, Point(a, radius - half), Point(a, radius + half), Point(b, radius + half), Point(b, radius - half));
+            }
+            var end = start + direction * sweep;
+            var tip = Point(end, radius);
+            var tangent = new Vector2(-Mathf.Sin(end), Mathf.Cos(end)) * direction;
+            var radial = Point(end, 1);
+            var headFront = Mathf.Max(9f, thickness * 2.5f);
+            var headBack = Mathf.Max(7f, thickness * 1.6f);
+            var headWing = Mathf.Max(8f, thickness * 2.1f);
+            var index = helper.currentVertCount;
+            helper.AddVert(tip + tangent * headFront, color, Vector2.zero);
+            helper.AddVert(tip - tangent * headBack + radial * headWing, color, Vector2.zero);
+            helper.AddVert(tip - tangent * headBack - radial * headWing, color, Vector2.zero);
+            helper.AddTriangle(index, index + 1, index + 2);
         }
         private Vector2 Point(float angle,float radius)=>new Vector2(Mathf.Cos(angle),Mathf.Sin(angle))*radius;
         private void Rect(UnityEngine.UI.VertexHelper h,float x,float y,float w,float height)=>Quad(h,new Vector2(x,y),new Vector2(x,y+height),new Vector2(x+w,y+height),new Vector2(x+w,y));

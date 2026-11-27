@@ -41,15 +41,30 @@ namespace SignalLost.Prototypes.Level1Maintenance
         public bool WrongModuleOut => !modules[0].Installed || !modules[2].Installed;
         public bool Repaired => modules[0].Installed && modules[2].Installed && modules[3].Installed;
         public float AngleError => Held == null || Held.kind == MaintenancePart.PartKind.Bolt ? 0 : Mathf.DeltaAngle(Held.Roll, 0);
+        public bool HoldingReplacement => Held != null && Held.kind == MaintenancePart.PartKind.Replacement;
+        public bool HoldingAligned => Held != null && Held.kind != MaintenancePart.PartKind.Bolt && Mathf.Abs(AngleError) <= insertionTolerance + 0.001f;
+        public bool RecentlyRejected => Time.unscaledTime - lastReject < 0.55f;
+        public Transform TargetSlotForHeld
+        {
+            get
+            {
+                if (Held == null || slots == null) return null;
+                if (Held.kind == MaintenancePart.PartKind.Replacement) return slots.Length > 1 ? slots[1] : null;
+                if (Held.kind == MaintenancePart.PartKind.Module && Held.index != 1 && Held.index >= 0 && Held.index < slots.Length)
+                    return slots[Held.index];
+                return null;
+            }
+        }
         public string Toast { get; private set; }
         public Color ToastColor { get; private set; }
         public float Flash { get; private set; }
         public float CalibrationProgress => Input.CalibrationProgress;
         public int HapticEvents { get; private set; }
         private ShaftSounds sounds;
-        private float toastUntil, lastReject, lastRatchet, lastRoll, phoneEchoAt, fingers;
-        private bool lastGrip, phoneEverOnline, loading, dockArmed;
+        private float toastUntil, lastReject = -10f, lastRatchet, lastRoll, phoneEchoAt, fingers;
+        private bool lastGrip, phoneEverOnline, loading, dockArmed, diagnosedHoverSeen;
         private MaterialPropertyBlock lampBlock;
+        private Renderer[] socketGhostRenderers;
 
         private void Awake()
         {
@@ -57,6 +72,7 @@ namespace SignalLost.Prototypes.Level1Maintenance
             Input = GetComponent<ArmInputRouter>();
             sounds = GetComponent<ShaftSounds>();
             Input.MousePositionMapper = ScreenToWork;
+            socketGhostRenderers = socketGhost != null ? socketGhost.GetComponentsInChildren<Renderer>(true) : Array.Empty<Renderer>();
             Application.runInBackground = true;
             Application.targetFrameRate = 60;
         }
@@ -81,6 +97,8 @@ namespace SignalLost.Prototypes.Level1Maintenance
             lastGrip = false;
             Paused = false;
             loading = false;
+            diagnosedHoverSeen = false;
+            lastReject = -10f;
             Toast = null;
             Flash = 0;
             HapticEvents = 0;
@@ -125,12 +143,18 @@ namespace SignalLost.Prototypes.Level1Maintenance
                 if (StepTime >= 2.2f) Enter(Stage.Complete);
             }
             if (Current == Stage.Complete && autoAdvance && StepTime >= 3f) ContinueToShaft();
-            if (!Input.Ready) return;
+            if (!Input.Ready)
+            {
+                Hovered = null;
+                UpdateHighlights();
+                UpdateGhost();
+                return;
+            }
 
             var p = WorkPosition(Input.Position, -0.64f);
             Hovered = Held == null ? FindPart(p) : null;
-            var hintBolt = Current == Stage.Unbolt && HintLevel >= 2 ? bolts.FirstOrDefault(b => !b.ReleasedBolt) : null;
-            foreach (var part in bolts.Concat(modules)) part.Highlight(part == Hovered || part == Held || part == hintBolt);
+            if (Current == Stage.Diagnose && StepTime >= 0.4f && Hovered != null && Hovered.kind == MaintenancePart.PartKind.Module)
+                diagnosedHoverSeen = true;
             var grip = Input.Grabbing;
             if (grip && !lastGrip && Held == null && Hovered != null) Grab(Hovered);
             if (!grip && lastGrip && Held != null) Drop();
@@ -158,6 +182,7 @@ namespace SignalLost.Prototypes.Level1Maintenance
             }
             lastRoll = Input.RollDegrees;
             lastGrip = grip;
+            UpdateHighlights();
             UpdateGripper(p);
             UpdateGhost();
             foreach (var part in bolts.Concat(modules))
@@ -274,17 +299,93 @@ namespace SignalLost.Prototypes.Level1Maintenance
             leftFinger.localPosition = new Vector3(-gap, 0, 0.1f);
             rightFinger.localPosition = new Vector3(gap, 0, 0.1f);
         }
+        private static float PromptFlash()
+        {
+            // 与 L3 一致的待操作闪烁曲线（0.08..1.0，约 1 秒一闪，与悬停常亮区分开）
+            var wave = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 6.5f);
+            return 0.08f + 0.92f * wave * wave;
+        }
+
+        private IEnumerable<MaintenancePart> ActiveTargets()
+        {
+            switch (Current)
+            {
+                case Stage.Unbolt:
+                    foreach (var b in bolts)
+                        if (b != null && !b.ReleasedBolt) yield return b;
+                    break;
+                case Stage.Diagnose:
+                    if (modules[0] != null && !modules[0].Installed) yield return modules[0];
+                    if (modules[2] != null && !modules[2].Installed) yield return modules[2];
+                    if (HintLevel >= 2 && modules[1] != null && modules[1].Installed) yield return modules[1];
+                    break;
+                case Stage.Replace:
+                    if (modules[3] != null && !modules[3].Installed) yield return modules[3];
+                    if (modules[0] != null && !modules[0].Installed) yield return modules[0];
+                    if (modules[2] != null && !modules[2].Installed) yield return modules[2];
+                    break;
+            }
+        }
+
+        private void UpdateHighlights()
+        {
+            var flash = PromptFlash();
+            var allowLampControl = Current < Stage.PowerUp;
+            foreach (var part in bolts.Concat(modules))
+            {
+                if (part == null) continue;
+                part.Highlight(Color.black);
+                if (allowLampControl) part.SetLampFlash(0f);
+            }
+            // 诊断开场尚未悬停任何模块时：A/B/C 同步轻闪示意可检视，不剧透故障点；一旦悬停即停止，超时（HintLevel >= 2）再突出故障模块 B
+            if (Current == Stage.Diagnose && !diagnosedHoverSeen && HintLevel < 2)
+            {
+                for (var i = 0; i < 3; i++)
+                {
+                    var m = modules[i];
+                    if (m == null || !m.Installed || m == Held || m == Hovered) continue;
+                    m.Highlight(MaintenanceHud.Cyan * (1.0f * flash), MaintenanceHud.Cyan, 0.35f * flash);
+                    if (allowLampControl) m.SetLampFlash(0.55f * flash, MaintenanceHud.Cyan);
+                }
+            }
+            foreach (var part in ActiveTargets())
+            {
+                if (part == Held || part == Hovered) continue;
+                part.Highlight(MaintenanceHud.Cyan * (2.1f * flash), MaintenanceHud.Cyan, 0.72f * flash);
+                if (allowLampControl) part.SetLampFlash(flash, MaintenanceHud.Cyan);
+            }
+            if (Hovered != null)
+            {
+                Hovered.Highlight(MaintenanceHud.Hover * 1.6f, MaintenanceHud.Hover, 0.35f);
+                if (allowLampControl) Hovered.SetLamp(MaintenanceHud.Cyan, 1.35f);
+            }
+            if (Held != null)
+            {
+                Held.Highlight(MaintenanceHud.Grip * 1.6f);
+                if (allowLampControl)
+                    Held.SetLamp(HoldingAligned ? MaintenanceHud.Good : MaintenanceHud.Orange, 1.4f);
+            }
+        }
+
         private void UpdateGhost()
         {
             if (socketGhost == null) return;
-            socketGhost.gameObject.SetActive(Current == Stage.Replace && !modules[1].Installed && !modules[3].Installed);
-            var aligned = Held != null && Held.kind == MaintenancePart.PartKind.Replacement && Mathf.Abs(AngleError) <= insertionTolerance + 0.001f;
-            foreach (var renderer in socketGhost.GetComponentsInChildren<Renderer>())
+            var active = Current == Stage.Replace && !modules[1].Installed && !modules[3].Installed;
+            socketGhost.gameObject.SetActive(active);
+            if (!active) return;
+            if (socketGhostRenderers == null || socketGhostRenderers.Length == 0)
+                socketGhostRenderers = socketGhost.GetComponentsInChildren<Renderer>(true);
+            var flash = PromptFlash();
+            var aligned = HoldingReplacement && HoldingAligned;
+            var rejected = HoldingReplacement && RecentlyRejected && !aligned;
+            var color = aligned ? MaintenanceHud.Good : rejected ? MaintenanceHud.Orange : MaintenanceHud.Cyan;
+            var intensity = aligned ? 1.85f : rejected ? 2.1f : HoldingReplacement ? Mathf.Lerp(0.55f, 2.0f, flash) : Mathf.Lerp(0.35f, 1.35f, flash);
+            foreach (var renderer in socketGhostRenderers)
             {
-                var color = aligned ? MaintenanceHud.Good : MaintenanceHud.Cyan;
+                if (renderer == null) continue;
                 renderer.GetPropertyBlock(lampBlock);
                 lampBlock.SetColor("_BaseColor", color);
-                lampBlock.SetColor("_EmissionColor", color * 1.1f);
+                lampBlock.SetColor("_EmissionColor", color * intensity);
                 renderer.SetPropertyBlock(lampBlock);
             }
         }
@@ -292,6 +393,7 @@ namespace SignalLost.Prototypes.Level1Maintenance
         {
             Current = stage;
             StepTime = 0;
+            if (stage == Stage.Diagnose) diagnosedHoverSeen = false;
             if (stage == Stage.PowerUp) { sounds.Hum(); Haptic(VibratePreset.Confirm); Flash = 0.18f; }
             if (stage == Stage.Complete) { Say("配电系统已恢复 · 例行检修完成", MaintenanceHud.Good); Flash = 0.12f; }
             Debug.Log("[L1] 步骤 → " + stage);
@@ -324,9 +426,9 @@ namespace SignalLost.Prototypes.Level1Maintenance
         };
         public string Hint() => Current switch
         {
-            Stage.Unbolt => HintLevel >= 2 ? "握拳逆时针拧 → 张开回位 → 再握拳拧；松手会保留已拧角度" : "抓住螺栓，逆时针转动手腕",
-            Stage.Diagnose => HintLevel >= 2 ? "比较输入和输出：有输入，却没有输出的模块才是故障点" : "将机械爪移到模块前，查看左侧诊断读数",
-            Stage.Replace => HintLevel >= 2 ? "沿箭头旋转，使模块与青色插槽轮廓重合；对齐后靠近会自动吸入" : "检查模块上的不对称接口与插槽方向",
+            Stage.Unbolt => HintLevel >= 2 ? "握拳逆时针拧 → 张开回位 → 再握拳拧；松手会保留已拧角度" : "抓住青色闪烁的螺栓，逆时针转动手腕",
+            Stage.Diagnose => HintLevel >= 2 ? "比较输入和输出：有输入、无输出的闪烁模块 B 才是故障点" : "将机械爪移到模块前，查看左侧诊断读数",
+            Stage.Replace => HintLevel >= 2 ? "按空槽上的旋转箭头扭转手腕，使模块与青色轮廓对齐后推入" : "抓起右侧闪烁的备件，对照空槽方向箭头旋转对齐后推入",
             _ => "",
         };
         public (float input, float output) Readings(MaintenancePart part)
@@ -367,7 +469,12 @@ namespace SignalLost.Prototypes.Level1Maintenance
         public object VerificationState() => new
         {
             stage = Current.ToString(), calibrated = Input.Ready, input = Input.Source.ToString(), grabbing = Input.Grabbing,
-            tracking = Input.Tracking, paused = Paused, held = Held == null ? null : Held.displayName, handPosition = new[] { Input.Position.x, Input.Position.y },
+            tracking = Input.Tracking, paused = Paused, hintLevel = HintLevel,
+            hovered = Hovered == null ? null : Hovered.displayName,
+            held = Held == null ? null : Held.displayName,
+            prompted = ActiveTargets().Where(p => p != Held && p != Hovered).Select(p => p.displayName).ToArray(),
+            angleError = AngleError, aligned = HoldingAligned,
+            handPosition = new[] { Input.Position.x, Input.Position.y },
             handRoll = Input.RollDegrees, cameraCode = Terminal.Instance?.Code,
             bolts = bolts.Select(b => new { id = b.index, angle = b.BoltAngle, removed = b.ReleasedBolt, target = new[] { Normalize(b.homePosition).x, Normalize(b.homePosition).y } }).ToArray(),
             parts = modules.Select(m => new { id = m.index, name = m.displayName, replacement = m.kind == MaintenancePart.PartKind.Replacement, installed = m.Installed, roll = m.Roll, inputVoltage = Readings(m).input, outputVoltage = Readings(m).output, slotDistance = Vector3.Distance(m.transform.position, slots[m.kind == MaintenancePart.PartKind.Replacement ? 1 : m.index].position), slotAngle = Quaternion.Angle(m.transform.rotation, slots[m.kind == MaintenancePart.PartKind.Replacement ? 1 : m.index].rotation), target = new[] { Normalize(m.transform.localPosition).x, Normalize(m.transform.localPosition).y } }).ToArray(),
