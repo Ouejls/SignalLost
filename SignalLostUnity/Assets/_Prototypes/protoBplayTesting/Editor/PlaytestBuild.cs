@@ -29,10 +29,14 @@ namespace SignalLost.Editor.ProtoB
             camera.tag = "MainCamera";
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = new Color(.025f, .046f, .067f);
-            var network = new GameObject("SignalLostSession", typeof(DepartureSession), typeof(Terminal), typeof(HandTransport));
+            var network = new GameObject("SignalLostSession", typeof(DepartureSession), typeof(Terminal), typeof(TerminalOverlay), typeof(HandTransport));
             var terminal = new SerializedObject(network.GetComponent<Terminal>());
             terminal.FindProperty("enableHandEndpoint").boolValue = true;
             terminal.ApplyModifiedPropertiesWithoutUndo();
+            var overlay = new SerializedObject(network.GetComponent<TerminalOverlay>());
+            overlay.FindProperty("visible").boolValue = false;
+            overlay.FindProperty("textColor").colorValue = new Color(0.75f, 0.9f, 0.95f);
+            overlay.ApplyModifiedPropertiesWithoutUndo();
             var hand = new SerializedObject(network.GetComponent<HandTransport>());
             hand.FindProperty("debugOverlay").boolValue = false;
             hand.ApplyModifiedPropertiesWithoutUndo();

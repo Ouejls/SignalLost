@@ -101,6 +101,7 @@ namespace SignalLost.Prototypes.Level4Eva
 
             core.StaffOnly(help.gameObject);
             var controls = Panel(root, "Controls", new Vector2(1, 0), new Vector2(-24, 24), new Vector2(300, 60));
+            core.StaffOnly(controls.gameObject);
             Button(controls, "InputSettings", "输入设置", new Vector2(10, -10), new Vector2(136, 40), () => { settingsOpen = !settingsOpen; connectionOpen = false; });
             Button(controls, "Connect", "连接终端", new Vector2(154, -10), new Vector2(136, 40), () => { connectionOpen = !connectionOpen; settingsOpen = false; });
             settings = Panel(root, "Settings", new Vector2(1, 0), new Vector2(-24, 94), new Vector2(370, 354));
@@ -209,6 +210,7 @@ namespace SignalLost.Prototypes.Level4Eva
                 ? "鼠标定位 · 左键抓取 · 滚轮 / Q E 扭转 · WASD + Z X 代替手机推进 · C 校准推进器 · Shift+K 跳步 · F8 跳关 · F10 待机"
                 : "Tab 切换输入 · C 校准推进器 · Shift+C 校准手势 · Shift+K 跳步 · F8 跳关 · F10 待机";
             twistLabel.text = input.TwistEnabled ? "手腕扭转：开启" : "抓取辅助：抓住即自动拧";
+            if (!core.StaffVisible) settingsOpen = connectionOpen = false;
             settings.gameObject.SetActive(settingsOpen);
             connection.gameObject.SetActive(connectionOpen);
             if (connectionOpen) connectionText.text = ConnectionText();

@@ -26,6 +26,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
         // 阶段 1：准星 + 剪力销/扭矩卡
         private RectTransform reticleRect;
         private Image reticleRing;
+        private Text gripLabel;
         private RectTransform crankCard;
         private Text crankTitleText;
         private Image crankTorqueFill;
@@ -131,6 +132,8 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             reticleRing = rGo.GetComponent<Image>();
             reticleRing.color = EvaPalette.Info;
             reticleRing.raycastTarget = false;
+            gripLabel = core.CreateGripLabel();
+            gripLabel.enabled = false;
 
             crankCard = Panel(root, "CrankCard", new Vector2(0.5f, 0.5f), new Vector2(-340f, -185f), new Vector2(310f, 94f));
             crankTitleText = Label(crankCard, "Text", "剪力销 0 / 3", 25, EvaPalette.Info, new Vector2(0f, -12f), new Vector2(280f, 34f));
@@ -297,6 +300,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             core.StaffOnly(helpLine.gameObject);
             var bar = Panel(root, "Controls", new Vector2(1f, 0f), new Vector2(-20f, 18f), new Vector2(280f, 54f));
             bar.pivot = new Vector2(1f, 0f);
+            core.StaffOnly(bar.gameObject);
             Button(bar, "InputBtn", "输入设置", new Vector2(-146f, 0f), new Vector2(126f, 38f), () => { settingsOpen = !settingsOpen; connectionOpen = false; SyncPopups(); });
             Button(bar, "ConnBtn", "连接终端", new Vector2(-10f, 0f), new Vector2(126f, 38f), () => { connectionOpen = !connectionOpen; settingsOpen = false; SyncPopups(); });
 
@@ -340,6 +344,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             if (!visible)
             {
                 if (reticleRect != null) reticleRect.gameObject.SetActive(false);
+                if (gripLabel != null) gripLabel.enabled = false;
                 if (crankCard != null) crankCard.gameObject.SetActive(false);
                 if (slewRoot != null) slewRoot.gameObject.SetActive(false);
                 if (throttleHudRoot != null) throttleHudRoot.gameObject.SetActive(false);
@@ -376,15 +381,38 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             core.SetFeedback(hint, toast, toastColor);
         }
 
-        public void SetReticle(bool visible, Vector2 viewportPos, bool hovering, bool grabbing)
+        public void SetReticle(bool visible, Vector2 viewportPos, bool hovering, bool grabbing, string targetName = null)
         {
             reticleRect.gameObject.SetActive(visible);
-            if (!visible) return;
+            if (!visible)
+            {
+                if (gripLabel != null) gripLabel.enabled = false;
+                return;
+            }
             reticleRect.anchoredPosition = Vector2.Scale(viewportPos, root.rect.size);
             reticleRing.color = grabbing ? EvaPalette.Grip : (hovering ? EvaPalette.Good : EvaPalette.Info);
             var size = grabbing ? 30f : (hovering ? 54f : 42f);
             reticleRect.sizeDelta = new Vector2(size, size);
+
+            if (gripLabel != null)
+            {
+                var input = level != null ? level.arm : null;
+                var weak = input != null && input.WeakSignal;
+                var text = weak ? "机械臂信号弱"
+                    : string.IsNullOrEmpty(targetName) ? ""
+                    : grabbing ? "抓住 · " + targetName
+                    : hovering ? GrabVerb(input) + " · " + targetName
+                    : "";
+                core.PlaceGrip(gripLabel, reticleRect, text, grabbing || weak ? EvaPalette.Warn : EvaPalette.Info);
+            }
         }
+
+        private static string GrabVerb(ArmInputRouter input) => input?.Source switch
+        {
+            ArmInputRouter.InputSource.KeyboardMouse => "按住左键",
+            ArmInputRouter.InputSource.PhoneTouch => "按住触摸区",
+            _ => "握拳抓取",
+        };
 
         public void SetFlywheelHud(bool visible, float heavySpeed01, float smallInput01)
         {
@@ -532,8 +560,21 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             endingSubText.text = subtitle ?? "";
         }
 
+        private void LateUpdate()
+        {
+            if (core == null || core.StaffVisible || (!settingsOpen && !connectionOpen)) return;
+            settingsOpen = connectionOpen = false;
+            SyncPopups();
+        }
+
         public void UpdateStatusPanels(ArmInputRouter arm, ArkBurnPhoneInput phone)
         {
+            if (core != null && !core.StaffVisible && (settingsOpen || connectionOpen))
+            {
+                settingsOpen = connectionOpen = false;
+                SyncPopups();
+                return;
+            }
             if (settingsOpen && settingsStatusText != null)
             {
                 var src = arm != null ? arm.Source.ToString() : "-";

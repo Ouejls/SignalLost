@@ -43,7 +43,8 @@ namespace SignalLost.Prototypes.Level1Maintenance
 
             core.StaffOnly(status.gameObject);
 
-            inspection = Panel(root, "Inspection", Vector2.zero, new Vector2(24, 110), new Vector2(350, 242));
+            inspection = Panel(root, "Inspection", new Vector2(0.17f, 0.39f), Vector2.zero, new Vector2(350, 242));
+            inspection.pivot = new Vector2(0.5f, 0.5f);
             inspectTitle = Text(inspection, "Title", "检修读数", 23, Cyan, new Vector2(20, -16), new Vector2(310, 36));
             inspectValues = Text(inspection, "Values", "", 34, White, new Vector2(20, -65), new Vector2(310, 95));
             inspectNote = Text(inspection, "Note", "", 19, Muted, new Vector2(20, -166), new Vector2(310, 58));
@@ -60,6 +61,7 @@ namespace SignalLost.Prototypes.Level1Maintenance
 
             core.StaffOnly(help.gameObject);
             var controls = Panel(root, "Controls", new Vector2(1, 0), new Vector2(-24, 24), new Vector2(300, 60));
+            core.StaffOnly(controls.gameObject);
             Button(controls, "InputSettings", "输入设置", new Vector2(10, -10), new Vector2(136, 40), () => { settingsOpen = !settingsOpen; connectionOpen = false; });
             Button(controls, "Connect", "连接终端", new Vector2(154, -10), new Vector2(136, 40), () => { connectionOpen = !connectionOpen; settingsOpen = false; });
             settings = Panel(root, "Settings", new Vector2(1, 0), new Vector2(-24, 94), new Vector2(370, 342));
@@ -128,6 +130,7 @@ namespace SignalLost.Prototypes.Level1Maintenance
             core.SetFeedback(centerCard.gameObject.activeSelf ? null : hint, centerCard.gameObject.activeSelf ? null : level.Toast, level.ToastColor);
             help.text = level.Input.Source == ArmInputRouter.InputSource.KeyboardMouse ? "左键抓取 · 滚轮 / Q E 扭转 · 松手回位后可继续拧 · C 校准 · Shift+K 跳步 · F8 跳关 · F10 待机" : "Tab 切换输入 · C 校准 · Shift+K 跳步 · F8 跳关 · F10 待机";
             twistLabel.text = level.Input.TwistEnabled ? "手腕扭转：开启" : "抓取辅助：自动旋出 / 对齐";
+            if (!core.StaffVisible) settingsOpen = connectionOpen = false;
             settings.gameObject.SetActive(settingsOpen);
             if (connectionOpen != connection.gameObject.activeSelf)
             {
@@ -195,6 +198,13 @@ namespace SignalLost.Prototypes.Level1Maintenance
                 level.Hovered != null ? grabVerb + " · " + level.Hovered.displayName : "";
             core.PlaceGrip(grip, pointer, gripText, level.Held != null ? Orange : Cyan);
             flash.color = new Color(Bad.r, Bad.g, Bad.b, level.Flash);
+        }
+        private void LateUpdate()
+        {
+            if (core == null || core.StaffVisible || (!settingsOpen && !connectionOpen)) return;
+            settingsOpen = connectionOpen = false;
+            settings.gameObject.SetActive(false);
+            connection.gameObject.SetActive(false);
         }
         private void Inspect(MaintenancePart part)
         {
