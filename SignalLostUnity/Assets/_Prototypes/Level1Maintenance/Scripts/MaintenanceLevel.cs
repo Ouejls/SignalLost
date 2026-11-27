@@ -118,6 +118,12 @@ namespace SignalLost.Prototypes.Level1Maintenance
             var k = Keyboard.current;
             if (k != null)
             {
+                if (k.tabKey.wasPressedThisFrame) Input.SelectSource(Input.Source switch
+                {
+                    ArmInputRouter.InputSource.Hand => ArmInputRouter.InputSource.KeyboardMouse,
+                    ArmInputRouter.InputSource.KeyboardMouse => ArmInputRouter.InputSource.PhoneTouch,
+                    _ => ArmInputRouter.InputSource.Hand
+                });
                 if (k.rKey.wasPressedThisFrame) ResetLevel();
                 if (k.cKey.wasPressedThisFrame) Recalibrate();
                 if (k.kKey.wasPressedThisFrame && (HintLevel >= 3 || k.shiftKey.isPressed)) SkipStep();
@@ -156,7 +162,7 @@ namespace SignalLost.Prototypes.Level1Maintenance
             if (Current == Stage.Diagnose && StepTime >= 0.4f && Hovered != null && Hovered.kind == MaintenancePart.PartKind.Module)
                 diagnosedHoverSeen = true;
             var grip = Input.Grabbing;
-            if (grip && !lastGrip && Held == null && Hovered != null) Grab(Hovered);
+            if (grip && (!lastGrip || Input.Source == ArmInputRouter.InputSource.PhoneTouch) && Held == null && Hovered != null) Grab(Hovered);
             if (!grip && lastGrip && Held != null) Drop();
             if (Held != null)
             {
@@ -426,6 +432,8 @@ namespace SignalLost.Prototypes.Level1Maintenance
         };
         public string Hint() => Current switch
         {
+            Stage.Unbolt when Input.Source == ArmInputRouter.InputSource.PhoneTouch => "按住触摸区对准青色螺栓，逆时针转手机；松手回位可继续拧",
+            Stage.Unbolt when Input.Source == ArmInputRouter.InputSource.KeyboardMouse => "对准青色螺栓，按住左键，用滚轮或 Q 拧松",
             Stage.Unbolt => HintLevel >= 2 ? "握拳逆时针拧 → 张开回位 → 再握拳拧；松手会保留已拧角度" : "抓住青色闪烁的螺栓，逆时针转动手腕",
             Stage.Diagnose => HintLevel >= 2 ? "比较输入和输出：有输入、无输出的闪烁模块 B 才是故障点" : "将机械爪移到模块前，查看左侧诊断读数",
             Stage.Replace => HintLevel >= 2 ? "按空槽上的旋转箭头扭转手腕，使模块与青色轮廓对齐后推入" : "抓起右侧闪烁的备件，对照空槽方向箭头旋转对齐后推入",
@@ -443,7 +451,12 @@ namespace SignalLost.Prototypes.Level1Maintenance
         }
         public void SkipStep()
         {
-            if (Current == Stage.Calibrate) { Say("请先完成校准，或在输入设置中选择调试输入", MaintenanceHud.Orange); return; }
+            if (Current == Stage.Calibrate)
+            {
+                if (!Input.Ready) Input.SelectSource(ArmInputRouter.InputSource.KeyboardMouse);
+                Enter(Stage.Unbolt);
+                return;
+            }
             if (Held != null) Drop();
             if (Current == Stage.Unbolt)
             {
@@ -457,11 +470,18 @@ namespace SignalLost.Prototypes.Level1Maintenance
             else if (Current == Stage.PowerUp) Enter(Stage.Complete);
             Debug.Log("[L1] 工作人员跳过 → " + Current);
         }
+        public event System.Action Completed;
+
         public void ContinueToShaft()
         {
             if (loading || Current != Stage.Complete) return;
             if (!Application.CanStreamedLevelBeLoaded(nextScene)) { Say("第二关尚未加入构建列表", MaintenanceHud.Orange); autoAdvance = false; return; }
             loading = true;
+            if (Completed != null)
+            {
+                Completed.Invoke();
+                return;
+            }
             Terminal.Instance?.KeepForNextScene();
             Time.timeScale = 1;
             SceneManager.LoadScene(nextScene);

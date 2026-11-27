@@ -7,25 +7,21 @@ using SignalLost.Core.Arm;
 using SignalLost.Prototypes.Level4Eva;
 using SignalLost.Prototypes.PhoneTerminal;
 using UnityEngine;
-using UnityEngine.EventSystems;
-using UnityEngine.InputSystem.UI;
+using SignalLost.Core.UI;
 using UnityEngine.UI;
 
 namespace SignalLost.Prototypes.Level6ArkBurn
 {
     public sealed class ArkBurnHud : MonoBehaviour
     {
-        private static readonly string[] FontNames = { "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", "SimHei", "Arial" };
         private static readonly string[] StepLabels = { "01 飞轮蓄速抛离", "02 万吨惯性转向", "03 破锁推满点火" };
 
         private ArkBurnLevel level;
+        private CoreHud core;
         private Font font;
         private RectTransform root;
 
         // 顶部居中主目标
-        private RectTransform topBar;
-        private Text sectorText, objectiveText;
-        private Text[] stepTexts;
 
         // 阶段 1：准星 + 剪力销/扭矩卡
         private RectTransform reticleRect;
@@ -59,13 +55,15 @@ namespace SignalLost.Prototypes.Level6ArkBurn
         private RectTransform trimDot;
 
         // 中央反馈
-        private RectTransform hintPill, toastPill, centerCard;
-        private Text hintText, toastText, centerText;
+        private RectTransform centerCard;
+        private string hint, toast;
+        private Color toastColor;
+        private Text centerText;
 
         // 工作人员面板
         private RectTransform settingsPanel, connectionPanel;
         private Text settingsStatusText, connectionText, helpLine;
-        private bool settingsOpen, connectionOpen, helpVisible = true;
+        private bool settingsOpen, connectionOpen;
 
         // 全屏与结局层
         private RawImage noiseOverlay;
@@ -78,27 +76,11 @@ namespace SignalLost.Prototypes.Level6ArkBurn
         private void Awake()
         {
             level = GetComponent<ArkBurnLevel>();
-            font = Font.CreateDynamicFontFromOSFont(FontNames, 36);
-
-            var canvasGo = new GameObject("ArkBurnHUD", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
-            canvasGo.transform.SetParent(transform, false);
-            var canvas = canvasGo.GetComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.sortingOrder = 20;
-            var scaler = canvasGo.GetComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1920f, 1080f);
-            scaler.matchWidthOrHeight = 1f;
-            root = (RectTransform)canvasGo.transform;
-
-            if (FindFirstObjectByType<EventSystem>() == null)
-            {
-                var ev = new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
-                ev.GetComponent<InputSystemUIInputModule>().AssignDefaultActions();
-            }
+            font = CoreHud.Typeface;
+            root = (RectTransform)CoreHud.CreateCanvas(transform, "ArkBurnHUD", null, 20, true).transform;
 
             BuildNoiseLayer();
-            BuildTopBar();
+            core = CoreHud.Build(root);
             BuildStage1Widgets();
             BuildStage2SlewHud();
             BuildStage3ThrottleHud();
@@ -137,21 +119,6 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             noiseOverlay.texture = noiseTexture;
             noiseOverlay.color = new Color(1f, 1f, 1f, 0f);
             noiseOverlay.raycastTarget = false;
-        }
-
-        private void BuildTopBar()
-        {
-            topBar = Panel(root, "TopObjective", new Vector2(0.5f, 1f), new Vector2(0f, -20f), new Vector2(1220f, 122f));
-            sectorText = Label(topBar, "Sector", "SL-1  /  FINAL BURN  ·  方舟转向与点火", 20, EvaPalette.Info, new Vector2(0f, -12f), new Vector2(1160f, 28f));
-            objectiveText = Label(topBar, "Objective", "", 31, EvaPalette.White, new Vector2(0f, -44f), new Vector2(1160f, 44f));
-
-            var strip = Panel(root, "Steps", new Vector2(0.5f, 1f), new Vector2(0f, -150f), new Vector2(740f, 38f));
-            stepTexts = new Text[StepLabels.Length];
-            for (var i = 0; i < StepLabels.Length; i++)
-            {
-                var x = (i - 1) * 238f;
-                stepTexts[i] = Label(strip, "Step" + i, StepLabels[i], 20, EvaPalette.Muted, new Vector2(x, -6f), new Vector2(226f, 28f));
-            }
         }
 
         private void BuildStage1Widgets()
@@ -322,19 +289,12 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             centerText.alignment = TextAnchor.MiddleCenter;
             centerCard.gameObject.SetActive(false);
 
-            toastPill = Panel(root, "ToastPill", new Vector2(0.5f, 0f), new Vector2(0f, 178f), new Vector2(1020f, 58f));
-            toastText = Label(toastPill, "Toast", "", 27, EvaPalette.Info, new Vector2(0f, -12f), new Vector2(980f, 38f));
-            toastPill.gameObject.SetActive(false);
-
-            hintPill = Panel(root, "HintPill", new Vector2(0.5f, 0f), new Vector2(0f, 108f), new Vector2(1060f, 58f));
-            hintText = Label(hintPill, "Hint", "", 26, EvaPalette.Warn, new Vector2(0f, -12f), new Vector2(1020f, 38f));
-            hintPill.gameObject.SetActive(false);
-
-            helpLine = Label(root, "Help", "R 重置 · C 校准手机 · Shift+C 校准手势 · Shift+K 跳过阶段 · Tab 切手势/键鼠 · W/S 推杆 A/D 转向与配平 · H 隐藏", 17, EvaPalette.Muted, new Vector2(0f, -504f), new Vector2(1500f, 32f), anchorCenter: true);
+            helpLine = Label(root, "Help", "R 重置 · C 校准手机 · Shift+C 校准手势 · Shift+K 跳步 · Tab 切手势/键鼠/触屏 · W/S 推杆 A/D 配平 · F8 跳关 · F10 返回待机", 17, EvaPalette.Muted, new Vector2(0f, -504f), new Vector2(1500f, 32f), anchorCenter: true);
         }
 
         private void BuildControls()
         {
+            core.StaffOnly(helpLine.gameObject);
             var bar = Panel(root, "Controls", new Vector2(1f, 0f), new Vector2(-20f, 18f), new Vector2(280f, 54f));
             bar.pivot = new Vector2(1f, 0f);
             Button(bar, "InputBtn", "输入设置", new Vector2(-146f, 0f), new Vector2(126f, 38f), () => { settingsOpen = !settingsOpen; connectionOpen = false; SyncPopups(); });
@@ -374,36 +334,26 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             endingSubText.gameObject.SetActive(false);
         }
 
-        public void ToggleHelp()
-        {
-            helpVisible = !helpVisible;
-            if (helpLine != null) helpLine.gameObject.SetActive(helpVisible);
-        }
-
         public void SetGameplayVisible(bool visible)
         {
-            if (topBar != null) topBar.gameObject.SetActive(visible);
-            if (stepTexts != null && stepTexts.Length > 0) stepTexts[0].transform.parent.gameObject.SetActive(visible);
+            core.Header.gameObject.SetActive(visible);
             if (!visible)
             {
                 if (reticleRect != null) reticleRect.gameObject.SetActive(false);
                 if (crankCard != null) crankCard.gameObject.SetActive(false);
                 if (slewRoot != null) slewRoot.gameObject.SetActive(false);
                 if (throttleHudRoot != null) throttleHudRoot.gameObject.SetActive(false);
-                if (hintPill != null) hintPill.gameObject.SetActive(false);
-                if (toastPill != null) toastPill.gameObject.SetActive(false);
+                hint = toast = null;
+                core.SetFeedback(null, null, toastColor);
                 if (centerCard != null) centerCard.gameObject.SetActive(false);
             }
         }
 
         public void SetHeader(string objective, int activeStepIndex)
         {
-            if (objectiveText != null) objectiveText.text = objective;
-            for (var i = 0; i < stepTexts.Length; i++)
-            {
-                stepTexts[i].color = i < activeStepIndex ? EvaPalette.Good
-                    : (i == activeStepIndex ? EvaPalette.Info : EvaPalette.Muted);
-            }
+            core.Stage.text = activeStepIndex >= 0 && activeStepIndex < StepLabels.Length
+                ? "04  /  方舟转向与点火     " + StepLabels[activeStepIndex] : "04  /  方舟转向与点火";
+            core.Objective.text = objective;
         }
 
         public void SetCenterMessage(string message)
@@ -415,27 +365,22 @@ namespace SignalLost.Prototypes.Level6ArkBurn
 
         public void SetHint(string message)
         {
-            var show = !string.IsNullOrEmpty(message);
-            hintPill.gameObject.SetActive(show);
-            if (show) hintText.text = message;
+            hint = message;
+            core.SetFeedback(hint, toast, toastColor);
         }
 
         public void SetToast(string message, Color color)
         {
-            var show = !string.IsNullOrEmpty(message);
-            toastPill.gameObject.SetActive(show);
-            if (show)
-            {
-                toastText.text = message;
-                toastText.color = color;
-            }
+            toast = message;
+            toastColor = color;
+            core.SetFeedback(hint, toast, toastColor);
         }
 
         public void SetReticle(bool visible, Vector2 viewportPos, bool hovering, bool grabbing)
         {
             reticleRect.gameObject.SetActive(visible);
             if (!visible) return;
-            reticleRect.anchoredPosition = new Vector2(viewportPos.x * 1920f, viewportPos.y * 1080f);
+            reticleRect.anchoredPosition = Vector2.Scale(viewportPos, root.rect.size);
             reticleRing.color = grabbing ? EvaPalette.Grip : (hovering ? EvaPalette.Good : EvaPalette.Info);
             var size = grabbing ? 30f : (hovering ? 54f : 42f);
             reticleRect.sizeDelta = new Vector2(size, size);
@@ -592,7 +537,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             if (settingsOpen && settingsStatusText != null)
             {
                 var src = arm != null ? arm.Source.ToString() : "-";
-                var pState = Terminal.IsOnline ? "手机已连接" : "键盘调试模式";
+                var pState = phone != null && phone.UsingKeyboard ? "键盘调试模式" : Terminal.IsOnline ? "手机已连接" : "等待手机接入";
                 settingsStatusText.text = $"机械臂：{src}\n终端：{pState}";
             }
             if (connectionOpen && connectionText != null)

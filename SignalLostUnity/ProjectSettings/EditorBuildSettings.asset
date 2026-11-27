@@ -32,6 +32,12 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/_Prototypes/Level6ArkBurn/Level6ArkBurn.unity
     guid: 4e0e801197bd2104280671d7e05bdcca
+  - enabled: 1
+    path: Assets/_Prototypes/protoBplayTesting/protoBplayTesting.unity
+    guid: 11670c61dda769747b89550a1cdf3493
+  - enabled: 1
+    path: Assets/_Prototypes/protoBplayTesting/ArkExhibition.unity
+    guid: 23e0ddfbfb31d4543a3481e63623f698
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   m_UseUCBPForAssetBundles: 0

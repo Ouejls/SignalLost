@@ -5,6 +5,7 @@ using SignalLost.Prototypes.Level2Shaft;
 using SignalLost.Prototypes.Level4Docking.Editor;
 using SignalLost.Prototypes.PhoneTerminal;
 using UnityEditor;
+using UnityEditor.Build.Reporting;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
@@ -29,6 +30,20 @@ namespace SignalLost.Prototypes.Departure.Editor
             Build("Level5Reactor",typeof(ReactorStation));
             Build("Level6Ignition",typeof(IgnitionStation));
             EditorSceneManager.OpenScene(DockingSceneBuilder.ScenePath);
+        }
+
+        [MenuItem("SignalLost/远航准备/构建第四至六关 Windows 试玩版")]
+        public static void BuildWindows()
+        {
+            var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+            {
+                scenes = new[] { DockingSceneBuilder.ScenePath, "Assets/_Prototypes/Departure/Level5Reactor.unity",
+                    "Assets/_Prototypes/Departure/Level6Ignition.unity" },
+                locationPathName = "Builds/DepartureWindows/SignalLost-Departure.exe",
+                target = BuildTarget.StandaloneWindows64
+            });
+            if (report.summary.result != BuildResult.Succeeded)
+                throw new InvalidOperationException("第四至六关构建失败：" + report.summary.result);
         }
 
         private static void Build(string name, Type controller)

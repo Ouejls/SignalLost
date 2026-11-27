@@ -2,8 +2,7 @@ using SignalLost.Core.Arm;
 using SignalLost.Prototypes.Level2Shaft;
 using SignalLost.Prototypes.PhoneTerminal;
 using UnityEngine;
-using UnityEngine.EventSystems;
-using UnityEngine.InputSystem.UI;
+using SignalLost.Core.UI;
 
 namespace SignalLost.Prototypes.Level1Maintenance
 {
@@ -20,11 +19,11 @@ namespace SignalLost.Prototypes.Level1Maintenance
         private static readonly Color White = new(0.94f, 0.94f, 0.91f);
         private static readonly Color PanelColor = new(0.02f, 0.08f, 0.10f, 0.88f);
         private MaintenanceLevel level;
+        private CoreHud core;
         private Font font;
         private RectTransform root, inspection, settings, connection, centerCard, pointer;
-        private UnityEngine.UI.Text objective, stage, source, phone, hint, toast, inspectTitle, inspectValues, inspectNote, center, grip, help, twistLabel;
+        private UnityEngine.UI.Text objective, stage, source, phone, inspectTitle, inspectValues, inspectNote, center, grip, help, twistLabel;
         private UnityEngine.UI.Image flash, progress;
-        private UnityEngine.UI.Text[] milestones;
         private bool settingsOpen, connectionOpen;
         private RectTransform actionGuide, socketArrow;
         private UnityEngine.UI.Text actionCaption, socketCaption;
@@ -33,38 +32,16 @@ namespace SignalLost.Prototypes.Level1Maintenance
         private void Awake()
         {
             level = GetComponent<MaintenanceLevel>();
-            font = Font.CreateDynamicFontFromOSFont(new[] { "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", "SimHei", "Arial" }, 32);
-            var go = new GameObject("MaintenanceHUD", typeof(RectTransform), typeof(Canvas), typeof(UnityEngine.UI.CanvasScaler), typeof(UnityEngine.UI.GraphicRaycaster));
-            go.transform.SetParent(transform, false);
-            go.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceCamera;
-            go.GetComponent<Canvas>().worldCamera = level.viewCamera;
-            go.GetComponent<Canvas>().planeDistance = 0.4f;
-            go.GetComponent<Canvas>().sortingOrder = 15;
-            var scaler = go.GetComponent<UnityEngine.UI.CanvasScaler>();
-            scaler.uiScaleMode = UnityEngine.UI.CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1920, 1080);
-            scaler.matchWidthOrHeight = 1;
-            root = (RectTransform)go.transform;
-            if (FindFirstObjectByType<EventSystem>() == null)
-            {
-                var events = new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
-                events.GetComponent<InputSystemUIInputModule>().AssignDefaultActions();
-            }
-
-            var identity = Panel(root, "Station", new Vector2(0, 1), new Vector2(24, -24), new Vector2(300, 108));
-            Text(identity, "Station", "SL-1  /  MAINTENANCE", 19, Cyan, new Vector2(16, -12), new Vector2(270, 30));
-            Text(identity, "Location", "01  ·  例行检修", 28, White, new Vector2(16, -44), new Vector2(270, 40));
-            var top = Panel(root, "Objective", new Vector2(0.5f, 1), new Vector2(0, -24), new Vector2(1040, 128));
-            stage = Text(top, "Stage", "配电面板 PWR-01", 20, Cyan, new Vector2(22, -12), new Vector2(996, 28), TextAnchor.UpperCenter);
-            objective = Text(top, "Objective", "", 28, White, new Vector2(22, -47), new Vector2(996, 66), TextAnchor.UpperCenter);
+            font = CoreHud.Typeface;
+            root = (RectTransform)CoreHud.CreateCanvas(transform, "MaintenanceHUD", level.viewCamera, 15, true).transform;
+            core = CoreHud.Build(root);
+            stage = core.Stage;
+            objective = core.Objective;
             var status = Panel(root, "Connections", new Vector2(1, 1), new Vector2(-24, -24), new Vector2(300, 108));
             source = Text(status, "Input", "", 20, Cyan, new Vector2(16, -12), new Vector2(268, 32));
             phone = Text(status, "Phone", "", 19, Muted, new Vector2(16, -48), new Vector2(268, 30));
 
-            var steps = Panel(root, "Sequence", new Vector2(0.5f, 1), new Vector2(0, -160), new Vector2(800, 42));
-            milestones = new UnityEngine.UI.Text[5];
-            var names = new[] { "01 校准", "02 拆卸", "03 诊断", "04 换件", "05 上电" };
-            for (var i = 0; i < 5; i++) milestones[i] = Text(steps, "Step" + i, names[i], 18, Muted, new Vector2(12 + i * 157, -9), new Vector2(150, 26), TextAnchor.UpperCenter);
+            core.StaffOnly(status.gameObject);
 
             inspection = Panel(root, "Inspection", Vector2.zero, new Vector2(24, 110), new Vector2(350, 242));
             inspectTitle = Text(inspection, "Title", "检修读数", 23, Cyan, new Vector2(20, -16), new Vector2(310, 36));
@@ -77,15 +54,11 @@ namespace SignalLost.Prototypes.Level1Maintenance
 
             centerCard = Panel(root, "Center", new Vector2(0.5f, 0.5f), new Vector2(0, 10), new Vector2(660, 180));
             center = Text(centerCard, "Message", "", 31, White, new Vector2(24, -24), new Vector2(612, 130), TextAnchor.MiddleCenter);
-            hint = Text(root, "Hint", "", 27, Orange, Vector2.zero, new Vector2(1050, 95), TextAnchor.LowerCenter);
-            Anchor(hint.rectTransform, new Vector2(0.5f, 0), new Vector2(0, 96));
-            toast = Text(root, "Toast", "", 26, Cyan, Vector2.zero, new Vector2(1000, 70), TextAnchor.MiddleCenter);
-            Anchor(toast.rectTransform, new Vector2(0.5f, 0), new Vector2(0, 200));
-            grip = Text(root, "Grip", "", 19, Cyan, Vector2.zero, new Vector2(340, 50), TextAnchor.LowerRight);
-            Anchor(grip.rectTransform, new Vector2(1, 0), new Vector2(-24, 122));
+            grip = core.CreateGripLabel();
             help = Text(root, "Help", "", 18, Muted, Vector2.zero, new Vector2(1060, 48), TextAnchor.LowerCenter);
             Anchor(help.rectTransform, new Vector2(0.5f, 0), new Vector2(0, 24));
 
+            core.StaffOnly(help.gameObject);
             var controls = Panel(root, "Controls", new Vector2(1, 0), new Vector2(-24, 24), new Vector2(300, 60));
             Button(controls, "InputSettings", "输入设置", new Vector2(10, -10), new Vector2(136, 40), () => { settingsOpen = !settingsOpen; connectionOpen = false; });
             Button(controls, "Connect", "连接终端", new Vector2(154, -10), new Vector2(136, 40), () => { connectionOpen = !connectionOpen; settingsOpen = false; });
@@ -143,8 +116,6 @@ namespace SignalLost.Prototypes.Level1Maintenance
             if (level.Input == null) return;
             objective.text = level.Objective();
             stage.text = level.Current == MaintenanceLevel.Stage.Complete ? "PWR-01 · 供电稳定" : "例行维护 / 配电面板 PWR-01";
-            var step = level.Current switch { MaintenanceLevel.Stage.Calibrate => 0, MaintenanceLevel.Stage.Unbolt or MaintenanceLevel.Stage.OpenPanel => 1, MaintenanceLevel.Stage.Diagnose => 2, MaintenanceLevel.Stage.Replace => 3, _ => 4 };
-            for (var i = 0; i < milestones.Length; i++) milestones[i].color = i < step ? Good : i == step ? Cyan : Muted;
             var inputName = level.Input.Source switch { ArmInputRouter.InputSource.Hand => "手势", ArmInputRouter.InputSource.PhoneTouch => "手机触摸", _ => "键鼠调试" };
             source.text = inputName + " · " + (!level.Input.Ready ? "待校准" : level.Input.WeakSignal ? "信号弱" : "已就绪");
             source.color = level.Input.WeakSignal ? Orange : Cyan;
@@ -153,12 +124,9 @@ namespace SignalLost.Prototypes.Level1Maintenance
             centerCard.gameObject.SetActive(level.Paused || !level.Input.Ready || level.Current == MaintenanceLevel.Stage.Complete);
             center.text = level.Paused ? "终端信号暂停\n回到 App 或重新接入后继续" : level.Current == MaintenanceLevel.Stage.Complete ? "供电恢复\n例行检修完成" : level.Input.Source == ArmInputRouter.InputSource.Hand
                 ? $"将右手举到摄像头前\n保持不动 · {level.CalibrationProgress * 100:0}%\n<size=20>在手势控制台启动摄像头</size>" : "请在 Signal Lost App 中接入终端";
-            hint.text = level.HintLevel > 0 || (level.Current == MaintenanceLevel.Stage.Unbolt && level.BoltsRemoved == 0) ? level.Hint() : "";
-            if (level.HintLevel >= 3) hint.text += "\n<size=19>工作人员可按 K 跳过当前步骤</size>";
-            toast.text = level.Toast ?? "";
-            toast.color = level.ToastColor;
-            grip.text = level.Input.WeakSignal ? "机械臂信号弱 · 保持位置" : level.Held != null ? "抓取 · " + level.Held.displayName : level.Hovered != null ? "握拳抓取 · " + level.Hovered.displayName : "张开手掌 · 定位机械爪";
-            help.text = level.Input.Source == ArmInputRouter.InputSource.KeyboardMouse ? "左键抓取 · 滚轮 / Q E 扭转 · 松手回位后可继续拧 · R 重置 · C 校准 · F1 网络调试" : "R 重置整关 · C 重新校准 · F1 网络调试";
+            var hint = level.HintLevel > 0 || (level.Current == MaintenanceLevel.Stage.Unbolt && level.BoltsRemoved == 0) ? level.Hint() : "";
+            core.SetFeedback(centerCard.gameObject.activeSelf ? null : hint, centerCard.gameObject.activeSelf ? null : level.Toast, level.ToastColor);
+            help.text = level.Input.Source == ArmInputRouter.InputSource.KeyboardMouse ? "左键抓取 · 滚轮 / Q E 扭转 · 松手回位后可继续拧 · C 校准 · Shift+K 跳步 · F8 跳关 · F10 待机" : "Tab 切换输入 · C 校准 · Shift+K 跳步 · F8 跳关 · F10 待机";
             twistLabel.text = level.Input.TwistEnabled ? "手腕扭转：开启" : "抓取辅助：自动旋出 / 对齐";
             settings.gameObject.SetActive(settingsOpen);
             if (connectionOpen != connection.gameObject.activeSelf)
@@ -167,7 +135,8 @@ namespace SignalLost.Prototypes.Level1Maintenance
                 if (connectionOpen) BuildConnection();
             }
             var part = level.Held != null ? level.Held : level.Hovered;
-            Inspect(part);
+            inspection.gameObject.SetActive(part != null && !centerCard.gameObject.activeSelf);
+            if (inspection.gameObject.activeSelf) Inspect(part);
             var guide = level.HintLevel >= 2 && !settingsOpen && !connectionOpen && (level.Current == MaintenanceLevel.Stage.Unbolt || level.Current == MaintenanceLevel.Stage.Replace);
             actionGuide.gameObject.SetActive(guide);
             if (guide)
@@ -216,6 +185,15 @@ namespace SignalLost.Prototypes.Level1Maintenance
             pointer.anchoredPosition = new Vector2(screen.x, screen.y) / Mathf.Max(0.001f, scale);
             pointer.GetComponent<MaintenanceReticle>().color = level.Held != null ? Orange : level.Hovered != null ? Cyan : Muted;
             pointer.gameObject.SetActive(level.Input.Ready && !level.Paused);
+            var grabVerb = level.Input.Source switch
+            {
+                ArmInputRouter.InputSource.KeyboardMouse => "按住左键",
+                ArmInputRouter.InputSource.PhoneTouch => "按住触摸区",
+                _ => "握拳"
+            };
+            var gripText = level.Input.WeakSignal ? "机械臂信号弱" : level.Held != null ? "抓住 · " + level.Held.displayName :
+                level.Hovered != null ? grabVerb + " · " + level.Hovered.displayName : "";
+            core.PlaceGrip(grip, pointer, gripText, level.Held != null ? Orange : Cyan);
             flash.color = new Color(Bad.r, Bad.g, Bad.b, level.Flash);
         }
         private void Inspect(MaintenancePart part)

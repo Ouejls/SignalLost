@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.SceneManagement;
 using SignalLost.Core.Arm;
 using SignalLost.Prototypes.Level2Shaft;
 using SignalLost.Prototypes.PhoneTerminal;
@@ -15,13 +14,16 @@ namespace SignalLost.Prototypes.Departure
         protected Camera view;
         protected Vector2 hand, lean;
         protected bool grip, pressed, released;
-        protected float turn, age;
+        protected float turn, age, elapsed;
         protected string title, hint, readings;
         protected Transform claw;
         private float lastRoll, phoneAt, messageUntil;
         private string message, sent;
         private bool previousGrip;
+        private bool waitingForTilt, continueRequested;
+        private string nextScene, continueLabel;
         private Font font;
+        private GUIStyle markerStyle;
         protected readonly Color metal = new(.29f,.42f,.48f), amber = new(1f,.46f,.10f), aqua = new(.2f,.95f,.85f);
         public Material surface;
         protected abstract void Setup();
@@ -29,6 +31,7 @@ namespace SignalLost.Prototypes.Departure
         protected abstract void SkipStep();
         protected abstract string PhoneValue { get; }
         protected virtual bool ShowOverride => false;
+        protected virtual bool UsesArm => true;
         protected virtual void ClearHold() {}
         protected void Report(string text,string vibration = "tick")
         {
@@ -45,20 +48,57 @@ namespace SignalLost.Prototypes.Departure
             ClearHold();
             PhoneScreen();
         }
+        protected void Finish(string name, string scene, string action)
+        {
+            nextScene = Application.CanStreamedLevelBeLoaded(scene) ? scene : gameObject.scene.name;
+            continueLabel = nextScene == scene ? action : "再玩本关";
+            Phase(name, $"手机点「{continueLabel}」，或在电脑按 Enter。");
+        }
         private void PhoneScreen()
         {
-            if (!Terminal.IsOnline) return;
+            if (!Terminal.IsOnline || title == null) return;
             var widgets = new List<Widget>{Widget.Text("status","任务",title,span:4), Widget.Text("value","读数",PhoneValue,span:4)};
-            if (ShowOverride) widgets.Add(Widget.Button("override","按住 2 秒 · 覆盖安全规程",span:4));
+            if (nextScene != null)
+                widgets.Add(Widget.Button("continue", continueLabel, span: 4));
+            else if (ShowOverride)
+                widgets.Add(new Widget { Id = "override", Type = "button", Label = "按住 2 秒 · 覆盖安全规程", Hold = 2000, Span = 4 });
+            else
+                widgets.Add(Widget.Button("calibrate", "姿态回正", span: 4));
             Terminal.Screen(new ScreenData { Id=GetType().Name, Theme=Theme.Normal, Widgets=widgets });
         }
-        protected virtual void OnEnable() { Terminal.Connected += PhoneScreen; }
-        protected virtual void OnDisable() { Terminal.Connected -= PhoneScreen; }
+        protected virtual void OnEnable()
+        {
+            Terminal.Connected += PhoneConnected;
+            Terminal.LifecycleChanged += PhoneBackground;
+            Terminal.InputReceived += PhoneInput;
+        }
+        protected virtual void OnDisable()
+        {
+            Terminal.Connected -= PhoneConnected;
+            Terminal.LifecycleChanged -= PhoneBackground;
+            Terminal.InputReceived -= PhoneInput;
+        }
+        private void PhoneConnected()
+        {
+            if (tilt) tilt.Calibrate();
+            PhoneScreen();
+        }
+        private void PhoneBackground(bool background)
+        {
+            if (tilt && !background) tilt.Calibrate();
+        }
+        private void PhoneInput(InputData input)
+        {
+            if (!input.IsPress) return;
+            if (input.Widget == "calibrate" && tilt) tilt.Calibrate();
+            if (input.Widget == "continue" && nextScene != null) continueRequested = true;
+        }
         protected virtual void Start()
         {
             view = Camera.main;
             tilt = GetComponent<ShaftTilt>();
             arm = GetComponent<ArmInputRouter>();
+            if (DepartureSession.KeyboardMode) arm.SelectSource(ArmInputRouter.InputSource.KeyboardMouse);
             font = Font.CreateDynamicFontFromOSFont(new[]{"Microsoft YaHei UI","Microsoft YaHei","Arial"},22);
             claw = Piece("机械爪",PrimitiveType.Sphere,Vector3.zero,new Vector3(.22f,.22f,.12f),aqua);
             Setup();
@@ -88,13 +128,41 @@ namespace SignalLost.Prototypes.Departure
             var k=Keyboard.current;
             if(k!=null && k.rKey.wasPressedThisFrame)
             {
-                Terminal.Instance?.KeepForNextScene();
-                SceneManager.LoadScene(gameObject.scene.name);
+                DepartureSession.Load(gameObject.scene.name);
+                return;
+            }
+            if (nextScene != null)
+            {
+                claw.gameObject.SetActive(false);
+                if (continueRequested || k?.enterKey.wasPressedThisFrame == true)
+                {
+                    continueRequested = false;
+                    DepartureSession.Load(nextScene);
+                }
                 return;
             }
             if(k!=null && k.tabKey.wasPressedThisFrame)
-                arm.SelectSource(arm.Source==ArmInputRouter.InputSource.Hand ? ArmInputRouter.InputSource.KeyboardMouse : ArmInputRouter.InputSource.Hand);
-            lean=tilt.Deflection / tilt.MaxDeflection;
+            {
+                DepartureSession.KeyboardMode = !DepartureSession.KeyboardMode;
+                arm.SelectSource(DepartureSession.KeyboardMode ? ArmInputRouter.InputSource.KeyboardMouse : ArmInputRouter.InputSource.Hand);
+                arm.RequireRelease();
+                ClearHold();
+            }
+            if (k?.cKey.wasPressedThisFrame == true) tilt.Calibrate();
+            bool hasTilt = DepartureSession.KeyboardMode || tilt.ActiveSource == ShaftTilt.Source.Autopilot ||
+                tilt.ActiveSource == ShaftTilt.Source.Keyboard ||
+                (Terminal.IsOnline && !Terminal.Instance.PhoneInBackground && tilt.ActiveSource == ShaftTilt.Source.Phone && tilt.PhoneCalibrated);
+            if (!hasTilt)
+            {
+                if (!waitingForTilt) { ClearHold(); arm.RequireRelease(); }
+                waitingForTilt = true;
+                previousGrip = false;
+                claw.gameObject.SetActive(false);
+                return;
+            }
+            waitingForTilt = false;
+            lean = DepartureSession.KeyboardMode && tilt.ActiveSource == ShaftTilt.Source.Phone
+                ? Vector2.zero : tilt.Deflection / tilt.MaxDeflection;
             hand=view.ViewportToWorldPoint(new Vector3(arm.Position.x,1-arm.Position.y,10));
             grip=arm.Ready && arm.Tracking && arm.Grabbing;
             pressed=grip && !previousGrip;
@@ -104,10 +172,11 @@ namespace SignalLost.Prototypes.Departure
             previousGrip=grip;
             float dt=Mathf.Min(.05f,Time.deltaTime);
             age+=dt;
+            elapsed+=dt;
             if(age>=60 && k?.f8Key.wasPressedThisFrame==true) { SkipStep(); age=0; }
             Tick(dt);
             claw.position=new Vector3(hand.x,hand.y,-3f);
-            claw.gameObject.SetActive(arm.Ready && arm.Tracking);
+            claw.gameObject.SetActive(UsesArm && arm.Ready && arm.Tracking);
             if(Time.time>=phoneAt && Terminal.IsOnline)
             {
                 phoneAt=Time.time+.2f;
@@ -120,16 +189,33 @@ namespace SignalLost.Prototypes.Departure
         protected void Mark(Vector2 world,string text,int size=19)
         {
             Vector3 p=view.WorldToScreenPoint(world);
-            GUI.Label(new Rect(p.x-60,Screen.height-p.y-16,120,40),text,new GUIStyle(GUI.skin.label){font=font,fontSize=size,alignment=TextAnchor.MiddleCenter});
+            Caption(new Vector2(p.x, Screen.height - p.y), text, size, Color.white);
+        }
+        protected void Caption(Vector2 center, string text, int size, Color color)
+        {
+            markerStyle ??= new GUIStyle(GUI.skin.label) {font=font, alignment=TextAnchor.MiddleCenter};
+            markerStyle.fontSize = size;
+            markerStyle.normal.textColor = color;
+            GUI.Label(new Rect(center.x-80, center.y-16, 160, 32), text, markerStyle);
         }
         protected void Stability(Vector2 error)
         {
             Vector2 center=new(Screen.width*.5f,Screen.height*.71f);
             float scale=Screen.height*.15f;
-            Ring(center,scale*.33f,aqua);
+            Color feedback = error.magnitude <= .33f ? aqua : amber;
+            Ring(center,scale*.33f,feedback);
             Vector2 dot=center+new Vector2(error.x,-error.y)*scale;
             Line(dot-Vector2.right*5,dot+Vector2.right*5,Color.white,2);
             Line(dot-Vector2.up*5,dot+Vector2.up*5,Color.white,2);
+            if (age >= 30f && error.magnitude > .33f)
+            {
+                Vector2 direction = (center - dot).normalized;
+                Vector2 end = dot + direction * Mathf.Min(26f, (center-dot).magnitude);
+                Vector2 side = new(-direction.y, direction.x);
+                Line(dot, end, amber);
+                Line(end, end-direction*6f+side*4f, amber);
+                Line(end, end-direction*6f-side*4f, amber);
+            }
         }
         protected static void Line(Vector2 a,Vector2 b,Color color,float width=2)
         {
@@ -160,11 +246,18 @@ namespace SignalLost.Prototypes.Departure
             GUI.skin.label.fontSize=Mathf.Clamp(Screen.height/39,15,28);
             GUILayout.BeginArea(new Rect(20,12,Screen.width-40,Screen.height*.32f));
             GUILayout.Label(title);
-            GUILayout.Label(Time.time<messageUntil ? message : hint);
+            string prompt = Time.time < messageUntil ? message : hint;
+            if (waitingForTilt)
+                prompt = Terminal.IsOnline ? "将手机横握，保持不动以校准。回到 App 后继续。" : "按 F1 查看手机连接信息，或按 Tab 使用键鼠。";
+            else if (nextScene == null && UsesArm && !arm.Ready)
+                prompt += "　张开右手面对摄像头，保持不动以校准。";
+            GUILayout.Label(prompt);
             GUILayout.Label(readings);
             GUILayout.EndArea();
             Instruments();
-            GUI.Label(new Rect(20,Screen.height-45,Screen.width-40,44),"Tab 手势 / 键鼠　方向键倾斜　左键抓取　E / Q 拧转　R 重置　F1 连接"+(age>=60?"　F8 跳步":""));
+            string controls = DepartureSession.KeyboardMode ? "键鼠　方向键倾斜　左键抓取　E / Q 拧转" : "手机横握控制倾斜　右手抓取 / 拧转　C 回正";
+            GUI.Label(new Rect(20,Screen.height-45,Screen.width-40,44),controls + "　Tab 切换　R 重置　F1 连接"+(age>=60 && nextScene==null?"　F8 跳步":""));
         }
+        private void OnDestroy() { if (font) Destroy(font); }
     }
 }
