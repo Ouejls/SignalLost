@@ -46,7 +46,7 @@ namespace SignalLost.Prototypes.Level2Shaft
         // 平台顶面和插头最低点（悬挂点下方一个缆长）差不多高，镜头和静止的插头齐平、微微仰视：
         // 插头在画面中央，两个插座在它上方约 15°，不会被插头挡住；脚下的零件也在画面里
         private const float PlatformTop = 7.4f;
-        private static readonly Vector3 CameraPosition = new(0f, PlatformTop + 1.6f, -15f);
+        private static readonly Vector3 CameraPosition = new(-3.6f, PlatformTop + 1.6f, -15f);
         private const float CameraPitch = 12f;
         private const float CameraFov = 70f;
 
@@ -73,6 +73,7 @@ namespace SignalLost.Prototypes.Level2Shaft
 
             // ---------------- 系统 ----------------
             var terminal = new GameObject("Terminal", typeof(Terminal), typeof(TerminalOverlay));
+            Set(terminal.GetComponent<TerminalOverlay>(), "visible", false);
             Set(terminal.GetComponent<TerminalOverlay>(), "textColor", new Color(0.8f, 0.94f, 1f));
 
             var cameraObject = new GameObject("Robot Camera", typeof(Camera), typeof(AudioListener));
@@ -88,6 +89,7 @@ namespace SignalLost.Prototypes.Level2Shaft
             var level = new GameObject("Level");
             var tilt = level.AddComponent<ShaftTilt>();
             var levelLogic = level.AddComponent<ShaftLevel>();
+            Set(levelLogic, "trajectoryMaterial", AssetDatabase.GetBuiltinExtraResource<Material>("Sprites-Default.mat"));
             var hud = level.AddComponent<ShaftHud>();
             var sounds = level.AddComponent<ShaftSounds>();
 

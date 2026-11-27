@@ -49,6 +49,7 @@ namespace SignalLost.Prototypes.Level2Shaft
         /// <summary>手机相对中立姿态的倾斜（度，未扣死区），用于 HUD 显示</summary>
         public Vector2 PhoneTilt { get; private set; }
         public Source ActiveSource { get; private set; }
+        public bool KeyboardTakeover { get; set; }
         public float MaxDeflection => maxDeflection;
         /// <summary>手机已取得中立姿态</summary>
         public bool PhoneCalibrated => calibrated;
@@ -109,7 +110,7 @@ namespace SignalLost.Prototypes.Level2Shaft
                 ActiveSource = Source.Autopilot;
                 Deflection = Vector2.ClampMagnitude(autopilot(Time.time - autopilotStart), maxDeflection);
             }
-            else if (keyboardActive)
+            else if (KeyboardTakeover || keyboardActive)
             {
                 // 键盘按下时优先（调试用），松开后回到手机
                 ActiveSource = Source.Keyboard;

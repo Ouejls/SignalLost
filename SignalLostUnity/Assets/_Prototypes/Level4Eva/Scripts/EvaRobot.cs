@@ -76,13 +76,17 @@ namespace SignalLost.Prototypes.Level4Eva
 
         /// <summary>自由飞行一步：平移指令 × 最大速度、翻滚指令 × 最大角速度是目标，实际速度一阶逼近。
         /// pivot 给出时（抓着结构）翻滚绕这一点转，不绕自己的中心。返回这一步平移推进带来的位移（面板平面，不含绕点转的部分）</summary>
-        public Vector2 Fly(Vector2 command, float rollCommand, float dt, Vector2? pivot = null)
+        public Vector2 Fly(Vector2 command, float rollCommand, float dt, Vector2? pivot = null, float assistance = 0f)
         {
             if (dt <= 0f) return Vector2.zero;
             var start = Position;
-            var blend = 1f - Mathf.Exp(-dt / Mathf.Max(0.01f, velocityTau));
-            Velocity = Vector2.Lerp(Velocity, Vector2.ClampMagnitude(command, 1f) * maxSpeed, blend);
-            RollRate = Mathf.Lerp(RollRate, Mathf.Clamp(rollCommand, -1f, 1f) * maxRollRate, blend);
+            // Extra braking acts near neutral. Full thrust and commanded top speed stay player-controlled.
+            var decay = dt / Mathf.Max(.01f, velocityTau);
+            var brake = 1.8f * assistance;
+            var linearBlend = 1f - Mathf.Exp(-decay * (1f + brake * (1f - Mathf.Clamp01(command.magnitude))));
+            var rollBlend = 1f - Mathf.Exp(-decay * (1f + brake * (1f - Mathf.Clamp01(Mathf.Abs(rollCommand)))));
+            Velocity = Vector2.Lerp(Velocity, Vector2.ClampMagnitude(command, 1f) * maxSpeed, linearBlend);
+            RollRate = Mathf.Lerp(RollRate, Mathf.Clamp(rollCommand, -1f, 1f) * maxRollRate, rollBlend);
             var next = Position + RotCW(Velocity, Roll) * dt;
             var clamped = new Vector2(Mathf.Clamp(next.x, -flightHalfSize.x, flightHalfSize.x), Mathf.Clamp(next.y, -flightHalfSize.y, flightHalfSize.y));
             if (clamped != next)

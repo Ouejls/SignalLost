@@ -43,6 +43,7 @@ namespace SignalLost.Prototypes.Level4Eva
         [Header("键盘调试")]
         [SerializeField, Range(0.01f, 1f)] private float keyboardSmoothing = 0.12f;
 
+        public bool KeyboardTakeover { get; set; }
         public Source ActiveSource { get; private set; }
         /// <summary>平移指令（机器人画面坐标：x 右、y 上），长度不超过 1；离线时为 0</summary>
         public Vector2 Translate { get; private set; }
@@ -118,7 +119,7 @@ namespace SignalLost.Prototypes.Level4Eva
             keyboardRoll = Mathf.Lerp(keyboardRoll, keyRoll, blend);
             var keyboardActive = Time.unscaledTime - keyboardHeldAt < 1.5f || keyboard.magnitude > 0.05f || Mathf.Abs(keyboardRoll) > 0.05f;
 
-            if (keyboardActive)
+            if (keyboardActive || (KeyboardTakeover && (!Terminal.IsOnline || Terminal.Instance.PhoneInBackground)))
             {
                 ActiveSource = Source.Keyboard;
                 Translate = keyboard.magnitude < 0.02f ? Vector2.zero : keyboard;

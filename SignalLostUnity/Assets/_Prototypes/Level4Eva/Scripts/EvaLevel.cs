@@ -119,7 +119,30 @@ namespace SignalLost.Prototypes.Level4Eva
         public int HintLevel { get; private set; }
         public bool Paused { get; private set; }
         /// <summary>对位：面板中心在画面中央的对位框里</summary>
-        public bool PanelCentered => robot.ToLocal(Vector2.zero).magnitude <= alignRadius;
+        public bool PanelCentered => robot.ToLocal(Vector2.zero).magnitude <= EffectiveAlignRadius;
+        public float EffectiveAlignRadius => alignRadius * Mathf.Lerp(1f, 1.65f, Assistance);
+        private float EffectiveAlignRoll => alignRoll * Mathf.Lerp(1f, 1.75f, Assistance);
+        public bool Exhibition { get; set; }
+        public float Assistance { get; private set; }
+        private bool wasCentered;
+        private int misses;
+        private float lastMissAt;
+        private float grabStartFraction;
+
+        private void ResetAssistance()
+        {
+            misses = 0;
+            wasCentered = false;
+            lastMissAt = -1f;
+            Assistance = 0f;
+        }
+
+        private void NoteMiss()
+        {
+            if (StepTime - lastMissAt < .65f) return;
+            lastMissAt = StepTime;
+            misses++;
+        }
         /// <summary>步骤 7：天线主轴已经滑进卡口，正在拧</summary>
         public bool AntennaTwisting => Current == Step.Antenna && shaftSlide != null && shaftSlide.Done;
         public ArmInputRouter Input { get; private set; }
@@ -217,6 +240,7 @@ namespace SignalLost.Prototypes.Level4Eva
             Strain = 0f;
             calibratedOnce = false;
             foreach (var s in All) s.ResetStructure();
+            if (Exhibition) baffle.Complete();
             thrusters.Calibrate();
             Terminal.StopVibration();
             if (sparks != null) sparks.Clear();
@@ -239,6 +263,11 @@ namespace SignalLost.Prototypes.Level4Eva
             }
             var dt = Time.deltaTime;
             StepTime += dt;
+            if (Current == Step.Align || Current is >= Step.Knobs and <= Step.Antenna)
+            {
+                var target = Mathf.Max(Mathf.InverseLerp(20f, 30f, StepTime), Mathf.InverseLerp(2f, 5f, misses));
+                Assistance = Mathf.MoveTowards(Assistance, target, dt * .5f);
+            }
             UpdateHints();
 
             switch (Current)
@@ -257,7 +286,7 @@ namespace SignalLost.Prototypes.Level4Eva
                     break;
             }
             // 自由飞行：对位起全程推进器推动机器人，不锁任何方向；抓着结构时在 Drive 里飞（顺带拖着结构走）
-            if (Current >= Step.ArmCalibrate && Held == null) robot.Fly(thrusters.Translate, thrusters.Roll, dt);
+            if (Current >= Step.ArmCalibrate && Held == null) robot.Fly(thrusters.Translate, thrusters.Roll, dt, assistance: Assistance);
             if (Current is >= Step.Knobs and <= Step.Antenna) UpdateArm(dt);
             else
             {
@@ -286,8 +315,11 @@ namespace SignalLost.Prototypes.Level4Eva
         private void UpdateAlign(float dt)
         {
             // 平移和翻滚一开始就都能用；面板进了对位框、文字转正就完成，不吸附、不锁定
-            robot.Fly(thrusters.Translate, thrusters.Roll, dt);
-            if (!PanelCentered || Mathf.Abs(robot.RollWrapped) > alignRoll) return;
+            robot.Fly(thrusters.Translate, thrusters.Roll, dt, assistance: Assistance);
+            var centered = PanelCentered;
+            if (wasCentered && !centered) NoteMiss();
+            wasCentered = centered;
+            if (!centered || Mathf.Abs(robot.RollWrapped) > EffectiveAlignRoll) return;
             Haptic(VibratePreset.Tick);
             sounds.Clack(0.6f);
             evaSounds.Lock();
@@ -332,9 +364,14 @@ namespace SignalLost.Prototypes.Level4Eva
             if (Held == null)
             {
                 Hovered = Input.Ready ? FindStructure(HandTarget) : null;
-                if (grip && !lastGrip && Hovered != null) Grab(Hovered);
+                if (grip && Hovered != null && (!lastGrip || Input.Source == ArmInputRouter.InputSource.PhoneTouch)) Grab(Hovered);
+                else if (grip && !lastGrip && Input.Tracking && Hovered == null) NoteMiss();
             }
-            else if (!grip) Release();
+            else if (!grip)
+            {
+                if (Input.Tracking && Held.Fraction <= grabStartFraction + .01f) NoteMiss();
+                Release();
+            }
             else Drive(dt);
             lastGrip = grip;
             lastHandLocal = handLocal;
@@ -372,7 +409,7 @@ namespace SignalLost.Prototypes.Level4Eva
             foreach (var s in Grabbable())
             {
                 var d = Vector2.Distance(point, s.GripPoint);
-                if (d > s.pickRadius || d >= bestDistance) continue;
+                if (d > s.pickRadius * Mathf.Lerp(1f, 1.35f, Assistance) || d >= bestDistance) continue;
                 best = s;
                 bestDistance = d;
             }
@@ -382,6 +419,7 @@ namespace SignalLost.Prototypes.Level4Eva
         private void Grab(EvaStructure s)
         {
             Held = s;
+            grabStartFraction = s.Fraction;
             Hovered = null;
             lastHandLocal = handLocal;
             lastRoll = Input.RollDegrees;
@@ -415,7 +453,7 @@ namespace SignalLost.Prototypes.Level4Eva
             if (s.weight == EvaStructure.Weight.Elastic) command -= tangentLocal * (springForce * Mathf.Clamp01(s.Progress / 0.05f));
             var rollBefore = robot.Roll;
             // 抓着结构时翻滚绕机械爪转，不绕自己的中心
-            var moved = robot.Fly(command, thrusters.Roll, dt, s.GripPoint);
+            var moved = robot.Fly(command, thrusters.Roll, dt, s.GripPoint, Assistance);
             // 2 结构被身子带着走它能走的部分：滑动取平移推进沿导轨的分量（绕机械爪转不会推动它），旋转跟着翻滚转；
             //   其余方向让机械臂伸缩、弯过去
             if (s.kind == EvaStructure.Kind.Slide) s.Advance(Vector2.Dot(moved, s.SlideDirection));
@@ -448,7 +486,7 @@ namespace SignalLost.Prototypes.Level4Eva
                 }
             }
             // 结构到位：直接锁上、自动松手；这一帧手多出来的动作（拧过头、拉过头）不再反推机器人
-            if (s.weight != EvaStructure.Weight.Elastic && s.Progress >= s.travel - s.endZone)
+            if (s.weight != EvaStructure.Weight.Elastic && s.Progress >= s.travel - Mathf.Max(s.endZone, s.travel * .045f * Assistance))
             {
                 Finish(s);
                 return;
@@ -492,8 +530,9 @@ namespace SignalLost.Prototypes.Level4Eva
             pushTwist *= blend;
             slackMove -= pushMove;
             slackTwist -= pushTwist;
-            if (pushMove.sqrMagnitude > 1e-12f) robot.Displace(-EvaRobot.RotCW(pushMove, robot.Roll) * reaction);
-            if (Mathf.Abs(pushTwist) > 1e-6f) robot.RotateAbout(s.GripPoint, -pushTwist * reaction);
+            var gain = reaction * Mathf.Lerp(1f, .45f, Assistance);
+            if (pushMove.sqrMagnitude > 1e-12f) robot.Displace(-EvaRobot.RotCW(pushMove, robot.Roll) * gain);
+            if (Mathf.Abs(pushTwist) > 1e-6f) robot.RotateAbout(s.GripPoint, -pushTwist * gain);
             if (!s.IsHeavy) return;
             // 推挤的力度：真正推出去的部分越快越大
             var push = pushMove.magnitude / dt / 0.2f + Mathf.Abs(pushTwist) / dt / 45f;
@@ -508,6 +547,7 @@ namespace SignalLost.Prototypes.Level4Eva
         {
             if (Strain < 0.35f || Time.unscaledTime - lastStrainToast < 5f) return;
             lastStrainToast = Time.unscaledTime;
+            NoteMiss();
             var what = s == module ? "模块纹丝不动 · 被推开的是机器人自己"
                 : s == baffle ? "手推不动挡板 · 被推开的是机器人自己"
                 : s == ring ? "锁定环拧不动 · 机器人反而被拧歪了"
@@ -582,7 +622,7 @@ namespace SignalLost.Prototypes.Level4Eva
                 case Step.Module:
                     Haptic(VibratePreset.Confirm);
                     Say("模块已推回卡槽", EvaPalette.Good);
-                    Enter(Step.Baffle);
+                    Enter(Exhibition ? Step.Ring : Step.Baffle);
                     break;
                 case Step.Baffle:
                     Haptic(VibratePreset.Confirm);
@@ -598,6 +638,7 @@ namespace SignalLost.Prototypes.Level4Eva
                     Haptic(VibratePreset.Tick);
                     Say("天线主轴已进卡口 · 逆时针拧转锁死", EvaPalette.Info);
                     StepTime = 0f;
+                    ResetAssistance();
                     HintLevel = 0;
                     SendStatus();
                     break;
@@ -618,6 +659,7 @@ namespace SignalLost.Prototypes.Level4Eva
             var from = Current;
             Current = step;
             StepTime = 0f;
+            ResetAssistance();
             HintLevel = 0;
             Hovered = null;
             switch (step)
@@ -682,7 +724,8 @@ namespace SignalLost.Prototypes.Level4Eva
                     Enter(Step.ArmCalibrate);
                     break;
                 case Step.ArmCalibrate:
-                    Say("请先完成手势校准，或在「输入设置」里选键鼠调试", EvaPalette.Warn);
+                    if (!Input.Ready) SelectArmSource(ArmInputRouter.InputSource.KeyboardMouse);
+                    Enter(Step.Knobs);
                     break;
                 case Step.Knobs:
                     foreach (var k in knobs) k.Complete();
@@ -694,7 +737,7 @@ namespace SignalLost.Prototypes.Level4Eva
                     break;
                 case Step.Module:
                     module.Complete();
-                    Enter(Step.Baffle);
+                    Enter(Exhibition ? Step.Ring : Step.Baffle);
                     break;
                 case Step.Baffle:
                     baffle.Complete();
@@ -724,15 +767,15 @@ namespace SignalLost.Prototypes.Level4Eva
             Step.Cover => "3 · 检修盖板",
             Step.Module => "4 · 卡歪的模块",
             Step.Baffle => "5 · 弹性挡板",
-            Step.Ring => "6 · 锁定环",
-            Step.Antenna => "7 · 天线主轴卡口",
-            Step.Link => "8 · 恢复链接",
+            Step.Ring => Exhibition ? "5 · 锁定环" : "6 · 锁定环",
+            Step.Antenna => Exhibition ? "6 · 天线主轴卡口" : "7 · 天线主轴卡口",
+            Step.Link => Exhibition ? "7 · 恢复链路" : "8 · 恢复链路",
             _ => "主通信阵列 · 链路恢复",
         };
 
         public string Objective() => Current switch
         {
-            Step.Waiting => "用 Signal Lost App 接入终端（或按 WASD 用键盘调试）",
+            Step.Waiting => "打开手机终端，接入后拿稳手机",
             Step.Align => "把面板移进画面中央的对位框，并把面板文字转正",
             Step.ArmCalibrate => Input.Source == ArmInputRouter.InputSource.Hand ? "举起右手，保持不动 1 秒" : "机械臂接入中",
             Step.Knobs => $"拧开盖板上的两颗快拆旋钮 · {knobs.Count(k => k.Done)}/{knobs.Length}",
@@ -751,7 +794,9 @@ namespace SignalLost.Prototypes.Level4Eva
             var action = HintLevel >= 2;
             var text = Current switch
             {
-                Step.Align => action ? "照着左下角的手机虚像摆手机：往哪边倾就往哪边飞，像转方向盘一样转就会翻滚" : "倾斜手机平移、绕屏幕转动手机翻滚：把面板移进对位框，再把文字转正",
+                Step.Align => action ? "照着姿态球里的手机虚像摆手机：往哪边倾就往哪边飞，像转方向盘一样转就会翻滚" : "倾斜手机平移、绕屏幕转动手机翻滚：把面板移进对位框，再把文字转正",
+                Step.Knobs when Input.Source == ArmInputRouter.InputSource.PhoneTouch => "在触摸区按住旋钮，逆时针转手机；松手回位后继续",
+                Step.Knobs when Input.Source == ArmInputRouter.InputSource.KeyboardMouse => "用鼠标对准旋钮，按住左键，用滚轮或 Q 拧松",
                 Step.Knobs => action ? "握拳逆时针拧 → 张开回位 → 再握拳拧；松手会保留已拧的角度" : "张开手对准旋钮，握拳抓住，逆时针拧 90°",
                 Step.Cover => action ? "盖板导轨上的箭头就是滑动方向：握住把手往下拉" : "对准盖板下沿的把手，握拳往下拉",
                 Step.Module => action ? "握住模块、手别动，把手机往左倾：推进器带着机器人和模块一起走" : "推不动时，看看被推开的是谁",
@@ -761,7 +806,6 @@ namespace SignalLost.Prototypes.Level4Eva
                 Step.Antenna => action ? "握住卡口、手别动，逆时针转手机：机器人带着卡口一起转" : "手腕拧不动卡口，反而把机器人拧歪了",
                 _ => "",
             };
-            if (HintLevel >= 3) text += "\n<size=19>工作人员可按 K 跳过当前步骤</size>";
             return text;
         }
 
@@ -782,7 +826,7 @@ namespace SignalLost.Prototypes.Level4Eva
                 GhostVisible = true;
                 GhostDemo = HintLevel >= 2;
                 if (!PanelCentered) GhostTilt = robot.ToLocal(Vector2.zero).normalized * 15f;
-                if (Mathf.Abs(robot.RollWrapped) > alignRoll) GhostSpin = 20f * Mathf.Sign(Mathf.DeltaAngle(robot.Roll, 0f));
+                if (Mathf.Abs(robot.RollWrapped) > EffectiveAlignRoll) GhostSpin = 20f * Mathf.Sign(Mathf.DeltaAngle(robot.Roll, 0f));
                 return;
             }
             if (HintLevel < 2) return;
@@ -916,6 +960,12 @@ namespace SignalLost.Prototypes.Level4Eva
                 RestartPlaytest();
                 return;
             }
+            if (k.tabKey.wasPressedThisFrame) SelectArmSource(Input.Source switch
+            {
+                ArmInputRouter.InputSource.Hand => ArmInputRouter.InputSource.KeyboardMouse,
+                ArmInputRouter.InputSource.KeyboardMouse => ArmInputRouter.InputSource.PhoneTouch,
+                _ => ArmInputRouter.InputSource.Hand
+            });
             if (k.rKey.wasPressedThisFrame) ResetLevel();
             if (Current == Step.Complete && k.enterKey.wasPressedThisFrame &&
                 Application.CanStreamedLevelBeLoaded("Level4Docking"))
@@ -952,6 +1002,8 @@ namespace SignalLost.Prototypes.Level4Eva
             if (Held != null) Release();
             lastGrip = false;
             resync = true;
+            thrusters.KeyboardTakeover = Input.Source == ArmInputRouter.InputSource.KeyboardMouse;
+            SendScreen();
         }
 
         private void OnConnected()
@@ -976,16 +1028,19 @@ namespace SignalLost.Prototypes.Level4Eva
         {
             sentStatus = PhoneStatus();
             sentLed = ThrustLed();
+            var widgets = new List<Widget>
+            {
+                Widget.Text("status", "状态", sentStatus, span: 3),
+                Widget.Button(CalibrateWidget, "重新校准"),
+                Widget.Led("thrust", "姿态推进器", sentLed, span: 4),
+            };
+            var touch = Input.Source == ArmInputRouter.InputSource.PhoneTouch;
+            if (touch) widgets.Add(new Widget { Id = "arm-pad", Type = "pad", Label = "按住抓取 · 滑动定位", Span = 4 });
             Terminal.Screen(new ScreenData
             {
                 Id = "eva",
                 Theme = Current >= Step.Link ? Theme.Normal : Theme.Alert,
-                Widgets = new List<Widget>
-                {
-                    Widget.Text("status", "状态", sentStatus, span: 3),
-                    Widget.Button(CalibrateWidget, "重新校准"),
-                    Widget.Led("thrust", "姿态推进器", sentLed, span: 4),
-                },
+                Widgets = widgets,
             });
         }
 

@@ -1,4 +1,5 @@
 using SignalLost.Core.Arm;
+using SignalLost.Prototypes.Level1Maintenance;
 using SignalLost.Prototypes.Level6ArkBurn;
 using SignalLost.Prototypes.Level2Shaft;
 using SignalLost.Prototypes.Level4Eva;
@@ -17,8 +18,9 @@ namespace SignalLost.Prototypes.ProtoB
         public const string Eva = "Assets/_Prototypes/Level4Eva/Level4Eva.unity";
         public const string Exhibition = "Assets/_Prototypes/protoBplayTesting/ArkExhibition.unity";
         public const string Finale = "Assets/_Prototypes/Level6ArkBurn/Level6ArkBurn.unity";
-        private bool exhibition;
-        private ArmInputRouter.InputSource armSource;
+        private bool exhibition, changingScene;
+        private ArmInputRouter currentArm;
+        private ArmInputRouter.InputSource armSource, lastMobileArm;
 
         public void BeginExhibition() => exhibition = true;
 
@@ -34,16 +36,35 @@ namespace SignalLost.Prototypes.ProtoB
         private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
             if (mode != LoadSceneMode.Single) return;
+            changingScene = false;
+            currentArm = null;
             switch (scene.path)
             {
                 case Maintenance:
-                    break; // The maintenance level already continues to the shaft.
+                    var maintenance = FindFirstObjectByType<MaintenanceLevel>();
+                    maintenance.Completed += () => Load(Shaft);
+                    currentArm = maintenance.Input;
+                    if (exhibition) currentArm.SourceChanged += RememberArm;
+                    break;
                 case Shaft:
-                    FindFirstObjectByType<ShaftLevel>().Completed += StartEva;
+                    var shaft = FindFirstObjectByType<ShaftLevel>();
+                    shaft.Completed += StartEva;
+                    if (exhibition)
+                    {
+                        shaft.KeyboardTakeover = armSource == ArmInputRouter.InputSource.KeyboardMouse;
+                        shaft.TakeoverChanged += keyboard => armSource = keyboard ? ArmInputRouter.InputSource.KeyboardMouse : lastMobileArm;
+                    }
                     break;
                 case Eva:
                     var eva = FindFirstObjectByType<EvaLevel>();
-                    if (exhibition) eva.Completed += StartFinale;
+                    if (exhibition)
+                    {
+                        eva.Exhibition = true;
+                        currentArm = eva.Input;
+                        currentArm.SelectSource(armSource);
+                        currentArm.SourceChanged += RememberArm;
+                        eva.Completed += StartFinale;
+                    }
                     else eva.RestartPlaytest = StartRound;
                     break;
                 case Finale when exhibition:
@@ -57,15 +78,16 @@ namespace SignalLost.Prototypes.ProtoB
             }
         }
 
+        private void RememberArm()
+        {
+            armSource = currentArm.Source;
+            if (armSource != ArmInputRouter.InputSource.KeyboardMouse) lastMobileArm = armSource;
+        }
+
         private void StartRound() => Load(Maintenance);
         private void StartEva() => Load(Eva);
 
-        private void StartFinale()
-        {
-            var eva = FindFirstObjectByType<EvaLevel>();
-            if (eva != null) armSource = eva.Input.Source;
-            Load(Finale);
-        }
+        private void StartFinale() => Load(Finale);
 
         private void ReturnToLobby() => Load(Exhibition);
 
@@ -80,11 +102,14 @@ namespace SignalLost.Prototypes.ProtoB
                 if (path == Maintenance) Load(Shaft);
                 else if (path == Shaft) StartEva();
                 else if (path == Eva) StartFinale();
+                else if (path == Finale) FindFirstObjectByType<ArkBurnLevel>().SkipToEnding();
             }
         }
 
-        private static void Load(string path)
+        private void Load(string path)
         {
+            if (changingScene) return;
+            changingScene = true;
             Terminal.Instance?.KeepForNextScene();
             Time.timeScale = 1f;
             SceneManager.LoadScene(path);

@@ -32,6 +32,14 @@ namespace SignalLost.Prototypes.Level2Shaft
             Done,
         }
 
+        public bool KeyboardTakeover { get => tilt.KeyboardTakeover; set => tilt.KeyboardTakeover = value; }
+        public event System.Action<bool> TakeoverChanged;
+        [SerializeField] private Material trajectoryMaterial;
+        private ShaftTrajectory trajectory;
+        private int impacts;
+        private float lastImpact;
+        private const float TrajectoryDelay = 22f;
+
         private const string CalibrateWidget = "calib";
 
         [Header("场景引用")]
@@ -112,6 +120,14 @@ namespace SignalLost.Prototypes.Level2Shaft
             Time.timeScale = 1f;
         }
 
+        private void Awake()
+        {
+            var guide = new GameObject("ShaftTrajectory");
+            guide.transform.SetParent(transform, false);
+            trajectory = guide.AddComponent<ShaftTrajectory>();
+            trajectory.SetMaterial(trajectoryMaterial);
+        }
+
         private void Start() => ResetLevel();
 
         /// <summary>重置整关（开发版快捷键 R）</summary>
@@ -163,6 +179,10 @@ namespace SignalLost.Prototypes.Level2Shaft
             HandleKeys();
             UpdatePause();
 
+            hud.SetTutorial(!Paused && Current == Step.Discover && !KeyboardTakeover ? StepTime : -1f);
+            var practice = Current is Step.Swing or Step.Circle;
+            trajectory.Show(!Paused && practice && (impacts >= 3 || StepTime >= TrajectoryDelay), Time.deltaTime);
+            if (Paused) return;
             StepTime += Time.deltaTime;
             UpdateHints();
 
@@ -177,9 +197,8 @@ namespace SignalLost.Prototypes.Level2Shaft
                     if (discoveredAt < 0f && tilt.Deflection.magnitude >= discoverDeflection)
                     {
                         discoveredAt = StepTime;
-                        hud.Toast("重力方向改变了：插头跟着斜过去，但够不到插座", ShaftHud.Info);
                     }
-                    if (discoveredAt >= 0f && StepTime - discoveredAt >= discoverDelay) Enter(Step.Swing);
+                    if (discoveredAt >= 0f && StepTime >= ShaftTiltDemo.Duration && StepTime - discoveredAt >= discoverDelay) Enter(Step.Swing);
                     break;
                 case Step.Switch:
                     if (pendulum.Current == CablePendulum.Mode.Locked && StepTime >= ejectDelay)
@@ -224,6 +243,12 @@ namespace SignalLost.Prototypes.Level2Shaft
         {
             var k = Keyboard.current;
             if (k == null) return;
+            if (k.tabKey.wasPressedThisFrame)
+            {
+                KeyboardTakeover = !KeyboardTakeover;
+                TakeoverChanged?.Invoke(KeyboardTakeover);
+                hud.Toast(KeyboardTakeover ? "键盘已接管 · 方向键倾斜" : "手机倾斜已接管", ShaftHud.Info);
+            }
             if (k.rKey.wasPressedThisFrame) ResetLevel();
             if (k.cKey.wasPressedThisFrame) Recalibrate("键盘 C");
             if (k.kKey.wasPressedThisFrame && (HintLevel >= 3 || k.shiftKey.isPressed)) SkipStep();
@@ -255,7 +280,11 @@ namespace SignalLost.Prototypes.Level2Shaft
             Current = step;
             StepTime = 0f;
             HintLevel = 0;
-            hud.SetHint(null, 0);
+            impacts = 0;
+            lastImpact = -1f;
+            trajectory.ResetPath(step, pendulum, step == Step.Swing ? socket1 : step == Step.Circle ? socket2 : null);
+            hud.SetTutorial(-1f);
+            hud.SetHint(null);
             hud.ShowOrbitHint(false);
             if (step != Step.Swing) StopMetronome();
 
@@ -264,13 +293,13 @@ namespace SignalLost.Prototypes.Level2Shaft
                 case Step.Waiting:
                     pendulum.ActiveTarget = null;
                     hud.SetStep("竖井接线", "等待手机终端接入");
-                    hud.SetCenter(Terminal.IsOnline ? "保持手机不动，正在校准…" : "用 Signal Lost App 接入终端（地址见左上角）\n或按 WASD 用键盘调试");
+                    hud.SetCenter(Terminal.IsOnline ? "保持手机不动，正在校准…" : "打开手机终端，输入电脑地址和配对码");
                     break;
                 case Step.Discover:
                     discoveredAt = -1f;
                     pendulum.ActiveTarget = null;
                     hud.SetCenter(null);
-                    hud.SetStep("1 · 发现重力", "碎片撞击震脱了竖井的主供电缆。倾斜手机，看看会发生什么");
+                    hud.SetStep("1 · 发现重力", KeyboardTakeover ? "用方向键改变竖井内的重力方向" : "倾斜手机，改变竖井内的重力方向");
                     break;
                 case Step.Swing:
                     pendulum.ActiveTarget = socket1;
@@ -285,7 +314,7 @@ namespace SignalLost.Prototypes.Level2Shaft
                 case Step.Circle:
                     pendulum.ActiveTarget = socket2;
                     socket2.SetState(ShaftSocket.State.Target);
-                    hud.SetStep("3 · 转圈", "插座 2 被管道挡住、开口朝侧面：让插头沿圆周扫进去");
+                    hud.SetStep("3 · 转圈", "把插头送进管道后方的插座 2");
                     break;
                 case Step.PowerUp:
                     pendulum.ActiveTarget = null;
@@ -317,18 +346,18 @@ namespace SignalLost.Prototypes.Level2Shaft
                 case Step.Discover:
                     hud.SetHint(level >= 2
                         ? "前后、左右倾斜手机：竖井的人造重力跟着偏转（雷达底色亮的一侧就是重力方向）"
-                        : "前后、左右倾斜手机试试", level);
+                        : "前后、左右倾斜手机试试");
                     break;
                 case Step.Swing:
                     hud.SetHint(level >= 2
                         ? "跟着手机的节拍来回倾斜：每震一下换一次方向"
-                        : "倾斜一次够不到。朝插座方向来回倾斜，像荡秋千一样把摆幅荡大", level);
+                        : "倾斜一次够不到。朝插座方向来回倾斜，像荡秋千一样把摆幅荡大");
                     if (level == 2) StartMetronome();
                     break;
                 case Step.Circle:
                     hud.SetHint(level >= 2
                         ? "让倾斜方向画圈，像晃红酒杯一样，方向见雷达上的箭头"
-                        : "直线摆会撞上管道。让电缆绕着竖井转圈", level);
+                        : "直线摆会撞上管道。让电缆绕着竖井转圈");
                     if (level == 2) hud.ShowOrbitHint(true);
                     break;
             }
@@ -352,6 +381,7 @@ namespace SignalLost.Prototypes.Level2Shaft
 
         private void OnBounced(CablePendulum.Hit hit)
         {
+            if (hit.Obstacle is ShaftPipe && hit.Speed >= 2f) CountImpact();
             var strength = Mathf.InverseLerp(4f, 40f, hit.Speed);
             if (sparks != null) sparks.Burst(hit.Point, hit.Normal, strength);
             if (sounds != null) sounds.Clank(strength);
@@ -369,8 +399,16 @@ namespace SignalLost.Prototypes.Level2Shaft
             Debug.Log($"[L2] {what}（法向速度 {hit.Speed:F0} m/s，摆角 {pendulum.SwingAngle:F0}°）");
         }
 
+        private void CountImpact()
+        {
+            if (Paused || Current is not (Step.Swing or Step.Circle) || StepTime - lastImpact < .75f) return;
+            impacts++;
+            lastImpact = StepTime;
+        }
+
         private void OnRejected(ShaftSocket socket, ShaftSocket.Verdict verdict)
         {
+            if (socket == pendulum.ActiveTarget) CountImpact();
             if (Time.unscaledTime - lastRejectToast < 1.5f) return;
             lastRejectToast = Time.unscaledTime;
             hud.Toast(verdict == ShaftSocket.Verdict.TooFast

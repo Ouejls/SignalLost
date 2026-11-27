@@ -382,7 +382,6 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             if (CurrentStage == Stage.EndingTitle && finalTitleShown && k.enterKey.wasPressedThisFrame && ReturnToLobby != null)
             { ReturnToLobby(); return; }
             if (k.rKey.wasPressedThisFrame) { Restart(); return; }
-            if (k.hKey.wasPressedThisFrame) hud?.ToggleHelp();
             if (k.tabKey.wasPressedThisFrame && arm != null)
             {
                 SelectArmSource(arm.Source switch
@@ -399,6 +398,17 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             }
             if (k.kKey.wasPressedThisFrame && (shift || stageAge >= 60f))
                 SkipCurrentStage();
+        }
+
+        public void SkipToEnding()
+        {
+            if (CurrentStage < Stage.SilenceBeat)
+            {
+                visuals?.DetachTruss();
+                stationAngles = escapeTargetAngles;
+                heavyLever01 = commandLever01 = 1f;
+                EnterStage(Stage.SilenceBeat);
+            }
         }
 
         private void SkipCurrentStage()
@@ -473,7 +483,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             var dist = Vector2.Distance(new Vector2(handWorld.x, handWorld.y), new Vector2(wheelCenter.x, wheelCenter.y));
             var hovering = handReady && dist <= crankGrabRadius;
 
-            hud?.SetCenterMessage(handReady ? null : "请将右手举到摄像头前保持 1 秒以校准机械臂\n（调试可按 Tab 切键鼠）");
+            hud?.SetCenterMessage(handReady ? null : "将右手举到摄像头前，保持 1 秒校准机械臂");
 
             if (!crankHeld && pressed && hovering)
             {
@@ -749,7 +759,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             visuals?.SetRedlinePin(0f, true, false, false, false);
 
             var pitch = phoneInput != null ? phoneInput.UprightPitchDeg : 28f;
-            hud?.SetCenterMessage(phoneInput != null && phoneInput.HasSignal ? null : "等待手机接入 · 键鼠调试可按 Tab");
+            hud?.SetCenterMessage(phoneInput != null && phoneInput.HasSignal ? null : "等待手机终端接入");
             commandLever01 = Mathf.Clamp01((72f - pitch) / 56f);
             heavyLever01 = Mathf.MoveTowards(heavyLever01, commandLever01, dt * 0.55f);
 
@@ -762,7 +772,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             hud?.SetScreenFx(0.12f, 0f, 0f);
 
             if (stageAge >= 8f)
-                hud?.SetHint("将手机竖立朝向自己（键盘按住 S），把红色推杆拉回起跑啮合位");
+                hud?.SetHint(phoneInput.UsingKeyboard ? "按住 S，把推杆拉回啮合位" : "将手机竖立朝向自己，把推杆拉回啮合位");
 
             if (ready)
             {
@@ -820,7 +830,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             hud?.SetScreenFx(0.13f + heavyLever01 * 0.1f, 0f, 0f);
 
             if (stageAge >= 9f && heavyLever01 < 0.35f)
-                hud?.SetHint("继续将手机向前压平（键盘按住 W），顶着液压阻尼推到 60%");
+                hud?.SetHint(phoneInput.UsingKeyboard ? "按住 W，把推杆推到 60%" : "继续向前压平手机，把推杆推到 60%");
 
             if (heavyLever01 >= 0.598f && commandLever01 >= 0.58f)
             {
@@ -984,9 +994,9 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             hud?.SetScreenFx(0.18f + burn01 * 0.24f + (inTrim ? 0f : 0.1f), 0f, 0f);
 
             if (!pushingHard)
-                hud?.SetHint("把手机向前压到底（键盘按住 W）保持满油门！");
+                hud?.SetHint(phoneInput.UsingKeyboard ? "按住 W，保持满推力" : "把手机向前压到底，保持满推力");
             else if (!inTrim)
-                hud?.SetHint(trimPos > 0f ? "船体向右偏歪！保持压平油门，同时用力向左倾斜手机（A）掰回来！" : "船体向左偏歪！保持压平油门，同时用力向右倾斜手机（D）掰回来！");
+                hud?.SetHint(trimPos > 0f ? "船体向右偏歪！保持压平油门，同时用力向左倾斜手机掰回来！" : "船体向左偏歪！保持压平油门，同时用力向右倾斜手机掰回来！");
             else
                 hud?.SetHint(null);
 

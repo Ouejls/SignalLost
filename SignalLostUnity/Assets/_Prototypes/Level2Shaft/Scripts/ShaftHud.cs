@@ -4,7 +4,7 @@
 
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.InputSystem;
+using SignalLost.Core.UI;
 using UnityEngine.UI;
 
 namespace SignalLost.Prototypes.Level2Shaft
@@ -16,79 +16,49 @@ namespace SignalLost.Prototypes.Level2Shaft
         public static readonly Color Warn = new(1f, 0.75f, 0.3f);
         public static readonly Color Bad = new(1f, 0.42f, 0.36f);
 
-        private static readonly string[] FontNames = { "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", "SimHei", "Arial" };
-
         [SerializeField] private CablePendulum pendulum;
         [Tooltip("机器人镜头，雷达上标出它的位置")]
         [SerializeField] private Transform viewer;
         [Tooltip("雷达直径（参考分辨率 1920×1080 下的像素）")]
         [SerializeField] private float radarSize = 440f;
 
+        private CoreHud core;
         private Font font;
-        private Text title;
-        private Text objective;
-        private Text hint;
+        private string hint, toast;
+        private Color toastColor;
+        private float toastUntil;
         private Text center;
+        private ShaftTiltDemo tutorial;
         private Text status;
         private Text help;
         private Text radarCaption;
         private RadarGraphic radar;
-        private readonly List<(Text text, float until)> toasts = new();
-        private RectTransform toastRoot;
         private readonly Dictionary<ShaftSocket, Text> socketLabels = new();
-        private int hintLevel;
-        private bool helpVisible = true;
-
         private void Awake()
         {
-            font = Font.CreateDynamicFontFromOSFont(FontNames, 32);
-            var canvasObject = new GameObject("HUD", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
-            canvasObject.transform.SetParent(transform, false);
-            var canvas = canvasObject.GetComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.sortingOrder = 10;
-            var scaler = canvasObject.GetComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1920f, 1080f);
-            scaler.matchWidthOrHeight = 1f;
-            var root = (RectTransform)canvasObject.transform;
-
-            // 顶部居中：步骤与目标
-            var top = Panel(root, "Objective", new Vector2(0.5f, 1f), new Vector2(0f, -24f), new Vector2(980f, 112f));
-            title = Label(top, "Title", 22, TextAnchor.UpperCenter, Info, new Vector2(0f, -12f), new Vector2(940f, 32f));
-            objective = Label(top, "Text", 30, TextAnchor.UpperCenter, Color.white, new Vector2(0f, -46f), new Vector2(940f, 60f));
-
-            // 底部居中：分级提示
-            hint = Label(root, "Hint", 30, TextAnchor.LowerCenter, Warn, Vector2.zero, new Vector2(1000f, 120f));
-            Anchor(hint.rectTransform, new Vector2(0.5f, 0f), new Vector2(60f, 40f));
-            hint.gameObject.AddComponent<Outline>().effectColor = new Color(0f, 0f, 0f, 0.8f);
-
-            // 中央：大号消息（等待接入、暂停、完成）
-            center = Label(root, "Center", 44, TextAnchor.MiddleCenter, Color.white, Vector2.zero, new Vector2(1200f, 220f));
-            Anchor(center.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 60f));
-            center.gameObject.AddComponent<Outline>().effectColor = new Color(0f, 0f, 0f, 0.85f);
-
-            // 右上：状态读数；右下：快捷键
+            font = CoreHud.Typeface;
+            var camera = viewer != null ? viewer.GetComponent<Camera>() : Camera.main;
+            var root = (RectTransform)CoreHud.CreateCanvas(transform, "ShaftHUD", camera, 10, false).transform;
+            core = CoreHud.Build(root);
+            center = CoreHud.Label(root, "Center", 36, Color.white, new Vector2(.25f,.43f), new Vector2(.75f,.60f));
+            center.gameObject.AddComponent<Outline>().effectColor = Color.black;
+            tutorial = ShaftTiltDemo.Create(root);
             status = Label(root, "Status", 20, TextAnchor.UpperRight, new Color(0.75f, 0.9f, 0.95f), Vector2.zero, new Vector2(620f, 80f));
             Anchor(status.rectTransform, new Vector2(1f, 1f), new Vector2(-24f, -24f));
             help = Label(root, "Help", 18, TextAnchor.LowerRight, new Color(0.6f, 0.75f, 0.8f, 0.8f), Vector2.zero, new Vector2(900f, 40f));
             Anchor(help.rectTransform, new Vector2(1f, 0f), new Vector2(-24f, 20f));
-            help.text = "R 重置整关 · C 重新校准 · K 跳过（60 秒后，Shift+K 随时）· WASD 键盘倾斜 · F1 网络调试 · H 隐藏本行";
+            help.text = "Tab 切换倾斜输入 · 方向键倾斜 · C 校准 · Shift+K 跳步 · F8 跳关 · F10 返回待机";
 
-            // 右侧中部：短消息
-            toastRoot = new GameObject("Toasts", typeof(RectTransform)).GetComponent<RectTransform>();
-            toastRoot.SetParent(root, false);
-            Anchor(toastRoot, new Vector2(0.5f, 0.5f), new Vector2(0f, -120f));
-            toastRoot.sizeDelta = new Vector2(1000f, 200f);
+            core.StaffOnly(status.gameObject);
+            core.StaffOnly(help.gameObject);
 
-            // 左下：雷达
             var radarObject = new GameObject("Radar", typeof(RectTransform), typeof(CanvasRenderer), typeof(RadarGraphic));
             var radarRect = radarObject.GetComponent<RectTransform>();
             radarRect.SetParent(root, false);
-            radarRect.sizeDelta = new Vector2(radarSize, radarSize);
-            radarRect.anchorMin = radarRect.anchorMax = Vector2.zero;
+            radarRect.sizeDelta = Vector2.one * (radarSize * 1.13f);
+            radarRect.anchorMin = radarRect.anchorMax = new Vector2(.21f, .45f);
             radarRect.pivot = Vector2.zero;
-            radarRect.anchoredPosition = new Vector2(28f, 28f);
+            radarRect.anchoredPosition = -radarRect.sizeDelta * .5f;
             radar = radarObject.GetComponent<RadarGraphic>();
             radar.raycastTarget = false;
             radar.Setup(pendulum, viewer);
@@ -111,18 +81,14 @@ namespace SignalLost.Prototypes.Level2Shaft
 
         public void SetStep(string titleText, string objectiveText)
         {
-            title.text = titleText;
-            objective.text = objectiveText;
+            core.Stage.text = "02  /  竖井接线     " + titleText;
+            core.Objective.text = objectiveText;
+            toast = null;
         }
 
-        /// <summary>level：1 文字，2 动作，3 可跳过（额外显示工作人员提示）；text 为 null 时隐藏</summary>
-        public void SetHint(string text, int level)
-        {
-            hintLevel = level;
-            hint.text = text == null ? "" : level >= 3 ? $"{text}\n<size=22><color=#9ab>工作人员：按 K 跳过此步骤</color></size>" : text;
-        }
-
+        public void SetHint(string text) => hint = text;
         public void SetCenter(string text) => center.text = text ?? "";
+        public void SetTutorial(float elapsed) => tutorial.SetElapsed(elapsed);
 
         public void SetStatus(string text) => status.text = text;
 
@@ -133,45 +99,15 @@ namespace SignalLost.Prototypes.Level2Shaft
 
         public void Toast(string text, Color color)
         {
-            var label = Label(toastRoot, "Toast", 30, TextAnchor.MiddleCenter, color, Vector2.zero, new Vector2(1000f, 44f));
-            label.gameObject.AddComponent<Outline>().effectColor = new Color(0f, 0f, 0f, 0.85f);
-            label.text = text;
-            toasts.Add((label, Time.unscaledTime + 2.6f));
-            while (toasts.Count > 3)
-            {
-                Destroy(toasts[0].text.gameObject);
-                toasts.RemoveAt(0);
-            }
+            toast = text;
+            toastColor = color;
+            toastUntil = Time.unscaledTime + 2.6f;
         }
 
-        private void Update()
+        private void LateUpdate()
         {
-            var k = Keyboard.current;
-            if (k != null && k.hKey.wasPressedThisFrame)
-            {
-                helpVisible = !helpVisible;
-                help.enabled = helpVisible;
-            }
-
-            // 短消息自下而上排列，最后半秒淡出
-            for (var i = toasts.Count - 1; i >= 0; i--)
-            {
-                var (text, until) = toasts[i];
-                var left = until - Time.unscaledTime;
-                if (left <= 0f)
-                {
-                    Destroy(text.gameObject);
-                    toasts.RemoveAt(i);
-                    continue;
-                }
-                var c = text.color;
-                c.a = Mathf.Clamp01(left / 0.5f);
-                text.color = c;
-                text.rectTransform.anchoredPosition = new Vector2(0f, (toasts.Count - 1 - i) * 46f);
-            }
-
-            if (hintLevel > 0) hint.color = Color.Lerp(Warn, Color.white, 0.25f + 0.25f * Mathf.Sin(Time.unscaledTime * 3f));
-
+            var blocked = !string.IsNullOrEmpty(center.text);
+            core.SetFeedback(blocked ? null : hint, !blocked && Time.unscaledTime < toastUntil ? toast : null, toastColor);
             foreach (var (socket, label) in socketLabels)
             {
                 label.rectTransform.anchoredPosition = radar.ToLocal(socket.CaptureCenter) + new Vector2(12f, 0f);
@@ -182,21 +118,6 @@ namespace SignalLost.Prototypes.Level2Shaft
                     _ => new Color(0.6f, 0.7f, 0.75f),
                 };
             }
-        }
-
-        private RectTransform Panel(RectTransform parent, string name, Vector2 anchor, Vector2 position, Vector2 size)
-        {
-            var go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
-            var rect = go.GetComponent<RectTransform>();
-            rect.SetParent(parent, false);
-            rect.anchorMin = rect.anchorMax = anchor;
-            rect.pivot = new Vector2(anchor.x, anchor.y);
-            rect.anchoredPosition = position;
-            rect.sizeDelta = size;
-            var image = go.GetComponent<Image>();
-            image.color = new Color(0.02f, 0.08f, 0.1f, 0.55f);
-            image.raycastTarget = false;
-            return rect;
         }
 
         private Text Label(RectTransform parent, string name, int size, TextAnchor alignment, Color color, Vector2 position, Vector2 box)
