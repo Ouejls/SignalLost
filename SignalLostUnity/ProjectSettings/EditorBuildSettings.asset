@@ -29,6 +29,9 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/_Prototypes/Departure/Level6Ignition.unity
     guid: f73579c294ef4b8db1a11cb8d35ac8d0
+  - enabled: 1
+    path: Assets/_Prototypes/Level6ArkBurn/Level6ArkBurn.unity
+    guid: 4e0e801197bd2104280671d7e05bdcca
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   m_UseUCBPForAssetBundles: 0
