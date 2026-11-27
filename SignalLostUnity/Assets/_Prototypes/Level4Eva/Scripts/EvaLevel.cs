@@ -5,6 +5,7 @@
 //   机械臂接入：举起右手保持不动（手势校准；键鼠调试时直接通过）
 //   2 快拆旋钮（轻·旋转）→ 3 检修盖板（轻·滑动）→ 4 卡歪的模块（重·滑动）→ 5 弹性挡板（弹性·弯导轨，推进方向要跟着转）
 //   → 6 锁定环（重·旋转，转一整圈）→ 7 天线主轴卡口（轻·滑入 + 重·旋转）→ 8 恢复链接
+//   阶段 2–7 当前待操作的未完成结构（本体、抓取把手与状态灯）会周期性青色闪烁高亮，对准转为青色常亮，抓住把手转为橙色常亮。
 //
 // 交互原则：不自动对准、不锁方向。推进器全程推动机器人（倾斜 → 平移速度，绕屏幕转动 → 翻滚角速度，上限较低），
 //   抓着结构时也一样；手机回到中立就自动阻尼停住。
@@ -339,22 +340,28 @@ namespace SignalLost.Prototypes.Level4Eva
             lastRoll = Input.RollDegrees;
         }
 
-        private IEnumerable<EvaStructure> Grabbable()
+        private IEnumerable<EvaStructure> ActiveTargets()
         {
             switch (Current)
             {
                 case Step.Knobs:
-                    foreach (var k in knobs) if (!k.Done) yield return k;
+                    foreach (var k in knobs) if (k != null && !k.Done) yield return k;
                     break;
-                case Step.Cover: if (!cover.Done) yield return cover; break;
-                case Step.Module: if (!module.Done) yield return module; break;
-                case Step.Baffle: if (!baffle.Done && !baffle.Springing) yield return baffle; break;
-                case Step.Ring: if (!ring.Done) yield return ring; break;
+                case Step.Cover: if (cover != null && !cover.Done) yield return cover; break;
+                case Step.Module: if (module != null && !module.Done) yield return module; break;
+                case Step.Baffle: if (baffle != null && !baffle.Done) yield return baffle; break;
+                case Step.Ring: if (ring != null && !ring.Done) yield return ring; break;
                 case Step.Antenna:
-                    if (!shaftSlide.Done) yield return shaftSlide;
-                    else if (!shaftTwist.Done) yield return shaftTwist;
+                    if (shaftSlide != null && !shaftSlide.Done) yield return shaftSlide;
+                    else if (shaftTwist != null && !shaftTwist.Done) yield return shaftTwist;
                     break;
             }
+        }
+
+        private IEnumerable<EvaStructure> Grabbable()
+        {
+            foreach (var s in ActiveTargets())
+                if (!s.Springing) yield return s;
         }
 
         private EvaStructure FindStructure(Vector2 point)
@@ -808,9 +815,25 @@ namespace SignalLost.Prototypes.Level4Eva
         private void UpdateHighlights()
         {
             var pulse = 0.55f + 0.45f * Mathf.Sin(Time.unscaledTime * 6f);
-            // 天线主轴的滑动和拧转共用一个把手：先全部熄灭，再点亮对准 / 抓住的那个
-            foreach (var s in All) if (s != Held && s != Hovered) s.Highlight(Color.black);
-            if (Hovered != null) Hovered.Highlight(EvaPalette.Hover * 1.6f);
+            // 阶段 2–7 待操作结构的闪烁高亮曲线（0.08..1.0，约 1 秒一闪，与悬停常亮区分开）
+            var wave = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 6.5f);
+            var flash = 0.08f + 0.92f * wave * wave;
+            // 天线主轴的滑动和拧转共用一个把手与套筒：先全部归零，再依次叠加待操作闪烁、对准常亮、抓住常亮
+            foreach (var s in All)
+            {
+                s.Highlight(Color.black);
+                s.SetLampFlash(0f);
+            }
+            if (Current is >= Step.Knobs and <= Step.Antenna)
+            {
+                foreach (var s in ActiveTargets())
+                {
+                    if (s == Held || s == Hovered) continue;
+                    s.Highlight(EvaPalette.Prompt * (2.1f * flash), EvaPalette.Prompt, 0.72f * flash);
+                    s.SetLampFlash(flash);
+                }
+            }
+            if (Hovered != null) Hovered.Highlight(EvaPalette.Hover * 1.6f, EvaPalette.Hover, 0.35f);
             if (Held != null) Held.Highlight(EvaPalette.Grip * 1.6f);
             if (baffleHintRenderers == null) return;
             var hint = Current == Step.Baffle && HintLevel >= 2;
@@ -1070,6 +1093,9 @@ namespace SignalLost.Prototypes.Level4Eva
                 },
                 held = Held == null ? null : Held.name,
                 hovered = Hovered == null ? null : Hovered.name,
+                prompted = (Current is >= Step.Knobs and <= Step.Antenna
+                    ? ActiveTargets().Where(s => s != Held && s != Hovered).Select(s => s.name)
+                    : Array.Empty<string>()).ToArray(),
                 carry = Carry,
                 strain = Strain,
                 elasticHeld = ElasticHeld,

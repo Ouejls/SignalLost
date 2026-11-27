@@ -5,7 +5,7 @@
 //
 // 面板在世界 z = 0（正面朝 -z），面板平面坐标就是世界 x、y（单位米），工作位置在面板中心正前方 2.4 米。
 // 结构的外观按 3.3 区分：轻 = 白色 / 浅灰；重 = 钢灰 + 橙黑警示条纹；弹性 = 琥珀色弯板 + 弹簧。
-// 可抓的部位（把手、T 形柄）用 M_Eva_Grip，对准时发青光、抓住时发橙光。
+// 步骤 2–7 待操作结构的本体与可抓部位（M_Eva_Grip）会周期性青色闪烁高亮，对准时转为青色常亮、抓住时把手转为橙色常亮。
 
 using System;
 using System.Collections.Generic;
@@ -218,30 +218,32 @@ namespace SignalLost.Prototypes.Level4Eva.Editor
             Box("CoverStopR", panel, new Vector3(-0.24f, -0.83f, -0.12f), new Vector3(0.08f, 0.03f, 0.07f), orange);
 
             var root = Node("ServiceCover", panel, new Vector3(-0.72f, 0.18f, -0.17f));
-            Box("Plate", root, Vector3.zero, new Vector3(0.92f, 0.64f, 0.03f), white);
-            Box("Inset", root, new Vector3(0f, 0.04f, -0.018f), new Vector3(0.78f, 0.3f, 0.008f), gray);
+            var plate = Box("Plate", root, Vector3.zero, new Vector3(0.92f, 0.64f, 0.03f), white);
+            var inset = Box("Inset", root, new Vector3(0f, 0.04f, -0.018f), new Vector3(0.78f, 0.3f, 0.008f), gray);
             Label("SERVICE COVER", root, new Vector3(0f, 0.08f, -0.025f), 0.045f, new Color(0.18f, 0.25f, 0.28f));
             // 往下的箭头：滑动类结构标明往哪边滑（3.4 步骤 3）
-            Box("ArrowShaft", root, new Vector3(0f, -0.08f, -0.024f), new Vector3(0.028f, 0.13f, 0.006f), orange);
-            Box("ArrowHeadL", root, new Vector3(-0.026f, -0.15f, -0.024f), new Vector3(0.026f, 0.08f, 0.006f), orange).transform.localRotation = Quaternion.Euler(0f, 0f, 40f);
-            Box("ArrowHeadR", root, new Vector3(0.026f, -0.15f, -0.024f), new Vector3(0.026f, 0.08f, 0.006f), orange).transform.localRotation = Quaternion.Euler(0f, 0f, -40f);
+            var arrowShaft = Box("ArrowShaft", root, new Vector3(0f, -0.08f, -0.024f), new Vector3(0.028f, 0.13f, 0.006f), orange);
+            var arrowHeadL = Box("ArrowHeadL", root, new Vector3(-0.026f, -0.15f, -0.024f), new Vector3(0.026f, 0.08f, 0.006f), orange);
+            arrowHeadL.transform.localRotation = Quaternion.Euler(0f, 0f, 40f);
+            var arrowHeadR = Box("ArrowHeadR", root, new Vector3(0.026f, -0.15f, -0.024f), new Vector3(0.026f, 0.08f, 0.006f), orange);
+            arrowHeadR.transform.localRotation = Quaternion.Euler(0f, 0f, -40f);
             Label("PULL", root, new Vector3(0.13f, -0.1f, -0.025f), 0.038f, new Color(0.9f, 0.48f, 0.2f));
             var handle = Box("Handle", root, new Vector3(0f, -0.27f, -0.035f), new Vector3(0.28f, 0.06f, 0.05f), grip);
-            Box("HandlePostL", root, new Vector3(-0.12f, -0.27f, -0.015f), new Vector3(0.03f, 0.05f, 0.03f), steel);
-            Box("HandlePostR", root, new Vector3(0.12f, -0.27f, -0.015f), new Vector3(0.03f, 0.05f, 0.03f), steel);
-            var cover = Structure(root.gameObject, "检修盖板", EvaStructure.Weight.Light, EvaStructure.Kind.Slide, new Vector2(0f, -1f), 0.62f, new Vector2(0f, -0.27f), 0.15f, -0.315f, 0.006f, new[] { handle });
+            var postL = Box("HandlePostL", root, new Vector3(-0.12f, -0.27f, -0.015f), new Vector3(0.03f, 0.05f, 0.03f), steel);
+            var postR = Box("HandlePostR", root, new Vector3(0.12f, -0.27f, -0.015f), new Vector3(0.03f, 0.05f, 0.03f), steel);
+            var cover = Structure(root.gameObject, "检修盖板", EvaStructure.Weight.Light, EvaStructure.Kind.Slide, new Vector2(0f, -1f), 0.62f, new Vector2(0f, -0.27f), 0.15f, -0.315f, 0.006f, new[] { handle }, null, new[] { plate, inset, arrowShaft, arrowHeadL, arrowHeadR, postL, postR });
 
             for (var i = 0; i < 2; i++)
             {
                 var x = i == 0 ? -0.36f : 0.36f;
                 var knobRoot = Node("Knob" + (i + 1), root, new Vector3(x, 0.22f, -0.035f));
-                Cylinder("Base", knobRoot, Vector3.zero, 0.06f, 0.04f, steel);
+                var knobBase = Cylinder("Base", knobRoot, Vector3.zero, 0.06f, 0.04f, steel);
                 var bar = Box("TBar", knobRoot, new Vector3(0f, 0f, -0.03f), new Vector3(0.14f, 0.032f, 0.03f), grip);
-                Box("Index", knobRoot, new Vector3(0.05f, 0f, -0.047f), new Vector3(0.03f, 0.012f, 0.004f), orange);
+                var index = Box("Index", knobRoot, new Vector3(0.05f, 0f, -0.047f), new Vector3(0.03f, 0.012f, 0.004f), orange);
                 Box("LockedMark", root, new Vector3(x + 0.085f, 0.22f, -0.02f), new Vector3(0.03f, 0.012f, 0.004f), orange);
                 Box("OpenMark", root, new Vector3(x, 0.305f, -0.02f), new Vector3(0.012f, 0.03f, 0.004f), cyan);
                 var knobLamp = Box("Lamp", root, new Vector3(x + (i == 0 ? 0.11f : -0.11f), 0.29f, -0.02f), new Vector3(0.028f, 0.028f, 0.006f), lamp);
-                knobs[i] = Structure(knobRoot.gameObject, $"快拆旋钮 {i + 1}", EvaStructure.Weight.Light, EvaStructure.Kind.Rotate, Vector2.zero, 90f, Vector2.zero, 0.11f, -0.345f, 1f, new[] { bar }, new[] { knobLamp });
+                knobs[i] = Structure(knobRoot.gameObject, $"快拆旋钮 {i + 1}", EvaStructure.Weight.Light, EvaStructure.Kind.Rotate, Vector2.zero, 90f, Vector2.zero, 0.11f, -0.345f, 1f, new[] { bar }, new[] { knobLamp }, new[] { knobBase, index });
                 knobs[i].clockwise = false;
                 knobs[i].ratchet = true;
             }
@@ -257,15 +259,19 @@ namespace SignalLost.Prototypes.Level4Eva.Editor
             Box("SlotGhost", panel, new Vector3(-0.9f, 0.18f, -0.012f), new Vector3(0.4f, 0.4f, 0.004f), new Color(0.15f, 0.55f, 0.6f));
             var root = Node("Module", panel, new Vector3(-0.62f, 0.18f, -0.07f));
             var body = Node("Body", root, Vector3.zero);
-            Box("Case", body, Vector3.zero, new Vector3(0.4f, 0.4f, 0.12f), steel);
+            var bodyParts = new List<GameObject> { Box("Case", body, Vector3.zero, new Vector3(0.4f, 0.4f, 0.12f), steel) };
             for (var i = 0; i < 6; i++)
-                Box("Stripe" + i, body, new Vector3(-0.15f + i * 0.06f, 0.155f, -0.064f), new Vector3(0.06f, 0.06f, 0.008f), i % 2 == 0 ? orange : hazard);
-            Box("WeldScar", body, new Vector3(-0.08f, -0.05f, -0.063f), new Vector3(0.18f, 0.02f, 0.006f), hazard).transform.localRotation = Quaternion.Euler(0f, 0f, 24f);
-            Box("WeldScar2", body, new Vector3(0.04f, -0.12f, -0.063f), new Vector3(0.12f, 0.016f, 0.006f), hazard).transform.localRotation = Quaternion.Euler(0f, 0f, -12f);
+                bodyParts.Add(Box("Stripe" + i, body, new Vector3(-0.15f + i * 0.06f, 0.155f, -0.064f), new Vector3(0.06f, 0.06f, 0.008f), i % 2 == 0 ? orange : hazard));
+            var scar1 = Box("WeldScar", body, new Vector3(-0.08f, -0.05f, -0.063f), new Vector3(0.18f, 0.02f, 0.006f), hazard);
+            scar1.transform.localRotation = Quaternion.Euler(0f, 0f, 24f);
+            var scar2 = Box("WeldScar2", body, new Vector3(0.04f, -0.12f, -0.063f), new Vector3(0.12f, 0.016f, 0.006f), hazard);
+            scar2.transform.localRotation = Quaternion.Euler(0f, 0f, -12f);
+            bodyParts.Add(scar1);
+            bodyParts.Add(scar2);
             Label("PWR-C", body, new Vector3(-0.04f, 0.04f, -0.066f), 0.05f, new Color(0.15f, 0.17f, 0.18f));
             var handle = Box("Handle", body, new Vector3(0.24f, 0f, -0.03f), new Vector3(0.07f, 0.24f, 0.08f), grip);
             var moduleLamp = Box("Lamp", body, new Vector3(-0.13f, -0.14f, -0.065f), new Vector3(0.04f, 0.04f, 0.008f), lamp);
-            var module = Structure(root.gameObject, "卡歪的模块", EvaStructure.Weight.Heavy, EvaStructure.Kind.Slide, new Vector2(-1f, 0f), 0.28f, new Vector2(0.24f, 0f), 0.15f, -0.21f, 0.006f, new[] { handle }, new[] { moduleLamp });
+            var module = Structure(root.gameObject, "卡歪的模块", EvaStructure.Weight.Heavy, EvaStructure.Kind.Slide, new Vector2(-1f, 0f), 0.28f, new Vector2(0.24f, 0f), 0.15f, -0.21f, 0.006f, new[] { handle }, new[] { moduleLamp }, bodyParts.ToArray());
             module.tilted = body;
             module.tiltAngle = 7f;
             return module;
@@ -311,14 +317,17 @@ namespace SignalLost.Prototypes.Level4Eva.Editor
             Label("LATCH", panel, new Vector3(0.43f, 0.13f, -0.03f), 0.032f, new Color(0.3f, 0.36f, 0.38f));
             // 挡板：局部 +y 是起点处的前进方向（往上），跟着弯导轨转
             var root = Node("ElasticBaffle", panel, At(0f, r, -0.07f));
-            Box("PlateMid", root, Vector3.zero, new Vector3(0.12f, 0.16f, 0.025f), springSteel);
-            Box("PlateWingL", root, new Vector3(-0.095f, -0.005f, 0.015f), new Vector3(0.08f, 0.16f, 0.025f), springSteel).transform.localRotation = Quaternion.Euler(0f, -24f, 6f);
-            Box("PlateWingR", root, new Vector3(0.095f, 0.008f, 0.015f), new Vector3(0.08f, 0.16f, 0.025f), springSteel).transform.localRotation = Quaternion.Euler(0f, 24f, -5f);
-            Box("Dent", root, new Vector3(0.02f, 0.02f, -0.014f), new Vector3(0.06f, 0.04f, 0.004f), hazard).transform.localRotation = Quaternion.Euler(0f, 0f, 18f);
+            var plateMid = Box("PlateMid", root, Vector3.zero, new Vector3(0.12f, 0.16f, 0.025f), springSteel);
+            var wingL = Box("PlateWingL", root, new Vector3(-0.095f, -0.005f, 0.015f), new Vector3(0.08f, 0.16f, 0.025f), springSteel);
+            wingL.transform.localRotation = Quaternion.Euler(0f, -24f, 6f);
+            var wingR = Box("PlateWingR", root, new Vector3(0.095f, 0.008f, 0.015f), new Vector3(0.08f, 0.16f, 0.025f), springSteel);
+            wingR.transform.localRotation = Quaternion.Euler(0f, 24f, -5f);
+            var dent = Box("Dent", root, new Vector3(0.02f, 0.02f, -0.014f), new Vector3(0.06f, 0.04f, 0.004f), hazard);
+            dent.transform.localRotation = Quaternion.Euler(0f, 0f, 18f);
             var handle = Box("Handle", root, new Vector3(0f, -0.12f, -0.03f), new Vector3(0.16f, 0.045f, 0.05f), grip);
             var baffleLamp = Box("Lamp", panel, new Vector3(1.2f, 0.3f, -0.02f), new Vector3(0.04f, 0.04f, 0.008f), lamp);
             hints = new[] { latch.GetComponent<Renderer>(), endZone.GetComponent<Renderer>() };
-            var baffle = Structure(root.gameObject, "弹性挡板", EvaStructure.Weight.Elastic, EvaStructure.Kind.Slide, new Vector2(0f, 1f), travel, new Vector2(0f, -0.12f), 0.14f, -0.21f, 0.03f, new[] { handle }, new[] { baffleLamp });
+            var baffle = Structure(root.gameObject, "弹性挡板", EvaStructure.Weight.Elastic, EvaStructure.Kind.Slide, new Vector2(0f, 1f), travel, new Vector2(0f, -0.12f), 0.14f, -0.21f, 0.03f, new[] { handle }, new[] { baffleLamp }, new[] { plateMid, wingL, wingR, dent });
             baffle.arcAngle = turn;
             return baffle;
         }
@@ -338,18 +347,21 @@ namespace SignalLost.Prototypes.Level4Eva.Editor
                 progress[k] = Box("ProgressLamp" + k, panel, new Vector3(Mathf.Sin(a) * 0.335f, Mathf.Cos(a) * 0.335f, -0.02f), new Vector3(0.035f, 0.035f, 0.008f), lamp).GetComponent<Renderer>();
             }
             var root = Node("LockRing", panel, new Vector3(0f, 0f, -0.06f));
+            var ringParts = new List<GameObject>();
             for (var k = 0; k < 12; k++)
             {
                 var a = k * 30f;
                 var p = new Vector3(Mathf.Sin(a * Mathf.Deg2Rad), Mathf.Cos(a * Mathf.Deg2Rad), 0f) * 0.2f;
-                Box("Segment" + k, root, p, new Vector3(0.105f, 0.06f, 0.07f), k % 2 == 0 ? orange : hazard).transform.localRotation = Quaternion.Euler(0f, 0f, -a);
+                var seg = Box("Segment" + k, root, p, new Vector3(0.105f, 0.06f, 0.07f), k % 2 == 0 ? orange : hazard);
+                seg.transform.localRotation = Quaternion.Euler(0f, 0f, -a);
+                ringParts.Add(seg);
             }
-            Cylinder("Hub", root, new Vector3(0f, 0f, -0.01f), 0.09f, 0.08f, steel);
+            ringParts.Add(Cylinder("Hub", root, new Vector3(0f, 0f, -0.01f), 0.09f, 0.08f, steel));
             var handle = Box("Handle", root, new Vector3(0f, 0f, -0.065f), new Vector3(0.22f, 0.05f, 0.04f), grip);
-            Box("IndexLug", root, new Vector3(0f, -0.2f, -0.05f), new Vector3(0.05f, 0.08f, 0.03f), white);
+            ringParts.Add(Box("IndexLug", root, new Vector3(0f, -0.2f, -0.05f), new Vector3(0.05f, 0.08f, 0.03f), white));
             Cylinder("AlignDot", root, new Vector3(0f, 0f, -0.09f), 0.018f, 0.01f, cyan);
             var ringLamp = Box("Lamp", panel, new Vector3(0.36f, 0.3f, -0.02f), new Vector3(0.04f, 0.04f, 0.008f), lamp);
-            var ring = Structure(root.gameObject, "锁定环", EvaStructure.Weight.Heavy, EvaStructure.Kind.Rotate, Vector2.zero, 360f, Vector2.zero, 0.16f, -0.235f, 1f, new[] { handle }, new[] { ringLamp });
+            var ring = Structure(root.gameObject, "锁定环", EvaStructure.Weight.Heavy, EvaStructure.Kind.Rotate, Vector2.zero, 360f, Vector2.zero, 0.16f, -0.235f, 1f, new[] { handle }, new[] { ringLamp }, ringParts.ToArray());
             ring.clockwise = false;
             ring.progressRenderers = progress;
             return ring;
@@ -368,30 +380,36 @@ namespace SignalLost.Prototypes.Level4Eva.Editor
             }
             Label("ANT-1", panel, new Vector3(-0.27f, -0.55f, -0.02f), 0.034f, new Color(0.3f, 0.36f, 0.38f));
             var slideRoot = Node("AntennaShaft", panel, new Vector3(0.62f, -0.55f, -0.08f));
-            Cylinder("ShaftEnd", slideRoot, new Vector3(0f, 0f, 0.03f), 0.075f, 0.1f, white);
+            var shaftEnd = Cylinder("ShaftEnd", slideRoot, new Vector3(0f, 0f, 0.03f), 0.075f, 0.1f, white);
             var collar = Node("BayonetCollar", slideRoot, Vector3.zero);
-            Cylinder("CollarBody", collar, new Vector3(0f, 0f, -0.02f), 0.11f, 0.06f, steel);
+            var collarParts = new List<GameObject> { Cylinder("CollarBody", collar, new Vector3(0f, 0f, -0.02f), 0.11f, 0.06f, steel) };
             for (var k = 0; k < 8; k++)
             {
                 var a = k * 45f;
                 var p = new Vector3(Mathf.Sin(a * Mathf.Deg2Rad), Mathf.Cos(a * Mathf.Deg2Rad), 0f) * 0.105f;
-                Box("Band" + k, collar, p + new Vector3(0f, 0f, -0.02f), new Vector3(0.07f, 0.03f, 0.065f), k % 2 == 0 ? orange : hazard).transform.localRotation = Quaternion.Euler(0f, 0f, -a);
+                var band = Box("Band" + k, collar, p + new Vector3(0f, 0f, -0.02f), new Vector3(0.07f, 0.03f, 0.065f), k % 2 == 0 ? orange : hazard);
+                band.transform.localRotation = Quaternion.Euler(0f, 0f, -a);
+                collarParts.Add(band);
             }
             for (var k = 0; k < 3; k++)
             {
                 var a = k * 120f;
                 var p = new Vector3(Mathf.Sin(a * Mathf.Deg2Rad), Mathf.Cos(a * Mathf.Deg2Rad), 0f) * 0.14f;
-                Box("Lug" + k, collar, p + new Vector3(0f, 0f, -0.02f), new Vector3(0.045f, 0.045f, 0.05f), white).transform.localRotation = Quaternion.Euler(0f, 0f, -a);
+                var lug = Box("Lug" + k, collar, p + new Vector3(0f, 0f, -0.02f), new Vector3(0.045f, 0.045f, 0.05f), white);
+                lug.transform.localRotation = Quaternion.Euler(0f, 0f, -a);
+                collarParts.Add(lug);
             }
             var handle = Box("Handle", collar, new Vector3(0f, 0f, -0.065f), new Vector3(0.17f, 0.045f, 0.045f), grip);
             var shaftLamp = Box("Lamp", panel, new Vector3(-0.24f, -0.42f, -0.02f), new Vector3(0.04f, 0.04f, 0.008f), lamp);
-            var slide = Structure(slideRoot.gameObject, "天线主轴", EvaStructure.Weight.Light, EvaStructure.Kind.Slide, new Vector2(-1f, 0f), 0.62f, Vector2.zero, 0.15f, -0.255f, 0.006f, new[] { handle });
-            var twist = Structure(collar.gameObject, "天线卡口", EvaStructure.Weight.Heavy, EvaStructure.Kind.Rotate, Vector2.zero, 60f, Vector2.zero, 0.15f, -0.255f, 1f, new[] { handle }, new[] { shaftLamp });
+            var slideParts = new List<GameObject> { shaftEnd };
+            slideParts.AddRange(collarParts);
+            var slide = Structure(slideRoot.gameObject, "天线主轴", EvaStructure.Weight.Light, EvaStructure.Kind.Slide, new Vector2(-1f, 0f), 0.62f, Vector2.zero, 0.15f, -0.255f, 0.006f, new[] { handle }, null, slideParts.ToArray());
+            var twist = Structure(collar.gameObject, "天线卡口", EvaStructure.Weight.Heavy, EvaStructure.Kind.Rotate, Vector2.zero, 60f, Vector2.zero, 0.15f, -0.255f, 1f, new[] { handle }, new[] { shaftLamp }, collarParts.ToArray());
             twist.clockwise = false;
             return (slide, twist);
         }
 
-        private static EvaStructure Structure(GameObject go, string name, EvaStructure.Weight weight, EvaStructure.Kind kind, Vector2 axis, float travel, Vector2 gripOffset, float pickRadius, float frontZ, float endZone, GameObject[] grips, GameObject[] lamps = null)
+        private static EvaStructure Structure(GameObject go, string name, EvaStructure.Weight weight, EvaStructure.Kind kind, Vector2 axis, float travel, Vector2 gripOffset, float pickRadius, float frontZ, float endZone, GameObject[] grips, GameObject[] lamps = null, GameObject[] highlights = null)
         {
             var s = go.AddComponent<EvaStructure>();
             s.displayName = name;
@@ -405,6 +423,7 @@ namespace SignalLost.Prototypes.Level4Eva.Editor
             s.endZone = endZone;
             s.moving = go.transform;
             s.gripRenderers = grips.Select(g => g.GetComponent<Renderer>()).ToArray();
+            s.highlightRenderers = (highlights ?? Array.Empty<GameObject>()).Select(g => g.GetComponent<Renderer>()).ToArray();
             s.statusRenderers = (lamps ?? Array.Empty<GameObject>()).Select(g => g.GetComponent<Renderer>()).ToArray();
             return s;
         }
@@ -455,8 +474,8 @@ namespace SignalLost.Prototypes.Level4Eva.Editor
             orange = Shared("M_SafetyOrange");
             cyan = Shared("M_Emissive_Cyan");
             dark = NewMaterial("M_Eva_Dark", new Color(0.075f, 0.09f, 0.1f), false);
-            hazard = NewMaterial("M_Eva_HazardDark", new Color(0.11f, 0.11f, 0.11f), false);
-            springSteel = NewMaterial("M_Eva_Spring", new Color(0.86f, 0.64f, 0.2f), false);
+            hazard = NewMaterial("M_Eva_HazardDark", new Color(0.11f, 0.11f, 0.11f), true, Color.black);
+            springSteel = NewMaterial("M_Eva_Spring", new Color(0.86f, 0.64f, 0.2f), true, Color.black);
             grip = NewMaterial("M_Eva_Grip", new Color(0.78f, 0.81f, 0.82f), true, Color.black);
             lamp = NewMaterial("M_Eva_Lamp", EvaPalette.Lamp, true, EvaPalette.Lamp * 1.4f);
             hint = NewMaterial("M_Eva_Hint", new Color(0.2f, 0.24f, 0.25f), true, Color.black);
