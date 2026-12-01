@@ -1,6 +1,6 @@
 // 占位音效：启动时用代码合成几段声音，正式素材到位后整个换掉（docs/关卡设计.md 2.5 的声音一列）。
 //   Clank 撞击声（插头撞管道、插座、舱壁）· Clack 磁吸咔嗒声（插头锁住、弹出）
-//   Creak 缆线绷紧声（摆到最高点）· Hum 上电嗡鸣（恢复供电）· 金属摩擦声（小零件滑动，循环，音量跟滑动速度）
+//   Creak 缆线绷紧声（摆到最高点）· Hum 上电嗡鸣（恢复供电）
 
 using UnityEngine;
 
@@ -11,16 +11,12 @@ namespace SignalLost.Prototypes.Level2Shaft
         private const int Rate = 44100;
 
         [SerializeField, Range(0f, 1f)] private float volume = 0.7f;
-        [SerializeField] private SlidingParts parts;
-        [Tooltip("零件滑动速度达到多少（米/秒）时摩擦声最大")]
-        [SerializeField, Min(0.1f)] private float scrapeFullSpeed = 2f;
 
         private AudioClip clank;
         private AudioClip clack;
         private AudioClip creak;
         private AudioClip hum;
         private AudioSource[] pool;
-        private AudioSource scrape;
         private int next;
 
         private void Awake()
@@ -31,11 +27,6 @@ namespace SignalLost.Prototypes.Level2Shaft
             hum = Make("hum", 3.2f, SynthHum);
             pool = new AudioSource[8];
             for (var i = 0; i < pool.Length; i++) pool[i] = NewSource();
-            scrape = NewSource();
-            scrape.clip = Make("scrape", 2f, SynthScrape);
-            scrape.loop = true;
-            scrape.volume = 0f;
-            scrape.Play();
         }
 
         public void Clank(float strength) => Play(clank, Mathf.Lerp(0.25f, 1f, strength), Random.Range(0.85f, 1.15f));
@@ -45,14 +36,6 @@ namespace SignalLost.Prototypes.Level2Shaft
         public void Creak(float strength) => Play(creak, Mathf.Lerp(0.15f, 0.5f, strength), Random.Range(0.9f, 1.1f));
 
         public void Hum() => Play(hum, 0.9f, 1f);
-
-        private void Update()
-        {
-            if (parts == null) return;
-            var target = Mathf.Clamp01(parts.SlideSpeed / scrapeFullSpeed) * volume * 0.6f;
-            scrape.volume = Mathf.MoveTowards(scrape.volume, target, Time.unscaledDeltaTime * 2f);
-            scrape.pitch = 0.8f + 0.4f * Mathf.Clamp01(parts.SlideSpeed / scrapeFullSpeed);
-        }
 
         private void Play(AudioClip clip, float gain, float pitch)
         {

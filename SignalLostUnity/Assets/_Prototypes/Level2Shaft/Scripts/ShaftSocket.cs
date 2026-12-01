@@ -41,6 +41,7 @@ namespace SignalLost.Prototypes.Level2Shaft
 
         [Header("指示灯")]
         [SerializeField] private Renderer[] indicators;
+        [SerializeField] private Light statusLamp;
         [SerializeField] private Color idleColor = new(0.16f, 0.2f, 0.24f);
         [SerializeField] private Color targetColor = new(1f, 0.66f, 0.18f);
         [SerializeField] private Color lockedColor = new(0.3f, 1f, 0.5f);
@@ -58,6 +59,7 @@ namespace SignalLost.Prototypes.Level2Shaft
         private MaterialPropertyBlock block;
         private float rejectUntil;
         private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
+        private static readonly int EmissionColor = Shader.PropertyToID("_EmissionColor");
 
         public enum Verdict
         {
@@ -101,18 +103,30 @@ namespace SignalLost.Prototypes.Level2Shaft
             if (Current == State.Target || Time.time < rejectUntil + 0.1f) Refresh();
         }
 
-        private void Refresh()
+        private void Refresh() => RefreshAt(Time.time);
+
+        // Discrete aviation-style caution pulse: a real dark interval makes the
+        // active socket readable across the shaft. Success remains steady cyan.
+        private void RefreshAt(float clock)
         {
             if (indicators == null || indicators.Length == 0) return;
+            var pulse=Mathf.Repeat(clock*1.15f,1f)<.52f ? 1f : .025f;
             var color = Current switch
             {
-                State.Target => Color.Lerp(idleColor, targetColor, 0.55f + 0.45f * Mathf.Sin(Time.time * 6f)),
+                State.Target => Color.Lerp(idleColor, targetColor, pulse),
                 State.Locked => lockedColor,
                 _ => idleColor,
             };
-            if (Time.time < rejectUntil) color = rejectColor;
+            if (clock < rejectUntil) color = rejectColor;
             block ??= new MaterialPropertyBlock();
             block.SetColor(BaseColor, color);
+            var emission=Current==State.Idle ? .08f : 1.8f;
+            block.SetColor(EmissionColor, color.linear * emission);
+            if(statusLamp!=null)
+            {
+                statusLamp.color=color;
+                statusLamp.intensity=Current switch { State.Target=>pulse*4f, State.Locked=>1.2f, _=>0f };
+            }
             foreach (var r in indicators)
                 if (r != null) r.SetPropertyBlock(block);
         }
