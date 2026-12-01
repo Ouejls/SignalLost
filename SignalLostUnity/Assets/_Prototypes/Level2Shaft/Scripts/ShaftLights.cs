@@ -1,4 +1,4 @@
-// 竖井灯光：断电时只有红色应急灯；恢复供电时灯带自下而上逐层亮起，照明灯跟着各自的高度亮起，
+// 竖井灯光：断电时只有橙色应急灯；恢复供电时灯带自下而上逐层亮起，照明灯跟着各自的高度亮起，
 // 环境光变亮，应急灯熄灭。
 
 using UnityEngine;
@@ -27,6 +27,7 @@ namespace SignalLost.Prototypes.Level2Shaft
         public bool Finished { get; private set; } = true;
 
         private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
+        private static readonly int EmissionColor = Shader.PropertyToID("_EmissionColor");
         private MaterialPropertyBlock block;
         private float[] emergencyIntensity;
         private float elapsed;
@@ -77,6 +78,7 @@ namespace SignalLost.Prototypes.Level2Shaft
                 // 亮起时先闪一下再稳定，像灯管启动
                 var flicker = k > 0f && k < 1f && Mathf.Repeat(t * 23f + i, 1f) < 0.3f ? 0.4f : 1f;
                 block.SetColor(BaseColor, Color.Lerp(offColor, onColor, k * flicker));
+                block.SetColor(EmissionColor, onColor.linear * (3.2f * k * flicker));
                 rings[i].SetPropertyBlock(block);
             }
             if (rings.Length == 0) return;

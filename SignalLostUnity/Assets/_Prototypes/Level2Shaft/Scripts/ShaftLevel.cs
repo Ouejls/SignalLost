@@ -49,7 +49,7 @@ namespace SignalLost.Prototypes.Level2Shaft
         [SerializeField] private ShaftSocket socket2;
         [SerializeField] private ShaftHud hud;
         [SerializeField] private ShaftLights lights;
-        [SerializeField] private SlidingParts parts;
+        [SerializeField] private ShaftGravityCables gravityCables;
         [SerializeField] private ShaftSounds sounds;
         [SerializeField] private Sparks sparks;
 
@@ -138,7 +138,7 @@ namespace SignalLost.Prototypes.Level2Shaft
             socket1.SetState(ShaftSocket.State.Idle);
             socket2.SetState(ShaftSocket.State.Idle);
             if (lights != null) lights.ResetLights();
-            if (parts != null) parts.ResetParts();
+            if (gravityCables != null) gravityCables.ResetCables();
             tilt.Calibrate();
             calibratedOnce = false;
             Paused = false;

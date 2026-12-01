@@ -1,6 +1,7 @@
-// 生成关卡 2 白模场景：菜单 SignalLost / 关卡 2 白模 / 生成场景（docs/关卡设计.md 2.9）。
+// 生成关卡 2 场景：保留白模玩法骨架，再接入 P1-1 Blender 资产。
+// 菜单 SignalLost / 关卡 2 白模 / 生成场景；仅更新美术用“关卡 2 / P1-1 升级现有场景”。
 //
-// 场景、材质、网格都由这个脚本生成，改几何或接线时改这里再重新生成，不要手改场景 YAML。
+// 玩法几何/接线改这里；美术改 Editor/Art~/build_shaft.py 并重导，不要手改场景 YAML。
 // 几何都从缆长和几个角度推出来，保证插座正好在插头够得到的球面上：
 //   悬挂点 Anchor 在舱顶中央，插头球心只能在以它为中心、半径 CableLength 的球面上（或球面内，电缆松弛时）。
 //   方位角从镜头正前方（+z）往右（+x）量；纬度角是偏离竖直向下的角度。
@@ -44,11 +45,11 @@ namespace SignalLost.Prototypes.Level2Shaft
         private const float PipeRadius = 0.8f;
 
         // 平台顶面和插头最低点（悬挂点下方一个缆长）差不多高，镜头和静止的插头齐平、微微仰视：
-        // 插头在画面中央，两个插座在它上方约 15°，不会被插头挡住；脚下的零件也在画面里
+        // 插头在画面中央，两个插座在它上方约 15°；前景重力线束由 ShaftArtBuilder 接入
         private const float PlatformTop = 7.4f;
-        private static readonly Vector3 CameraPosition = new(-3.6f, PlatformTop + 1.6f, -15f);
+        private static readonly Vector3 CameraPosition = new(0f, PlatformTop + 1.6f, -15f);
         private const float CameraPitch = 12f;
-        private const float CameraFov = 70f;
+        private const float CameraFov = 78f;
 
         private static readonly float[] RingHeights = { -26f, -19f, -12f, -5f, 2f, 9f, 16f, 23f, 30f };
         private static readonly Color AmbientOff = new(0.12f, 0.13f, 0.16f);
@@ -183,16 +184,6 @@ namespace SignalLost.Prototypes.Level2Shaft
             var friction = PhysicsMat();
             foreach (var c in platform.GetComponentsInChildren<Collider>()) c.sharedMaterial = friction;
             platform.position = Vector3.up * PlatformTop;
-            var partsRoot = new GameObject("Parts");
-            var parts = partsRoot.AddComponent<SlidingParts>();
-            Part(partsRoot.transform, PrimitiveType.Cube, "Crate Large", new Vector3(-2.5f, 0.36f, -8.5f), Quaternion.Euler(0f, 20f, 0f), new Vector3(0.7f, 0.7f, 0.7f), m.Crate, 8f, friction);
-            Part(partsRoot.transform, PrimitiveType.Cube, "Crate Small", new Vector3(1.8f, 0.26f, -7.6f), Quaternion.Euler(0f, -12f, 0f), new Vector3(0.5f, 0.5f, 0.5f), m.Part, 4f, friction);
-            Part(partsRoot.transform, PrimitiveType.Cylinder, "Pipe Offcut", new Vector3(0.3f, 0.16f, -9.2f), Quaternion.Euler(0f, 35f, 90f), new Vector3(0.3f, 0.5f, 0.3f), m.Rib, 3f, friction);
-            Part(partsRoot.transform, PrimitiveType.Cube, "Toolbox", new Vector3(3.2f, 0.19f, -9.6f), Quaternion.Euler(0f, 70f, 0f), new Vector3(0.6f, 0.35f, 0.35f), m.Toolbox, 5f, friction);
-            Part(partsRoot.transform, PrimitiveType.Cube, "Bracket", new Vector3(-1f, 0.19f, -7.2f), Quaternion.Euler(0f, 5f, 0f), new Vector3(0.35f, 0.35f, 0.35f), m.Part, 2f, friction);
-            Part(partsRoot.transform, PrimitiveType.Cylinder, "Canister", new Vector3(-3.6f, 0.31f, -10.2f), Quaternion.identity, new Vector3(0.4f, 0.3f, 0.4f), m.Crate, 3f, friction);
-            Part(partsRoot.transform, PrimitiveType.Cube, "Panel", new Vector3(2.6f, 0.05f, -6.9f), Quaternion.Euler(0f, -25f, 0f), new Vector3(0.8f, 0.08f, 0.6f), m.Part, 2f, friction);
-            partsRoot.transform.position = Vector3.up * PlatformTop;
 
             // ---------------- 插头与电缆 ----------------
             var plug = new GameObject("Plug").transform;
@@ -252,8 +243,6 @@ namespace SignalLost.Prototypes.Level2Shaft
             Set(pendulum, "cableLength", CableLength);
             Set(pendulum, "wallRadius", WallRadius);
             Set(pendulum, "plugRadius", PlugRadius);
-            Set(parts, "pendulum", pendulum);
-            Set(sounds, "parts", parts);
             Set(hud, "pendulum", pendulum);
             Set(hud, "viewer", cameraObject.transform);
             Set(levelLogic, "pendulum", pendulum);
@@ -262,10 +251,10 @@ namespace SignalLost.Prototypes.Level2Shaft
             Set(levelLogic, "socket2", socket2);
             Set(levelLogic, "hud", hud);
             Set(levelLogic, "lights", shaftLights);
-            Set(levelLogic, "parts", parts);
             Set(levelLogic, "sounds", sounds);
             Set(levelLogic, "sparks", sparks);
 
+            ShaftArtBuilder.Apply(scene);
             EditorSceneManager.SaveScene(scene, ScenePath);
             var scenes = EditorBuildSettings.scenes.ToList();
             if (scenes.All(s => s.path != ScenePath))
