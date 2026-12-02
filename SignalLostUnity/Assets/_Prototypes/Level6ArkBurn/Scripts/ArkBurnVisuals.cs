@@ -15,6 +15,8 @@ namespace SignalLost.Prototypes.Level6ArkBurn
         [Header("主相机与机械臂")]
         public Camera mainCamera;
         public Transform cameraRig;
+        public Transform jettisonCameraPose;
+        public Transform consoleCameraPose;
         public Transform gripper;
         public Transform leftJaw;
         public Transform rightJaw;
@@ -158,6 +160,18 @@ namespace SignalLost.Prototypes.Level6ArkBurn
         {
             shakeAmp = Mathf.Max(shakeAmp, amplitude);
             shakeFreq = frequency;
+        }
+
+        public void SetJettisonShot(bool active)
+        {
+            var pose = active ? jettisonCameraPose : consoleCameraPose;
+            if (pose == null || cameraRig == null) return;
+            cameraBaseLocalPos = pose.position;
+            cameraBaseLocalRot = pose.rotation;
+            currentCameraPitchOffset = targetCameraPitchOffset = 0f;
+            currentCameraRollOffset = targetCameraRollOffset = 0f;
+            shakeAmp = 0f;
+            cameraRig.SetPositionAndRotation(cameraBaseLocalPos, cameraBaseLocalRot);
         }
 
         public void SetCameraAnglesOffset(float pitchDeg, float rollDeg = 0f)

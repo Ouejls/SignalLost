@@ -30,6 +30,14 @@ namespace SignalLost.Prototypes.Level6ArkBurn.Editor
 
         private static Material white, gray, steel, orange, cyan, dark, emissiveRed, translucentGhost, glassMat, earthBlue, earthScar, starMat, plumeMat;
 
+        [MenuItem("SignalLost/终局关（方舟转向与点火）/打开场景")]
+        public static void OpenForReview()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode) return;
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            EditorSceneManager.OpenScene(ScenePath);
+        }
+
         [MenuItem("SignalLost/终局关（方舟转向与点火）/立即试玩")]
         public static void PlayNow()
         {
@@ -96,6 +104,9 @@ namespace SignalLost.Prototypes.Level6ArkBurn.Editor
 
             visuals.mainCamera = mainCam;
             visuals.cameraRig = camRig;
+            visuals.consoleCameraPose = Node("ConsoleCameraPose", null, camRig.position);
+            visuals.consoleCameraPose.rotation = camRig.rotation;
+            visuals.jettisonCameraPose = Node("JettisonCameraPose", null, new Vector3(12f, 1.48f, -2.15f));
             visuals.shoulder = Node("Shoulder", camRig, new Vector3(0.45f, -0.82f, 0.72f));
 
             var keyGo = new GameObject("CabinKeyLight", typeof(Light));
@@ -216,7 +227,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn.Editor
             // 窗外 3 倍放大的巨型受损外挂对接桁架（横跨左半扇全景窗）
             var truss = new GameObject("JettisonExteriorTruss").transform;
             truss.SetParent(space, false);
-            truss.localPosition = new Vector3(-4.2f, 0.35f, 10.2f);
+            truss.localPosition = new Vector3(12f, 0.35f, 6.5f);
             truss.localRotation = Quaternion.Euler(3f, 16f, -8f);
             Box("TrussMainGirderTop", truss, new Vector3(0f, 1.35f, 0f), new Vector3(8.4f, 0.65f, 0.85f), steel);
             Box("TrussMainGirderBot", truss, new Vector3(0f, -1.35f, 0f), new Vector3(8.4f, 0.65f, 0.85f), steel);
@@ -225,6 +236,52 @@ namespace SignalLost.Prototypes.Level6ArkBurn.Editor
             Box("TrussRib2", truss, new Vector3(2.2f, 0f, 0f), new Vector3(0.42f, 3.1f, 0.65f), white);
             Box("TrussDockingRing", truss, new Vector3(3.4f, 0f, 0f), new Vector3(1.15f, 2.7f, 1.3f), gray);
             visuals.jettisonTruss = truss;
+        }
+
+        [MenuItem("SignalLost/终局关（方舟转向与点火）/更新双分镜布局")]
+        public static void UpdateShotLayout()
+        {
+            if (EditorApplication.isPlaying) throw new InvalidOperationException("请先停止 Play 再更新分镜。");
+            if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            var scene = EditorSceneManager.OpenScene(ScenePath);
+            white = Shared("M_WarmWhite_Matte", new Color(.94f, .94f, .91f));
+            gray = Shared("M_LightGray_Matte", new Color(.83f, .84f, .85f));
+            steel = Shared("M_Silver_Brushed", new Color(.57f, .60f, .62f));
+            orange = Shared("M_SafetyOrange", new Color(.91f, .49f, .21f));
+            var visuals = UnityEngine.Object.FindFirstObjectByType<ArkBurnVisuals>();
+            if (visuals == null || visuals.smallWheelPivot == null) throw new InvalidOperationException("终局场景缺少飞轮。");
+            var bay = GameObject.Find("JettisonJunctionBay")?.transform ?? BuildJettisonBay();
+            var mount = visuals.smallWheelPivot.parent;
+            mount.SetParent(bay, false);
+            mount.localPosition = new Vector3(0f, 1.48f, -.74f);
+            visuals.consoleCameraPose = visuals.consoleCameraPose != null ? visuals.consoleCameraPose : Node("ConsoleCameraPose", null, new Vector3(0f, 1.48f, -2.15f));
+            visuals.consoleCameraPose.rotation = Quaternion.Euler(5f, 0f, 0f);
+            visuals.jettisonCameraPose = visuals.jettisonCameraPose != null ? visuals.jettisonCameraPose : Node("JettisonCameraPose", null, new Vector3(12f, 1.48f, -2.15f));
+            visuals.jettisonTruss.localPosition = new Vector3(12f, .35f, 6.5f);
+            EditorUtility.SetDirty(visuals);
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            AssetDatabase.SaveAssets();
+        }
+
+        private static Transform BuildJettisonBay()
+        {
+            var bay = Node("JettisonJunctionBay", null, new Vector3(12f, 0f, 0f));
+            Box("JunctionFloor", bay, new Vector3(0f, 0f, -1f), new Vector3(5.6f, .16f, 4.4f), gray);
+            Box("JunctionHeader", bay, new Vector3(0f, 2.8f, .55f), new Vector3(5.6f, .3f, .45f), steel);
+            for (var side = -1; side <= 1; side += 2)
+            {
+                Box("CouplingPillar", bay, new Vector3(side * 2.4f, 1.4f, .55f), new Vector3(.35f, 2.8f, .65f), steel);
+                Box("CouplingWarning", bay, new Vector3(side * 2.4f, 1.5f, .20f), new Vector3(.37f, .22f, .06f), orange);
+                Box("WalkwayRail", bay, new Vector3(side * 1.5f, .8f, -.8f), new Vector3(.08f, .08f, 2.6f), white);
+            }
+            Box("WheelPedestal", bay, new Vector3(0f, .55f, -.5f), new Vector3(.48f, 1.1f, .45f), gray);
+            var bayLight = Node("JunctionLight", bay, new Vector3(0f, 2.65f, -1.6f)).gameObject.AddComponent<Light>();
+            bayLight.type = LightType.Point;
+            bayLight.range = 8f;
+            bayLight.intensity = 2.2f;
+            bayLight.color = new Color(.65f, .86f, 1f);
+            return bay;
         }
 
         private static void BuildConsole(ArkBurnVisuals visuals)
@@ -236,8 +293,9 @@ namespace SignalLost.Prototypes.Level6ArkBurn.Editor
             Box("ConsoleTopDeck", console, new Vector3(0f, 0.98f, 0.04f), new Vector3(2.54f, 0.09f, 0.96f), white);
             Box("ConsoleRim", console, new Vector3(0f, 0.94f, -0.45f), new Vector3(2.54f, 0.07f, 0.05f), steel);
 
-            // --- 左侧：小手轮（前景灵巧快转）传动带动后方巨型重型飞轮（大惯量缓慢加速）---
-            var flywheelBase = Node("FlywheelMount", console, new Vector3(-0.72f, 1.18f, -0.02f));
+            // 分镜一：舱段衔接检修位，飞轮在光轴中央，近距离直视脱离结构。
+            var bay = BuildJettisonBay();
+            var flywheelBase = Node("FlywheelMount", bay, new Vector3(0f, 1.48f, -0.74f));
             Box("MountHousing", flywheelBase, new Vector3(-0.10f, -0.08f, 0.22f), new Vector3(0.72f, 0.52f, 0.28f), steel);
 
             // 1) 后方巨型重型飞轮（大尺寸厚重钢环 + 4 块配重块，缓慢加速至临界转速）

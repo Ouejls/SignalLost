@@ -22,6 +22,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
         public enum Stage
         {
             Jettison,
+            JettisonDeparture,
             Slew,
             SafetyLatch,
             ThrottleDetent,
@@ -49,6 +50,9 @@ namespace SignalLost.Prototypes.Level6ArkBurn
         [Tooltip("重型飞轮的轴承摩擦阻力（度/秒²）：小手轮停转或太慢时飞轮会回落减速")]
         public float flywheelDrag = 14f;
         public float crankGrabRadius = 0.44f;
+        [Tooltip("快速画圈时暂时丢手/误判松拳的宽限时间，仅影响 L6 飞轮")]
+        public float crankTrackingGrace = .45f;
+        public float crankGripGrace = .20f;
 
         [Header("阶段 2：真真空大惯量二阶力矩转向 + 结构应力泄压")]
         public Vector2 escapeTargetAngles = new(118f, 8f);
@@ -97,7 +101,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
 
         // 阶段 1：小手轮带动重型飞轮蓄速
         private bool crankHeld;
-        private float prevCrankHandAngle;
+        private readonly ArkBurnCrankInput crankInput = new();
         private float smallWheelAngle;
         private float smallWheelSignedSpeed;    // 有符号转速，防来回小幅乱晃作弊
         private float heavyFlywheelAngle;
@@ -169,6 +173,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
         {
             if (arm == null) return;
             arm.SelectSource(src);
+            crankInput.Reset();
             string source = src == ArmInputRouter.InputSource.Hand ? "摄像头手势" :
                 src == ArmInputRouter.InputSource.PhoneTouch ? "手机触屏" : "键鼠调试";
             ShowToast("机械臂已切换至" + source, EvaPalette.Info);
@@ -179,6 +184,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
         public void RecalibrateArm()
         {
             arm?.Recalibrate();
+            crankInput.Reset();
             ShowToast("机械臂手势已重新校准", EvaPalette.Info);
         }
 
@@ -191,6 +197,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
         public void Restart()
         {
             crankHeld = false;
+            crankInput.Reset();
             smallWheelAngle = 0f;
             smallWheelSignedSpeed = 0f;
             heavyFlywheelAngle = 0f;
@@ -227,6 +234,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             hud?.SetGameplayVisible(true);
             hud?.SetEndingTitle(false, "", "", EvaPalette.White);
             hud?.SetScreenFx(0f, 0f, 0f);
+            hud?.SetShotFade(0f);
             hud?.SetCenterMessage(null);
             hud?.SetHint(null);
             phoneInput?.CalibrateSlew();
@@ -251,13 +259,21 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             switch (next)
             {
                 case Stage.Jettison:
-                    hud?.SetHeader("阶段 1｜持续快速摇动左侧小手轮，带动重型飞轮达到临界转速以抛离桁架", 0);
-                    visuals?.SetCameraAnglesOffset(2f, 0f);
+                    visuals?.SetJettisonShot(true);
+                    hud?.SetHeader("阶段 1｜握住画面中央小手轮，持续同向画圈，抛离受损舱段", 0);
+                    visuals?.SetCameraAnglesOffset(0f, 0f);
                     visuals?.SetCabinAlert(0.28f, 0f);
                     visuals?.SetEarthScarIntensity(0.3f);
                     break;
 
+                case Stage.JettisonDeparture:
+                    hud?.SetHeader("舱段已脱离｜确认巨型结构离站，前往主推进操作台", 0);
+                    hud?.SetFlywheelHud(false, 0f, 0f);
+                    visuals?.UpdateGripper(false, Vector3.zero, false);
+                    break;
+
                 case Stage.Slew:
+                    visuals?.SetJettisonShot(false);
                     phoneInput?.CalibrateSlew();
                     hud?.SetHeader("阶段 2｜真空大惯量转向：轻推加速、提前反打刹停，亲手把地球转到身后", 1);
                     visuals?.SetCameraAnglesOffset(-3f, 0f);
@@ -359,6 +375,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             switch (CurrentStage)
             {
                 case Stage.Jettison: UpdateJettison(dt); break;
+                case Stage.JettisonDeparture: UpdateJettisonDeparture(dt); break;
                 case Stage.Slew: UpdateSlew(dt); break;
                 case Stage.SafetyLatch: UpdateSafetyLatch(dt); break;
                 case Stage.ThrottleDetent: UpdateThrottleDetent(dt); break;
@@ -371,6 +388,10 @@ namespace SignalLost.Prototypes.Level6ArkBurn
                 case Stage.EndingTitle: UpdateEndingTitle(dt); break;
             }
 
+            hud?.SetFlightDemo(CurrentStage, stageAge);
+            hud?.SetShotFade(CurrentStage == Stage.JettisonDeparture
+                ? Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(2.8f, 3.8f, stageAge))
+                : CurrentStage == Stage.Slew ? 1f - Mathf.Clamp01(stageAge / .75f) : 0f);
             prevGrab = arm != null && arm.Ready && arm.Tracking && arm.Grabbing;
         }
 
@@ -419,6 +440,9 @@ namespace SignalLost.Prototypes.Level6ArkBurn
                 case Stage.Jettison:
                     visuals?.DetachTruss();
                     sounds?.JettisonBoom();
+                    EnterStage(Stage.JettisonDeparture);
+                    break;
+                case Stage.JettisonDeparture:
                     EnterStage(Stage.Slew);
                     break;
                 case Stage.Slew:
@@ -473,8 +497,8 @@ namespace SignalLost.Prototypes.Level6ArkBurn
                     visuals?.DetachTruss();
                     sounds?.JettisonBoom();
                     Terminal.Vibrate(VibratePreset.Impact, prio: 2);
-                    ShowToast("临界转速达成，外挂巨型桁架已脱离！接管整站真空姿态控制", EvaPalette.Good);
-                    EnterStage(Stage.Slew);
+                    ShowToast("临界转速达成，外挂巨型桁架已脱离！", EvaPalette.Good);
+                    EnterStage(Stage.JettisonDeparture);
                 }
                 return;
             }
@@ -484,30 +508,17 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             var dist = Vector2.Distance(new Vector2(handWorld.x, handWorld.y), new Vector2(wheelCenter.x, wheelCenter.y));
             var hovering = handReady && dist <= crankGrabRadius;
 
-            hud?.SetCenterMessage(handReady ? null : "将右手举到摄像头前，保持 1 秒校准机械臂");
-
-            if (!crankHeld && pressed && hovering)
-            {
-                crankHeld = true;
-                prevCrankHandAngle = Mathf.Atan2(handWorld.y - wheelCenter.y, handWorld.x - wheelCenter.x) * Mathf.Rad2Deg;
-                Terminal.Vibrate(VibratePreset.Tick);
-            }
-            if (!grab || !handReady) crankHeld = false;
-
-            var instSmallSpeed = 0f;
-            if (crankHeld)
-            {
-                var offset = new Vector2(handWorld.x - wheelCenter.x, handWorld.y - wheelCenter.y);
-                if (offset.magnitude > 0.045f)
-                {
-                    var ang = Mathf.Atan2(offset.y, offset.x) * Mathf.Rad2Deg;
-                    // 有符号旋转角增量：必须持续朝同一方向画圈摇动，来回小幅乱晃会正负抵消
-                    var rawDelta = Mathf.Clamp(-Mathf.DeltaAngle(prevCrankHandAngle, ang), -45f, 45f);
-                    prevCrankHandAngle = ang;
-                    smallWheelAngle += rawDelta;
-                    instSmallSpeed = rawDelta / Mathf.Max(0.008f, dt);
-                }
-            }
+            crankInput.TrackingGrace = arm != null && arm.Source == ArmInputRouter.InputSource.Hand ? crankTrackingGrace : 0f;
+            crankInput.GripGrace = arm != null && arm.Source == ArmInputRouter.InputSource.Hand ? crankGripGrace : 0f;
+            var offset = new Vector2(handWorld.x - wheelCenter.x, handWorld.y - wheelCenter.y);
+            var wheelDelta = crankInput.Step(handReady, grab, hovering, offset, Time.unscaledTime, Time.unscaledDeltaTime);
+            crankHeld = crankInput.Held;
+            if (crankInput.Acquired) Terminal.Vibrate(VibratePreset.Tick);
+            smallWheelAngle += wheelDelta;
+            var instSmallSpeed = wheelDelta / Mathf.Max(.008f, Time.unscaledDeltaTime);
+            hud?.SetCenterMessage(handReady || crankHeld ? null : arm != null && arm.Ready
+                ? "将右手移回摄像头中央，握住手轮继续 · 飞轮惯性已保留"
+                : "将右手举到摄像头前，保持 1 秒校准机械臂");
 
             // 平滑有符号手轮速度（松手后快速衰减）
             smallWheelSignedSpeed = Mathf.Lerp(smallWheelSignedSpeed, instSmallSpeed, 1f - Mathf.Exp(-dt * (crankHeld ? 7.5f : 4.5f)));
@@ -519,7 +530,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             var effDrag = Mathf.Lerp(flywheelDrag, 3.5f, assist01);
 
             // 小手轮带动巨型重型飞轮缓慢加速；摇得不够快或松手时，飞轮因轴承阻尼缓缓回落减速
-            var driveTarget = smallMag * 0.92f;
+            var driveTarget = crankInput.Driving ? smallMag * 0.92f : 0f;
             if (driveTarget > heavyFlywheelSpeed)
             {
                 heavyFlywheelSpeed += (driveTarget - heavyFlywheelSpeed) * effCoupling * dt;
@@ -545,10 +556,10 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             visuals?.SetFlywheelTransmission(smallWheelAngle, heavyFlywheelAngle, heavySpeed01, true, hovering, crankHeld);
             visuals?.SetSafetyLatch(0f, false, false, false, false);
             visuals?.SetThrottleLever(0.55f, 0.55f, false, false, false, false);
-            visuals?.UpdateGripper(handReady, crankHeld && visuals.crankHandle != null ? visuals.crankHandle.position : handWorld, crankHeld);
+            visuals?.UpdateGripper(handReady || crankHeld, crankHeld && visuals.crankHandle != null ? visuals.crankHandle.position : handWorld, crankHeld);
 
             if (stageAge >= 14f)
-                hud?.SetHint("持续朝同一方向快速画大圈摇动小手轮，不要中途停顿，把后方重型飞轮转速顶到 100%！");
+                hud?.SetHint("在画面中央握拳，持续同向画圈；短暂丢手会自动续接，松手后握住手轮可继续蓄速");
             var ghostAlpha = stageAge >= 22f ? Mathf.Clamp01((stageAge - 22f) / 3f) : 0f;
             visuals?.SetCrankGhostAlpha(ghostAlpha);
 
@@ -566,6 +577,17 @@ namespace SignalLost.Prototypes.Level6ArkBurn
                 jettisonDelayTimer = 0f;
                 ShowToast("重型飞轮突破临界转速！离心脱钩触发中…", EvaPalette.Warn);
             }
+        }
+
+        private void UpdateJettisonDeparture(float dt)
+        {
+            heavyFlywheelSpeed = Mathf.Max(0f, heavyFlywheelSpeed - 22f * dt);
+            heavyFlywheelAngle += heavyFlywheelSpeed * dt;
+            visuals?.SetFlywheelTransmission(smallWheelAngle, heavyFlywheelAngle, heavyFlywheelSpeed / heavyCriticalSpeed, false, false, false);
+            visuals?.UpdateCameraRig(dt);
+            sounds?.SetLoops(0f, 0f, .3f * (1f - Mathf.Clamp01(stageAge / 4f)), 0f);
+            hud?.SetScreenFx(.06f, 0f, 0f);
+            if (stageAge >= 4f) EnterStage(Stage.Slew);
         }
 
         // ---------------------------------------------------------------------
@@ -1156,6 +1178,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             switch (CurrentStage)
             {
                 case Stage.Jettison:
+                case Stage.JettisonDeparture:
                     Terminal.Screen(new ScreenData
                     {
                         Id = "ark_jettison",
