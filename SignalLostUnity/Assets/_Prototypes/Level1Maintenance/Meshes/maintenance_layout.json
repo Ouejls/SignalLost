@@ -1,0 +1,409 @@
+{
+  "version": 1,
+  "units": "metres",
+  "instances": [
+    {
+      "mesh": "SM_L1_Cabinet",
+      "group": "Station",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "body"
+    },
+    {
+      "mesh": "SM_L1_Workbench",
+      "group": "Station",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "body"
+    },
+    {
+      "mesh": "SM_L1_SpareRack",
+      "group": "Station",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "body"
+    },
+    {
+      "mesh": "SM_L1_ServiceConduits",
+      "group": "Station",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "body"
+    },
+    {
+      "mesh": "SM_L1_ServiceCover",
+      "group": "Cover",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "body"
+    },
+    {
+      "mesh": "SM_L1_ModuleCase",
+      "group": "Module0",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "body"
+    },
+    {
+      "mesh": "SM_L1_ModuleGrip",
+      "group": "Module0",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "grip"
+    },
+    {
+      "mesh": "SM_L1_ModuleKey",
+      "group": "Module0",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "body"
+    },
+    {
+      "mesh": "SM_L1_ModuleStatus",
+      "group": "Module0",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "lamp"
+    },
+    {
+      "mesh": "SM_L1_ModuleSocket",
+      "group": "Slot0",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "body"
+    },
+    {
+      "mesh": "SM_L1_ModuleCase",
+      "group": "Module1",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "body"
+    },
+    {
+      "mesh": "SM_L1_ModuleGrip",
+      "group": "Module1",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "grip"
+    },
+    {
+      "mesh": "SM_L1_ModuleKey",
+      "group": "Module1",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "body"
+    },
+    {
+      "mesh": "SM_L1_ModuleStatus",
+      "group": "Module1",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "lamp"
+    },
+    {
+      "mesh": "SM_L1_ModuleSocket",
+      "group": "Slot1",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "body"
+    },
+    {
+      "mesh": "SM_L1_ModuleCase",
+      "group": "Module2",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "body"
+    },
+    {
+      "mesh": "SM_L1_ModuleGrip",
+      "group": "Module2",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "grip"
+    },
+    {
+      "mesh": "SM_L1_ModuleKey",
+      "group": "Module2",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "body"
+    },
+    {
+      "mesh": "SM_L1_ModuleStatus",
+      "group": "Module2",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "lamp"
+    },
+    {
+      "mesh": "SM_L1_ModuleSocket",
+      "group": "Slot2",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "body"
+    },
+    {
+      "mesh": "SM_L1_ModuleCase",
+      "group": "Module3",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "body"
+    },
+    {
+      "mesh": "SM_L1_ModuleGrip",
+      "group": "Module3",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "grip"
+    },
+    {
+      "mesh": "SM_L1_ModuleKey",
+      "group": "Module3",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "body"
+    },
+    {
+      "mesh": "SM_L1_ModuleStatus",
+      "group": "Module3",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "lamp"
+    },
+    {
+      "mesh": "SM_L1_BoltHead",
+      "group": "Bolt0",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "grip"
+    },
+    {
+      "mesh": "SM_L1_BoltThread",
+      "group": "Bolt0",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "body"
+    },
+    {
+      "mesh": "SM_L1_BoltHead",
+      "group": "Bolt1",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "grip"
+    },
+    {
+      "mesh": "SM_L1_BoltThread",
+      "group": "Bolt1",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "body"
+    },
+    {
+      "mesh": "SM_L1_BoltHead",
+      "group": "Bolt2",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "grip"
+    },
+    {
+      "mesh": "SM_L1_BoltThread",
+      "group": "Bolt2",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "body"
+    },
+    {
+      "mesh": "SM_Arm_Gripper",
+      "group": "Gripper",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "body"
+    },
+    {
+      "mesh": "SM_Arm_LeftJaw",
+      "group": "LeftFinger",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "body"
+    },
+    {
+      "mesh": "SM_Arm_RightJaw",
+      "group": "RightFinger",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "body"
+    },
+    {
+      "mesh": "SM_Arm_UpperLink",
+      "group": "UpperLink",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "body"
+    },
+    {
+      "mesh": "SM_Arm_Forearm",
+      "group": "Forearm",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "body"
+    },
+    {
+      "mesh": "SM_Arm_Base",
+      "group": "Base",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "body"
+    },
+    {
+      "mesh": "SM_Arm_Elbow",
+      "group": "Elbow",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "body"
+    }
+  ],
+  "arm": {
+    "anchor": [
+      1.45,
+      0.3,
+      -2.45
+    ],
+    "wrist": [
+      0,
+      0,
+      -0.39
+    ]
+  },
+  "modules": [
+    "SM_Arm_Base",
+    "SM_Arm_Elbow",
+    "SM_Arm_Forearm",
+    "SM_Arm_Gripper",
+    "SM_Arm_LeftJaw",
+    "SM_Arm_RightJaw",
+    "SM_Arm_UpperLink",
+    "SM_L1_BoltHead",
+    "SM_L1_BoltThread",
+    "SM_L1_Cabinet",
+    "SM_L1_ModuleCase",
+    "SM_L1_ModuleGrip",
+    "SM_L1_ModuleKey",
+    "SM_L1_ModuleSocket",
+    "SM_L1_ModuleStatus",
+    "SM_L1_ServiceConduits",
+    "SM_L1_ServiceCover",
+    "SM_L1_SpareRack",
+    "SM_L1_Workbench"
+  ]
+}
