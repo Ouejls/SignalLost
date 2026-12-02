@@ -14,6 +14,8 @@ namespace SignalLost.Prototypes.Level1Maintenance
     public sealed class MaintenanceLevel : MonoBehaviour
     {
         public enum Stage { Calibrate, Unbolt, OpenPanel, Diagnose, Replace, PowerUp, Complete }
+        public const float WorkLightIdleIntensity = 1.5f;
+        public const float WorkLightPoweredIntensity = 3.5f;
         public Transform station, coverHinge, gripper, leftFinger, rightFinger, socketGhost;
         public Camera viewCamera;
         public MaintenancePart[] bolts, modules;
@@ -104,7 +106,7 @@ namespace SignalLost.Prototypes.Level1Maintenance
             HapticEvents = 0;
             Terminal.StopVibration();
             if (sparks != null) sparks.Clear();
-            foreach (var light in workLights) if (light != null) light.intensity = 1.8f;
+            foreach (var light in workLights) if (light != null) light.intensity = WorkLightIdleIntensity;
             Time.timeScale = 1;
             foreach (var part in bolts.Concat(modules)) part.ResetPart();
             coverHinge.localRotation = Quaternion.identity;
@@ -145,7 +147,7 @@ namespace SignalLost.Prototypes.Level1Maintenance
             if (Current == Stage.PowerUp)
             {
                 for (var i = 0; i < 3; i++) if (StepTime >= i * 0.45f) (i == 1 ? modules[3] : modules[i]).SetLamp(MaintenanceHud.Good);
-                foreach (var light in workLights) light.intensity = Mathf.Lerp(1.8f, 5f, Mathf.Clamp01(StepTime / 1.6f));
+                foreach (var light in workLights) light.intensity = Mathf.Lerp(WorkLightIdleIntensity, WorkLightPoweredIntensity, Mathf.Clamp01(StepTime / 1.6f));
                 if (StepTime >= 2.2f) Enter(Stage.Complete);
             }
             if (Current == Stage.Complete && autoAdvance && StepTime >= 3f) ContinueToShaft();
@@ -350,26 +352,26 @@ namespace SignalLost.Prototypes.Level1Maintenance
                 {
                     var m = modules[i];
                     if (m == null || !m.Installed || m == Held || m == Hovered) continue;
-                    m.Highlight(MaintenanceHud.Cyan * (1.0f * flash), MaintenanceHud.Cyan, 0.35f * flash);
+                    m.Highlight(MaintenanceHud.Cyan * (0.5f * flash), MaintenanceHud.Cyan, 0.20f * flash);
                     if (allowLampControl) m.SetLampFlash(0.55f * flash, MaintenanceHud.Cyan);
                 }
             }
             foreach (var part in ActiveTargets())
             {
                 if (part == Held || part == Hovered) continue;
-                part.Highlight(MaintenanceHud.Cyan * (2.1f * flash), MaintenanceHud.Cyan, 0.72f * flash);
+                part.Highlight(MaintenanceHud.Cyan * (0.85f * flash), MaintenanceHud.Cyan, 0.32f * flash);
                 if (allowLampControl) part.SetLampFlash(flash, MaintenanceHud.Cyan);
             }
             if (Hovered != null)
             {
-                Hovered.Highlight(MaintenanceHud.Hover * 1.6f, MaintenanceHud.Hover, 0.35f);
-                if (allowLampControl) Hovered.SetLamp(MaintenanceHud.Cyan, 1.35f);
+                Hovered.Highlight(MaintenanceHud.Hover * 0.85f, MaintenanceHud.Hover, 0.22f);
+                if (allowLampControl) Hovered.SetLamp(MaintenanceHud.Cyan, 1.0f);
             }
             if (Held != null)
             {
-                Held.Highlight(MaintenanceHud.Grip * 1.6f);
+                Held.Highlight(MaintenanceHud.Grip * 0.95f);
                 if (allowLampControl)
-                    Held.SetLamp(HoldingAligned ? MaintenanceHud.Good : MaintenanceHud.Orange, 1.4f);
+                    Held.SetLamp(HoldingAligned ? MaintenanceHud.Good : MaintenanceHud.Orange, 1.1f);
             }
         }
 
@@ -385,7 +387,7 @@ namespace SignalLost.Prototypes.Level1Maintenance
             var aligned = HoldingReplacement && HoldingAligned;
             var rejected = HoldingReplacement && RecentlyRejected && !aligned;
             var color = aligned ? MaintenanceHud.Good : rejected ? MaintenanceHud.Orange : MaintenanceHud.Cyan;
-            var intensity = aligned ? 1.85f : rejected ? 2.1f : HoldingReplacement ? Mathf.Lerp(0.55f, 2.0f, flash) : Mathf.Lerp(0.35f, 1.35f, flash);
+            var intensity = aligned ? 1.1f : rejected ? 1.15f : HoldingReplacement ? Mathf.Lerp(0.35f, 1.1f, flash) : Mathf.Lerp(0.25f, 0.9f, flash);
             foreach (var renderer in socketGhostRenderers)
             {
                 if (renderer == null) continue;

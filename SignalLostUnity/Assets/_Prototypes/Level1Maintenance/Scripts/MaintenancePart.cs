@@ -29,6 +29,7 @@ namespace SignalLost.Prototypes.Level1Maintenance
         private struct SurfaceCache
         {
             public Renderer renderer;
+            public int materialIndex;
             public Color baseColor;
             public Color emissionColor;
             public bool hasBaseColor;
@@ -116,25 +117,29 @@ namespace SignalLost.Prototypes.Level1Maintenance
             foreach (var r in list)
             {
                 if (r == null) continue;
-                var mat = EnsureEmissiveMaterial(r, clones);
-                var hasBase = mat != null && mat.HasProperty(BaseColor);
-                var hasEmissive = mat != null && mat.IsKeywordEnabled("_EMISSION") && mat.HasProperty(EmissionColor);
-                caches.Add(new SurfaceCache
+                var materials = r.sharedMaterials;
+                for (var index = 0; index < materials.Length; index++)
                 {
-                    renderer = r,
-                    baseColor = hasBase ? mat.GetColor(BaseColor) : Color.white,
-                    emissionColor = hasEmissive ? mat.GetColor(EmissionColor) : Color.black,
-                    hasBaseColor = hasBase,
-                    hasEmission = hasEmissive,
-                });
+                    var mat = EnsureEmissiveMaterial(materials[index], clones);
+                    materials[index] = mat;
+                    var hasBase = mat != null && mat.HasProperty(BaseColor);
+                    var hasEmissive = mat != null && mat.IsKeywordEnabled("_EMISSION") && mat.HasProperty(EmissionColor);
+                    caches.Add(new SurfaceCache
+                    {
+                        renderer = r, materialIndex = index,
+                        baseColor = hasBase ? mat.GetColor(BaseColor) : Color.white,
+                        emissionColor = hasEmissive ? mat.GetColor(EmissionColor) : Color.black,
+                        hasBaseColor = hasBase, hasEmission = hasEmissive,
+                    });
+                }
+                if (Application.isPlaying) r.sharedMaterials = materials;
             }
             return caches.ToArray();
         }
 
         /// <summary>在不修改共享走廊材质资产的前提下，为缺少 _EMISSION 关键字的部件创建零自发光运行时实例以支持青/橙发光高亮</summary>
-        private Material EnsureEmissiveMaterial(Renderer r, Dictionary<Material, Material> clones)
+        private Material EnsureEmissiveMaterial(Material mat, Dictionary<Material, Material> clones)
         {
-            var mat = r.sharedMaterial;
             if (!Application.isPlaying || mat == null || !mat.HasProperty(EmissionColor) || mat.IsKeywordEnabled("_EMISSION")) return mat;
             if (!clones.TryGetValue(mat, out var clone))
             {
@@ -146,7 +151,6 @@ namespace SignalLost.Prototypes.Level1Maintenance
                 runtimeMaterials ??= new List<Material>();
                 runtimeMaterials.Add(clone);
             }
-            r.sharedMaterial = clone;
             return clone;
         }
 
@@ -234,7 +238,7 @@ namespace SignalLost.Prototypes.Level1Maintenance
             Body.interpolation = RigidbodyInterpolation.Interpolate;
         }
         public void Highlight(bool enabled) =>
-            Highlight(enabled ? MaintenanceHud.Hover * 1.6f : Color.black, enabled ? MaintenanceHud.Hover : Color.black, enabled ? 0.35f : 0f);
+            Highlight(enabled ? MaintenanceHud.Hover * 0.85f : Color.black, enabled ? MaintenanceHud.Hover : Color.black, enabled ? 0.22f : 0f);
 
         public void Highlight(Color gripEmission) => Highlight(gripEmission, Color.black, 0f);
 
@@ -250,7 +254,7 @@ namespace SignalLost.Prototypes.Level1Maintenance
                 {
                     var s = gripSurfaces[i];
                     if (s.renderer == null) continue;
-                    s.renderer.GetPropertyBlock(properties);
+                    s.renderer.GetPropertyBlock(properties, s.materialIndex);
                     if (s.hasEmission)
                     {
                         properties.SetColor(EmissionColor, gripActive ? s.emissionColor + gripEmission : s.emissionColor);
@@ -260,7 +264,7 @@ namespace SignalLost.Prototypes.Level1Maintenance
                         var tint = gripActive ? new Color(Mathf.Clamp01(gripEmission.r), Mathf.Clamp01(gripEmission.g), Mathf.Clamp01(gripEmission.b), 1f) : s.baseColor;
                         properties.SetColor(BaseColor, gripActive ? Color.Lerp(s.baseColor, tint, 0.45f) : s.baseColor);
                     }
-                    s.renderer.SetPropertyBlock(properties);
+                    s.renderer.SetPropertyBlock(properties, s.materialIndex);
                 }
             }
             if (bodySurfaces == null) return;
@@ -270,17 +274,17 @@ namespace SignalLost.Prototypes.Level1Maintenance
             {
                 var s = bodySurfaces[i];
                 if (s.renderer == null) continue;
-                s.renderer.GetPropertyBlock(properties);
+                s.renderer.GetPropertyBlock(properties, s.materialIndex);
                 if (s.hasEmission)
                 {
-                    properties.SetColor(EmissionColor, active ? s.emissionColor + bodyColor * (1.1f * strength) : s.emissionColor);
+                    properties.SetColor(EmissionColor, active ? s.emissionColor + bodyColor * (0.55f * strength) : s.emissionColor);
                     if (s.hasBaseColor) properties.SetColor(BaseColor, active ? Color.Lerp(s.baseColor, bodyColor, 0.25f * strength) : s.baseColor);
                 }
                 else if (s.hasBaseColor)
                 {
                     properties.SetColor(BaseColor, active ? Color.Lerp(s.baseColor, bodyColor, 0.45f * strength) : s.baseColor);
                 }
-                s.renderer.SetPropertyBlock(properties);
+                s.renderer.SetPropertyBlock(properties, s.materialIndex);
             }
         }
 
@@ -295,8 +299,7 @@ namespace SignalLost.Prototypes.Level1Maintenance
             }
             var t = Mathf.Clamp01(flash);
             var baseCol = promptColor ?? MaintenanceHud.Cyan;
-            var color = Color.Lerp(baseCol, Color.white, 0.3f * t);
-            SetLamp(color, Mathf.Lerp(0.45f, 2.5f, t));
+            SetLamp(baseCol, Mathf.Lerp(0.3f, 1.1f, t));
         }
 
         public void SetLamp(Color color, float emission = 1.1f)

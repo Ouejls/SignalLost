@@ -137,7 +137,7 @@ namespace SignalLost.Prototypes.Level1Maintenance.Editor
                 lamp.transform.SetParent(station, false); lamp.transform.localPosition = new Vector3(i == 0 ? -1.2f : 1.2f, 2.85f, -1.45f);
                 lamp.transform.rotation = Quaternion.LookRotation(station.TransformPoint(new Vector3(-0.45f, 1.9f, 0)) - lamp.transform.position);
                 lamp.type = LightType.Spot; lamp.range = 6; lamp.spotAngle = 100; lamp.innerSpotAngle = 35;
-                lamp.intensity = 1.8f; lamp.color = new Color(0.95f, 0.97f, 1f); lamp.shadows = LightShadows.Soft;
+                lamp.intensity = MaintenanceLevel.WorkLightIdleIntensity; lamp.color = new Color(0.95f, 0.97f, 1f); lamp.shadows = LightShadows.Soft;
                 level.workLights[i] = lamp;
             }
             var sparks = new GameObject("ContactSparks").AddComponent<ParticleSystem>();
@@ -154,6 +154,7 @@ namespace SignalLost.Prototypes.Level1Maintenance.Editor
             SetSerialized(network.GetComponent<TerminalOverlay>(), "visible", false);
             SetSerialized(network.GetComponent<TerminalOverlay>(), "textColor", new Color(0.75f, 0.9f, 0.95f));
             PlayerSettings.runInBackground = true;
+            MaintenanceArtBuilder.Apply(scene);
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene, ScenePath);
             var scenes = EditorBuildSettings.scenes.Where(s => s.path != ScenePath).ToList();
