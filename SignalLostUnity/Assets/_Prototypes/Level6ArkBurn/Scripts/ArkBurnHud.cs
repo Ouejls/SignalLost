@@ -73,6 +73,8 @@ namespace SignalLost.Prototypes.Level6ArkBurn
         private Image blackOverlay;
         private Text endingTitleText;
         private Text endingSubText;
+        private ArkBurnFlightDemo flightDemo;
+        private float shotFade, fxBlack;
 
         private void Awake()
         {
@@ -87,6 +89,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             BuildStage3ThrottleHud();
             BuildCenterFeedback();
             BuildControls();
+            flightDemo = ArkBurnFlightDemo.Create(root);
             BuildEndingLayer();
         }
 
@@ -135,8 +138,8 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             gripLabel = core.CreateGripLabel();
             gripLabel.enabled = false;
 
-            crankCard = Panel(root, "CrankCard", new Vector2(0.5f, 0.5f), new Vector2(-340f, -185f), new Vector2(310f, 94f));
-            crankTitleText = Label(crankCard, "Text", "剪力销 0 / 3", 25, EvaPalette.Info, new Vector2(0f, -12f), new Vector2(280f, 34f));
+            crankCard = Panel(root, "CrankCard", new Vector2(0.5f, 0.5f), new Vector2(0f, -165f), new Vector2(510f, 94f));
+            crankTitleText = Label(crankCard, "Text", "重型飞轮转速 0%", 25, EvaPalette.Info, new Vector2(0f, -12f), new Vector2(490f, 34f));
             var barBg = Panel(crankCard, "TorqueBg", new Vector2(0.5f, 0f), new Vector2(0f, 16f), new Vector2(266f, 18f));
             barBg.GetComponent<Image>().color = new Color(0.12f, 0.18f, 0.21f, 0.95f);
             var fillGo = new GameObject("Fill", typeof(RectTransform), typeof(Image));
@@ -546,8 +549,16 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             }
             if (flashOverlay != null)
                 flashOverlay.color = new Color(1f, 0.98f, 0.94f, Mathf.Clamp01(flashAlpha));
-            if (blackOverlay != null)
-                blackOverlay.color = new Color(0f, 0f, 0f, Mathf.Clamp01(blackAlpha));
+            fxBlack = Mathf.Clamp01(blackAlpha);
+            SetShotFade(shotFade);
+        }
+
+        public void SetFlightDemo(ArkBurnLevel.Stage stage, float elapsed) => flightDemo?.SetElapsed(stage, elapsed);
+
+        public void SetShotFade(float alpha)
+        {
+            shotFade = Mathf.Clamp01(alpha);
+            if (blackOverlay != null) blackOverlay.color = new Color(0f, 0f, 0f, Mathf.Max(fxBlack, shotFade));
         }
 
         public void SetEndingTitle(bool visible, string mainTitle, string subtitle, Color titleColor)
