@@ -437,7 +437,7 @@ namespace SignalLost.Prototypes.Level1Maintenance
             Stage.Unbolt when Input.Source == ArmInputRouter.InputSource.PhoneTouch => "按住触摸区对准青色螺栓，逆时针转手机；松手回位可继续拧",
             Stage.Unbolt when Input.Source == ArmInputRouter.InputSource.KeyboardMouse => "对准青色螺栓，按住左键，用滚轮或 Q 拧松",
             Stage.Unbolt => HintLevel >= 2 ? "握拳逆时针拧 → 张开回位 → 再握拳拧；松手会保留已拧角度" : "抓住青色闪烁的螺栓，逆时针转动手腕",
-            Stage.Diagnose => HintLevel >= 2 ? "比较输入和输出：有输入、无输出的闪烁模块 B 才是故障点" : "将机械爪移到模块前，查看左侧诊断读数",
+            Stage.Diagnose => HintLevel >= 2 ? "比较输入和输出：左绿右红的闪烁模块 B 才是故障点" : "将机械爪移到模块前，中央仪表左侧为输入、右侧为输出；绿为有电压，红为无电压",
             Stage.Replace => HintLevel >= 2 ? "按空槽上的旋转箭头扭转手腕，使模块与青色轮廓对齐后推入" : "抓起右侧闪烁的备件，对照空槽方向箭头旋转对齐后推入",
             _ => "",
         };
