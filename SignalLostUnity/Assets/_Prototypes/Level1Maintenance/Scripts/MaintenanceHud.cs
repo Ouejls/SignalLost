@@ -21,9 +21,17 @@ namespace SignalLost.Prototypes.Level1Maintenance
         private MaintenanceLevel level;
         private CoreHud core;
         private Font font;
-        private RectTransform root, inspection, settings, connection, centerCard, pointer;
-        private UnityEngine.UI.Text objective, stage, source, phone, inspectTitle, inspectValues, inspectNote, center, grip, help, twistLabel;
-        private UnityEngine.UI.Image flash, progress;
+        private RectTransform root, settings, connection, centerCard, pointer;
+        private UnityEngine.UI.Text source, phone, center, help, twistLabel;
+        private UnityEngine.UI.Image flash;
+        private MaintenanceTaskBanner taskBanner;
+        private MaintenanceArcIndicator indicator;
+        private UnityEngine.UI.Text leftReadoutLabel, rightReadoutLabel, readoutTarget;
+        private CanvasGroup readoutLabels;
+        private MaintenancePart indicatedBolt;
+        private float boltCompleteUntil;
+        private bool calibrationPending;
+        private float calibrationCompleteUntil;
         private bool settingsOpen, connectionOpen;
         private RectTransform actionGuide, socketArrow;
         private UnityEngine.UI.Text actionCaption, socketCaption;
@@ -35,27 +43,18 @@ namespace SignalLost.Prototypes.Level1Maintenance
             font = CoreHud.Typeface;
             root = (RectTransform)CoreHud.CreateCanvas(transform, "MaintenanceHUD", level.viewCamera, 15, true).transform;
             core = CoreHud.Build(root);
-            stage = core.Stage;
-            objective = core.Objective;
+            root.Find("Feedback").gameObject.SetActive(false);
+            taskBanner = core.Header.gameObject.AddComponent<MaintenanceTaskBanner>();
+            taskBanner.Initialize();
             var status = Panel(root, "Connections", new Vector2(1, 1), new Vector2(-24, -24), new Vector2(300, 108));
             source = Text(status, "Input", "", 20, Cyan, new Vector2(16, -12), new Vector2(268, 32));
             phone = Text(status, "Phone", "", 19, Muted, new Vector2(16, -48), new Vector2(268, 30));
 
             core.StaffOnly(status.gameObject);
 
-            inspection = Panel(root, "Inspection", new Vector2(0.17f, 0.39f), Vector2.zero, new Vector2(350, 242));
-            inspection.pivot = new Vector2(0.5f, 0.5f);
-            inspectTitle = Text(inspection, "Title", "检修读数", 23, Cyan, new Vector2(20, -16), new Vector2(310, 36));
-            inspectValues = Text(inspection, "Values", "", 34, White, new Vector2(20, -65), new Vector2(310, 95));
-            inspectNote = Text(inspection, "Note", "", 19, Muted, new Vector2(20, -166), new Vector2(310, 58));
-            var track = Panel(inspection, "ProgressTrack", new Vector2(0, 0), new Vector2(20, 20), new Vector2(310, 5));
-            track.GetComponent<UnityEngine.UI.Image>().color = new Color(0.15f, 0.26f, 0.29f);
-            progress = Panel(track, "Progress", Vector2.zero, Vector2.zero, new Vector2(310, 5)).GetComponent<UnityEngine.UI.Image>();
-            progress.color = Cyan;
-
             centerCard = Panel(root, "Center", new Vector2(0.5f, 0.5f), new Vector2(0, 10), new Vector2(660, 180));
             center = Text(centerCard, "Message", "", 31, White, new Vector2(24, -24), new Vector2(612, 130), TextAnchor.MiddleCenter);
-            grip = core.CreateGripLabel();
+            BuildIndicator();
             help = Text(root, "Help", "", 18, Muted, Vector2.zero, new Vector2(1060, 48), TextAnchor.LowerCenter);
             Anchor(help.rectTransform, new Vector2(0.5f, 0), new Vector2(0, 24));
 
@@ -116,18 +115,16 @@ namespace SignalLost.Prototypes.Level1Maintenance
         private void Update()
         {
             if (level.Input == null) return;
-            objective.text = level.Objective();
-            stage.text = level.Current == MaintenanceLevel.Stage.Complete ? "PWR-01 · 供电稳定" : "例行维护 / 配电面板 PWR-01";
+            var handCalibration = !level.Input.Ready && level.Input.Source == ArmInputRouter.InputSource.Hand;
+            taskBanner.Present(handCalibration, level.Current.ToString(), level.Objective(), level.Paused ? 0 : Time.unscaledDeltaTime);
             var inputName = level.Input.Source switch { ArmInputRouter.InputSource.Hand => "手势", ArmInputRouter.InputSource.PhoneTouch => "手机触摸", _ => "键鼠调试" };
             source.text = inputName + " · " + (!level.Input.Ready ? "待校准" : level.Input.WeakSignal ? "信号弱" : "已就绪");
             source.color = level.Input.WeakSignal ? Orange : Cyan;
             phone.text = Terminal.IsOnline ? "手机终端 · 已接入" : "手机终端 · 待接入";
             phone.color = Terminal.IsOnline ? Good : Muted;
-            centerCard.gameObject.SetActive(level.Paused || !level.Input.Ready || level.Current == MaintenanceLevel.Stage.Complete);
-            center.text = level.Paused ? "终端信号暂停\n回到 App 或重新接入后继续" : level.Current == MaintenanceLevel.Stage.Complete ? "供电恢复\n例行检修完成" : level.Input.Source == ArmInputRouter.InputSource.Hand
-                ? $"将右手举到摄像头前\n保持不动 · {level.CalibrationProgress * 100:0}%\n<size=20>在手势控制台启动摄像头</size>" : "请在 Signal Lost App 中接入终端";
-            var hint = level.HintLevel > 0 || (level.Current == MaintenanceLevel.Stage.Unbolt && level.BoltsRemoved == 0) ? level.Hint() : "";
-            core.SetFeedback(centerCard.gameObject.activeSelf ? null : hint, centerCard.gameObject.activeSelf ? null : level.Toast, level.ToastColor);
+            centerCard.gameObject.SetActive(level.Current != MaintenanceLevel.Stage.Complete &&
+                (level.Paused || (!level.Input.Ready && !handCalibration)));
+            center.text = level.Paused ? "终端信号暂停\n回到 App 或重新接入后继续" : "请在 Signal Lost App 中接入终端";
             help.text = level.Input.Source == ArmInputRouter.InputSource.KeyboardMouse ? "左键抓取 · 滚轮 / Q E 扭转 · 松手回位后可继续拧 · C 校准 · Shift+K 跳步 · F8 跳关 · F10 待机" : "Tab 切换输入 · C 校准 · Shift+K 跳步 · F8 跳关 · F10 待机";
             twistLabel.text = level.Input.TwistEnabled ? "手腕扭转：开启" : "抓取辅助：自动旋出 / 对齐";
             if (!core.StaffVisible) settingsOpen = connectionOpen = false;
@@ -138,9 +135,8 @@ namespace SignalLost.Prototypes.Level1Maintenance
                 if (connectionOpen) BuildConnection();
             }
             var part = level.Held != null ? level.Held : level.Hovered;
-            inspection.gameObject.SetActive(part != null && !centerCard.gameObject.activeSelf);
-            if (inspection.gameObject.activeSelf) Inspect(part);
-            var guide = level.HintLevel >= 2 && !settingsOpen && !connectionOpen && (level.Current == MaintenanceLevel.Stage.Unbolt || level.Current == MaintenanceLevel.Stage.Replace);
+            UpdateIndicator(part);
+            var guide = level.Input.Ready && indicator.Mode != MaintenanceArcIndicator.ReadoutMode.Calibration && level.HintLevel >= 2 && !settingsOpen && !connectionOpen && (level.Current == MaintenanceLevel.Stage.Unbolt || level.Current == MaintenanceLevel.Stage.Replace);
             actionGuide.gameObject.SetActive(guide);
             if (guide)
             {
@@ -181,22 +177,13 @@ namespace SignalLost.Prototypes.Level1Maintenance
                 socketCaption.color = baseColor;
                 socketCaption.text = aligned
                     ? "✓ 已对齐 · 推入空槽"
-                    : $"{(cw ? "↻ 顺时针" : "↺ 逆时针")} {Mathf.Abs(level.AngleError):0}°";
+                    : cw ? "↻ 顺时针对齐" : "↺ 逆时针对齐";
             }
             var screen = level.viewCamera.WorldToScreenPoint(level.gripper.position);
             var scale = root.GetComponent<Canvas>().scaleFactor;
             pointer.anchoredPosition = new Vector2(screen.x, screen.y) / Mathf.Max(0.001f, scale);
-            pointer.GetComponent<MaintenanceReticle>().color = level.Held != null ? Orange : level.Hovered != null ? Cyan : Muted;
-            pointer.gameObject.SetActive(level.Input.Ready && !level.Paused);
-            var grabVerb = level.Input.Source switch
-            {
-                ArmInputRouter.InputSource.KeyboardMouse => "按住左键",
-                ArmInputRouter.InputSource.PhoneTouch => "按住触摸区",
-                _ => "握拳"
-            };
-            var gripText = level.Input.WeakSignal ? "机械臂信号弱" : level.Held != null ? "抓住 · " + level.Held.displayName :
-                level.Hovered != null ? grabVerb + " · " + level.Hovered.displayName : "";
-            core.PlaceGrip(grip, pointer, gripText, level.Held != null ? Orange : Cyan);
+            pointer.GetComponent<MaintenanceReticle>().color = level.Held != null ? Good : level.Hovered != null ? Cyan : Muted;
+            pointer.gameObject.SetActive(level.Input.Ready && !centerCard.gameObject.activeSelf && level.Current != MaintenanceLevel.Stage.Complete && indicator.Mode != MaintenanceArcIndicator.ReadoutMode.Calibration);
             flash.color = new Color(Bad.r, Bad.g, Bad.b, level.Flash);
         }
         private void LateUpdate()
@@ -206,45 +193,115 @@ namespace SignalLost.Prototypes.Level1Maintenance
             settings.gameObject.SetActive(false);
             connection.gameObject.SetActive(false);
         }
-        private void Inspect(MaintenancePart part)
+        private void BuildIndicator()
         {
-            inspectTitle.text = part == null ? "检修诊断" : part.displayName;
-            var fill = 0f;
-            if (part == null)
+            var go = new GameObject("CentralArcIndicator", typeof(RectTransform), typeof(CanvasRenderer), typeof(MaintenanceArcIndicator));
+            indicator = go.GetComponent<MaintenanceArcIndicator>();
+            var rect = indicator.rectTransform;
+            rect.SetParent(root, false);
+            Anchor(rect, new Vector2(0.5f, 0.5f), Vector2.zero);
+            rect.sizeDelta = new Vector2(640, 280);
+            rect.localScale = Vector3.one * MaintenanceArcIndicator.InstrumentScale;
+            indicator.raycastTarget = false;
+            var labels = new GameObject("ReadoutLabels", typeof(RectTransform), typeof(CanvasGroup));
+            var labelsRect = labels.GetComponent<RectTransform>();
+            labelsRect.SetParent(rect, false);
+            labelsRect.anchorMin = Vector2.zero; labelsRect.anchorMax = Vector2.one;
+            labelsRect.offsetMin = labelsRect.offsetMax = Vector2.zero;
+            readoutLabels = labels.GetComponent<CanvasGroup>();
+            readoutLabels.blocksRaycasts = readoutLabels.interactable = false;
+            leftReadoutLabel = InstrumentLabel(labelsRect, "LeftLabel", new Vector2(-205, 48), new Vector2(160, 26));
+            rightReadoutLabel = InstrumentLabel(labelsRect, "RightLabel", new Vector2(205, 48), new Vector2(160, 26));
+            readoutTarget = InstrumentLabel(labelsRect, "Target", new Vector2(0, -118), new Vector2(480, 28));
+            readoutLabels.alpha = 0;
+        }
+        private UnityEngine.UI.Text InstrumentLabel(RectTransform parent, string name, Vector2 at, Vector2 size)
+        {
+            var label = Text(parent, name, "", 36, Cyan, Vector2.zero, size * 2, TextAnchor.MiddleCenter);
+            Anchor(label.rectTransform, new Vector2(0.5f, 0.5f), at);
+            // Rasterize at the final pixel size while the instrument parent is
+            // doubled, rather than magnifying a smaller font atlas.
+            label.rectTransform.localScale = Vector3.one * 0.5f;
+            return label;
+        }
+        private void UpdateIndicator(MaintenancePart part)
+        {
+            var visible = !centerCard.gameObject.activeSelf && level.Current != MaintenanceLevel.Stage.Complete;
+            indicator.gameObject.SetActive(visible);
+            if (!visible)
             {
-                inspectValues.text = level.Current == MaintenanceLevel.Stage.Unbolt ? $"{level.BoltsRemoved} / 3" : "A  →  B  →  C";
-                inspectNote.text = level.Current == MaintenanceLevel.Stage.Unbolt ? "三颗螺栓均退出后，面板解锁" : "靠近模块查看输入与输出";
-                fill = level.Current == MaintenanceLevel.Stage.Unbolt ? level.BoltsRemoved / 3f : 0;
+                indicatedBolt = null;
+                boltCompleteUntil = 0;
+                calibrationPending = false;
+                calibrationCompleteUntil = 0;
+                return;
             }
-            else if (part.kind == MaintenancePart.PartKind.Bolt)
+            var calibrating = !level.Input.Ready && level.Input.Source == ArmInputRouter.InputSource.Hand;
+            if (calibrating)
             {
-                inspectValues.text = $"{part.BoltAngle:0}° / {level.boltRequiredAngle:0}°";
-                inspectNote.text = "逆时针拧松 · 松手保留角度";
-                fill = part.BoltAngle / level.boltRequiredAngle;
+                calibrationPending = true;
+                calibrationCompleteUntil = 0;
             }
-            else if (level.Held != null || (part.kind == MaintenancePart.PartKind.Replacement && !part.Installed))
+            else if (calibrationPending)
             {
-                var error = Mathf.Abs(Mathf.DeltaAngle(part.Roll, 0));
-                inspectValues.text = $"角度差  {error:0}°";
-                inspectNote.text = error <= level.insertionTolerance + 0.001f ? "已对齐 · 靠近原位或空槽自动吸入" : $"{(part.Roll > 0 ? "顺时针" : "逆时针")}旋转 · 容差 ±{level.insertionTolerance:0}°";
-                fill = 1f - Mathf.Clamp01(error / 90f);
+                calibrationPending = false;
+                if (level.Input.Source == ArmInputRouter.InputSource.Hand && level.Input.Ready)
+                    calibrationCompleteUntil = Time.unscaledTime + 0.45f;
             }
-            else
+            var mode = MaintenanceArcIndicator.ReadoutMode.None;
+            var left = 0f; var right = 0f;
+            if (level.Held != null && level.Held.kind == MaintenancePart.PartKind.Bolt)
             {
-                var readings = level.Readings(part);
-                inspectValues.text = $"输入  {readings.input:0} V\n输出  {readings.output:0} V";
-                var faultHint = level.Current == MaintenanceLevel.Stage.Diagnose && level.HintLevel >= 2 && part.Installed && part.index == 1;
-                inspectNote.text = faultHint
-                    ? "有输入、无输出 → 故障模块！握拳拔出"
-                    : part.Installed ? "对照串联链路，判断故障来源" : "模块已拆下 · 可放回原插槽";
-                fill = readings.output / 24f;
+                indicatedBolt = level.Held;
+                boltCompleteUntil = 0;
             }
-            progress.rectTransform.sizeDelta = new Vector2(310 * Mathf.Clamp01(fill), 5);
-            progress.color = fill >= 0.99f ? Good : Cyan;
-            var diagnosePulse = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 6.5f);
-            inspectValues.color = level.Current == MaintenanceLevel.Stage.Diagnose && level.HintLevel >= 2
-                ? Color.Lerp(Cyan, Orange, 0.35f * diagnosePulse)
-                : White;
+            // The level releases a finished bolt before the HUD updates. Keep the
+            // full green arc briefly so the player can actually see completion.
+            if (indicatedBolt != null && indicatedBolt.ReleasedBolt && boltCompleteUntil == 0)
+                boltCompleteUntil = Time.unscaledTime + 0.65f;
+            var showBolt = indicatedBolt != null &&
+                (level.Held == indicatedBolt || (level.Current == MaintenanceLevel.Stage.Unbolt && level.Hovered == indicatedBolt) ||
+                 (indicatedBolt.ReleasedBolt && Time.unscaledTime < boltCompleteUntil));
+            if (calibrating || Time.unscaledTime < calibrationCompleteUntil)
+            {
+                mode = MaintenanceArcIndicator.ReadoutMode.Calibration;
+                left = right = calibrating ? level.CalibrationProgress * 100f : 100f;
+                leftReadoutLabel.text = rightReadoutLabel.text = "校准 / %";
+                readoutTarget.text = left >= 100 ? "校准完成" : left > 0 ? "保持不动 · 校准中" : "举起右手 · 在手势控制台启动摄像头";
+            }
+            else if (showBolt)
+            {
+                mode = MaintenanceArcIndicator.ReadoutMode.Bolt;
+                left = indicatedBolt.BoltAngle; right = level.boltRequiredAngle;
+                leftReadoutLabel.text = "已旋转 / DEG";
+                rightReadoutLabel.text = "解锁 / DEG";
+                readoutTarget.text = indicatedBolt.displayName;
+            }
+            else if (part != null && part.kind != MaintenancePart.PartKind.Bolt &&
+                     (level.Held != null || !part.Installed))
+            {
+                mode = MaintenanceArcIndicator.ReadoutMode.Alignment;
+                left = Mathf.Abs(Mathf.DeltaAngle(part.Roll, 0));
+                right = level.insertionTolerance;
+                leftReadoutLabel.text = "角度差 / DEG";
+                rightReadoutLabel.text = "容差 ± / DEG";
+                readoutTarget.text = left <= right + 0.001f ? part.displayName + " · 已对齐，靠近插槽" :
+                    part.displayName + (part.Roll > 0 ? " · ↻ 顺时针对齐" : " · ↺ 逆时针对齐");
+            }
+            else if (part != null && part.kind != MaintenancePart.PartKind.Bolt && part.Installed && level.Held == null)
+            {
+                mode = MaintenanceArcIndicator.ReadoutMode.Voltage;
+                (left, right) = level.Readings(part);
+                leftReadoutLabel.text = "输入 / V";
+                rightReadoutLabel.text = "输出 / V";
+                readoutTarget.text = part.displayName;
+            }
+            else if (indicatedBolt != null) indicatedBolt = null;
+            indicator.Present(part != null, level.Held != null, mode, left, right, Time.unscaledDeltaTime);
+            readoutLabels.alpha = indicator.ReadoutAlpha;
+            var spread = Mathf.Lerp(150, 205, indicator.ReadoutAlpha);
+            leftReadoutLabel.rectTransform.anchoredPosition = new Vector2(-spread, 48);
+            rightReadoutLabel.rectTransform.anchoredPosition = new Vector2(spread, 48);
         }
         private void BuildConnection()
         {
