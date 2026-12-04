@@ -1,4 +1,4 @@
-// 关卡 3「舱外维修：主通信阵列」的流程（依据 docs/关卡设计.md 0、3.1–3.10）。
+// 关卡 3「舱外维修：手动启用备用天线」的流程（依据 docs/关卡设计.md 第 3 节）。
 //
 //   等待接入：手机连上并取得中立姿态（或按 WASD 用键盘调试）
 //   1 出舱与对位：平移和翻滚一开始就都能用；面板进了画面中央的对位框、文字转正（差 < 5°）就完成，不吸附
@@ -51,6 +51,7 @@ namespace SignalLost.Prototypes.Level4Eva
         public EvaRobot robot;
         public EvaThrusters thrusters;
         public Camera viewCamera;
+        public EvaArtPresentation antennaPresentation;
         public EvaStructure[] knobs;
         public EvaStructure cover, module, baffle, ring, shaftSlide, shaftTwist;
         public Transform gripper, leftJaw, rightJaw, armBeam, shoulder;
@@ -238,9 +239,11 @@ namespace SignalLost.Prototypes.Level4Eva
             Flash = 0f;
             HapticEvents = 0;
             Strain = 0f;
+            Noise = .55f;
+            SignalBars = 1;
             calibratedOnce = false;
             foreach (var s in All) s.ResetStructure();
-            if (Exhibition) baffle.Complete();
+            antennaPresentation?.RefreshFeedback();
             thrusters.Calibrate();
             Terminal.StopVibration();
             if (sparks != null) sparks.Clear();
@@ -282,7 +285,7 @@ namespace SignalLost.Prototypes.Level4Eva
                     if (Input.Ready) Enter(Step.Knobs);
                     break;
                 case Step.Link:
-                    if (StepTime >= 3.2f) Enter(Step.Complete);
+                    if (StepTime >= 3.2f && (antennaPresentation==null || antennaPresentation.LinkReady) && Noise<=.015f) Enter(Step.Complete);
                     break;
             }
             // 自由飞行：对位起全程推进器推动机器人，不锁任何方向；抓着结构时在 Drive 里飞（顺带拖着结构走）
@@ -621,17 +624,17 @@ namespace SignalLost.Prototypes.Level4Eva
                     break;
                 case Step.Module:
                     Haptic(VibratePreset.Confirm);
-                    Say("模块已推回卡槽", EvaPalette.Good);
-                    Enter(Exhibition ? Step.Ring : Step.Baffle);
+                    Say("备用区域电源接通 · 工作灯正在启动", EvaPalette.Good);
+                    Enter(Step.Baffle);
                     break;
                 case Step.Baffle:
                     Haptic(VibratePreset.Confirm);
-                    Say("锁扣扣上 · 挡板固定", EvaPalette.Good);
+                    Say("收纳舱释放锁定 · 备用天线伸出", EvaPalette.Good);
                     Enter(Step.Ring);
                     break;
                 case Step.Ring:
                     Haptic(VibratePreset.Confirm);
-                    Say("锁定环转满一圈 · 锁死", EvaPalette.Good);
+                    Say("备用反射面已展开 · 固定天线卡口", EvaPalette.Good);
                     Enter(Step.Antenna);
                     break;
                 case Step.Antenna when s == shaftSlide:
@@ -674,14 +677,14 @@ namespace SignalLost.Prototypes.Level4Eva
                     resync = true;
                     break;
                 case Step.Link:
-                    sounds.Hum();
-                    evaSounds.Chime();
                     Haptic(VibratePreset.Confirm);
                     Flash = 0.25f;
                     FlashColor = EvaPalette.Info;
-                    Say("主通信阵列恢复 · 与地面的链路接通", EvaPalette.Good);
+                    Say("备用天线正在转动校准 · 等待链路锁定", EvaPalette.Info);
                     break;
                 case Step.Complete:
+                    sounds.Hum();
+                    evaSounds.Chime();
                     if (RestartPlaytest == null && Completed == null)
                         Say(Application.CanStreamedLevelBeLoaded("Level4Docking") ? "舱外维修完成 · Enter 前往对接舱" : "舱外维修完成 · 按 R 重新开始", EvaPalette.Good);
                     break;
@@ -695,7 +698,7 @@ namespace SignalLost.Prototypes.Level4Eva
                 _ => 5,
             };
             Debug.Log($"[L3] 步骤 {from} → {step}");
-            if ((from >= Step.Link) != (step >= Step.Link)) SendScreen();
+            if ((from >= Step.Complete) != (step >= Step.Complete)) SendScreen();
             else SendStatus();
             if (step == Step.Complete && from != step) Completed?.Invoke();
         }
@@ -737,7 +740,7 @@ namespace SignalLost.Prototypes.Level4Eva
                     break;
                 case Step.Module:
                     module.Complete();
-                    Enter(Exhibition ? Step.Ring : Step.Baffle);
+                    Enter(Step.Baffle);
                     break;
                 case Step.Baffle:
                     baffle.Complete();
@@ -767,10 +770,10 @@ namespace SignalLost.Prototypes.Level4Eva
             Step.Cover => "3 · 检修盖板",
             Step.Module => "4 · 卡歪的模块",
             Step.Baffle => "5 · 弹性挡板",
-            Step.Ring => Exhibition ? "5 · 锁定环" : "6 · 锁定环",
-            Step.Antenna => Exhibition ? "6 · 天线主轴卡口" : "7 · 天线主轴卡口",
-            Step.Link => Exhibition ? "7 · 恢复链路" : "8 · 恢复链路",
-            _ => "主通信阵列 · 链路恢复",
+            Step.Ring => "6 · 展开备用天线",
+            Step.Antenna => "7 · 天线主轴卡口",
+            Step.Link => "8 · 转动校准与链路锁定",
+            _ => "备用天线 · 链路恢复",
         };
 
         public string Objective() => Current switch
@@ -780,11 +783,11 @@ namespace SignalLost.Prototypes.Level4Eva
             Step.ArmCalibrate => Input.Source == ArmInputRouter.InputSource.Hand ? "举起右手，保持不动 1 秒" : "机械臂接入中",
             Step.Knobs => $"拧开盖板上的两颗快拆旋钮 · {knobs.Count(k => k.Done)}/{knobs.Length}",
             Step.Cover => "抓住把手，把检修盖板沿导轨拉到底",
-            Step.Module => "把被撞歪的模块推回左侧卡槽",
-            Step.Baffle => "沿弯导轨把弹性挡板推到头，保持到锁扣扣上",
-            Step.Ring => "握住锁定环，带着它逆时针转一整圈（360°）",
+            Step.Module => "把电源滑块推回卡槽，为备用天线区域上电",
+            Step.Baffle => "沿弯导轨推住释放挡板，锁定后天线将从舱内伸出",
+            Step.Ring => "逆时针转锁定环一整圈，逐步展开备用天线",
             Step.Antenna => AntennaTwisting ? "逆时针拧转卡口 60°，锁死天线主轴" : "把天线主轴沿导轨往左推进卡口",
-            Step.Link => "主通信阵列展开 · 信号恢复中",
+            Step.Link => "备用天线转动校准 · 信号锁定后恢复清晰画面",
             _ => "与地面的链路已恢复",
         };
 
@@ -854,7 +857,9 @@ namespace SignalLost.Prototypes.Level4Eva
 
         private void UpdateSignal(float dt)
         {
-            var target = SignalBars switch { 1 => 0.55f, 2 => 0.4f, 3 => 0.26f, 4 => 0.14f, _ => 0f };
+            var ready=antennaPresentation!=null?antennaPresentation.LinkReady:Current>=Step.Link;
+            SignalBars=ready?5:1;
+            var target=ready ? 0f : module.Done ? .4f : .55f;
             Noise = Mathf.MoveTowards(Noise, target, dt * (Current == Step.Link ? 0.25f : 0.5f));
         }
 
@@ -1039,7 +1044,7 @@ namespace SignalLost.Prototypes.Level4Eva
             Terminal.Screen(new ScreenData
             {
                 Id = "eva",
-                Theme = Current >= Step.Link ? Theme.Normal : Theme.Alert,
+                Theme = Current >= Step.Complete ? Theme.Normal : Theme.Alert,
                 Widgets = widgets,
             });
         }
@@ -1061,7 +1066,8 @@ namespace SignalLost.Prototypes.Level4Eva
         private string PhoneStatus()
         {
             if (Current == Step.Waiting) return "保持手机不动";
-            if (Current >= Step.Link) return "链路已恢复";
+            if (Current >= Step.Complete) return "备用天线链路已恢复";
+            if (Current == Step.Link) return "备用天线转动校准中";
             return Current switch
             {
                 Step.Align => "倾斜平移 · 转动翻滚",

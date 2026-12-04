@@ -69,6 +69,7 @@ namespace SignalLost.Prototypes.Level4Eva
         private struct SurfaceCache
         {
             public Renderer renderer;
+            public int materialIndex;
             public Color baseColor;
             public Color emissionColor;
             public bool hasBaseColor;
@@ -103,17 +104,24 @@ namespace SignalLost.Prototypes.Level4Eva
             foreach (var r in list)
             {
                 if (r == null) continue;
-                var mat = r.sharedMaterial;
-                var hasBase = mat != null && mat.HasProperty(BaseColor);
-                var hasEmissive = mat != null && mat.IsKeywordEnabled("_EMISSION") && mat.HasProperty(EmissionColor);
-                caches.Add(new SurfaceCache
+                // A manufactured assembly has several finishes in one shared mesh.
+                // Cache each slot so prompting restores paint, metal and warning bands.
+                var materials = r.sharedMaterials;
+                for (var index = 0; index < materials.Length; index++)
                 {
-                    renderer = r,
-                    baseColor = hasBase ? mat.GetColor(BaseColor) : Color.white,
-                    emissionColor = hasEmissive ? mat.GetColor(EmissionColor) : Color.black,
-                    hasBaseColor = hasBase,
-                    hasEmission = hasEmissive,
-                });
+                    var mat = materials[index];
+                    var hasBase = mat != null && mat.HasProperty(BaseColor);
+                    var hasEmissive = mat != null && mat.IsKeywordEnabled("_EMISSION") && mat.HasProperty(EmissionColor);
+                    caches.Add(new SurfaceCache
+                    {
+                        renderer = r,
+                        materialIndex = index,
+                        baseColor = hasBase ? mat.GetColor(BaseColor) : Color.white,
+                        emissionColor = hasEmissive ? mat.GetColor(EmissionColor) : Color.black,
+                        hasBaseColor = hasBase,
+                        hasEmission = hasEmissive,
+                    });
+                }
             }
             surfaces = caches.ToArray();
         }
@@ -225,7 +233,7 @@ namespace SignalLost.Prototypes.Level4Eva
             {
                 var s = surfaces[i];
                 if (s.renderer == null) continue;
-                s.renderer.GetPropertyBlock(block);
+                s.renderer.GetPropertyBlock(block, s.materialIndex);
                 if (s.hasEmission)
                 {
                     block.SetColor(EmissionColor, active ? s.emissionColor + bodyColor * (1.1f * strength) : s.emissionColor);
@@ -235,7 +243,7 @@ namespace SignalLost.Prototypes.Level4Eva
                 {
                     block.SetColor(BaseColor, active ? Color.Lerp(s.baseColor, Color.white, 0.45f * strength) : s.baseColor);
                 }
-                s.renderer.SetPropertyBlock(block);
+                s.renderer.SetPropertyBlock(block, s.materialIndex);
             }
         }
 

@@ -1,4 +1,4 @@
-// 关卡 3 的机器人：3 个自由度（画面平面内的 2 个平移 + 翻滚），自己积分，不用物理引擎（docs/关卡设计.md 3.9）。
+// 关卡 3 的机器人：3 个自由度（画面平面内的 2 个平移 + 翻滚），自己积分；用物理查询阻挡站体穿透。
 //
 // 坐标：面板在世界 z = 0 平面上、正面朝 -z；机器人在 z = -distance 处朝 +z 看。面板平面坐标 x 右、y 上
 //   （机器人正对面板时看到的方向），工作位置是 (0, 0)、翻滚 0。
@@ -29,6 +29,10 @@ namespace SignalLost.Prototypes.Level4Eva
         public float velocityTau = 0.3f;
         [Tooltip("自由飞行的活动范围（米，相对工作位置），防止飞丢")]
         public Vector2 flightHalfSize = new(2.4f, 2.0f);
+
+        [Header("站体碰撞")]
+        public Transform stationCollisionRoot;
+        [SerializeField] private float collisionRadius = .35f;
 
         [Header("晃动")]
         [SerializeField] private float shakeDecay = 4f;
@@ -98,19 +102,20 @@ namespace SignalLost.Prototypes.Level4Eva
                 if (Mathf.Abs(push.y) > 1e-6f && Mathf.Sign(push.y) != Mathf.Sign(v.y)) v.y = 0f;
                 Velocity = v;
             }
-            Position = clamped;
+            MoveTo(clamped);
             var turn = RollRate * dt;
             Roll += turn;
-            var moved = clamped - start;
-            if (pivot.HasValue) Position = pivot.Value + RotCW(Position - pivot.Value, turn);
+            var moved = Position - start;
+            if (pivot.HasValue) MoveTo(pivot.Value + RotCW(Position - pivot.Value, turn));
             return moved;
         }
 
         /// <summary>被机械臂拽住：把位置挪到 position，去掉还在往外跑的那部分速度</summary>
         public void HoldBack(Vector2 position)
         {
-            var correction = RotCW(position - Position, -Roll);
-            Position = position;
+            var start=Position;
+            MoveTo(position);
+            var correction = RotCW(Position - start, -Roll);
             if (correction.sqrMagnitude < 1e-12f) return;
             var n = correction.normalized;
             var outward = Vector2.Dot(Velocity, n);
@@ -118,13 +123,51 @@ namespace SignalLost.Prototypes.Level4Eva
         }
 
         /// <summary>反作用：在面板平面里平移</summary>
-        public void Displace(Vector2 world) => Position += world;
+        public void Displace(Vector2 world) => MoveTo(Position + world);
 
         /// <summary>反作用：绕面板平面上的一点顺时针转 deg 度（位置跟着绕这一点转，那一点在画面里的位置不变）</summary>
         public void RotateAbout(Vector2 pivot, float deg)
         {
-            Position = pivot + RotCW(Position - pivot, deg);
+            MoveTo(pivot + RotCW(Position - pivot, deg));
             Roll += deg;
+        }
+
+        private void MoveTo(Vector2 target)
+        {
+            if(stationCollisionRoot==null) { Position=target; return; }
+            Physics.SyncTransforms();
+            var start=Position;
+            var point=new Vector3(start.x,start.y,-distance);
+            var remaining=new Vector3(target.x-start.x,target.y-start.y,0);
+            // Sweep every source of translation, then slide along the contact
+            // within the existing two-dimensional flight plane.
+            for(var iteration=0;iteration<3&&remaining.sqrMagnitude>1e-10f;iteration++)
+            {
+                var length=remaining.magnitude;
+                var direction=remaining/length;
+                RaycastHit? contact=null;
+                foreach(var hit in Physics.SphereCastAll(point,collisionRadius,direction,length+.015f,~0,QueryTriggerInteraction.Ignore))
+                    if(hit.collider.transform.IsChildOf(stationCollisionRoot)&&(!contact.HasValue||hit.distance<contact.Value.distance))
+                        contact=hit;
+                if(!contact.HasValue) { point+=remaining; break; }
+                var nearest=contact.Value;
+                var travelled=Mathf.Clamp(nearest.distance-.015f,0,length);
+                point+=direction*travelled;
+                remaining-=direction*travelled;
+                var normal=new Vector3(nearest.normal.x,nearest.normal.y,0).normalized;
+                if(normal.sqrMagnitude<.5f) break;
+                var into=Vector3.Dot(remaining,normal);
+                if(into<0) remaining-=normal*into;
+                else break;
+            }
+            Position=new Vector2(point.x,point.y);
+            var blocked=RotCW(Position-target,-Roll);
+            if(blocked.sqrMagnitude>1e-10f)
+            {
+                var normal=blocked.normalized;
+                var into=Vector2.Dot(Velocity,normal);
+                if(into<0) Velocity-=normal*into;
+            }
         }
 
         public void Kick(float amount) => shake = Mathf.Max(shake, amount);

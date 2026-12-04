@@ -2,7 +2,7 @@
 //   - 阶段 1：带弹簧张力的重型飞轮、3 组窗外巨型桁架剪力卡扣逐个崩断、整块遮满半扇窗的庞大桁架缓缓脱离
 //   - 阶段 2：窗外固定站体前部壳体参照 + 外部宇宙与地球大惯量慢旋
 //   - 阶段 3：青色“指令游标”秒跟手机，巨大红色钢铁推杆带液压滞后慢半拍追随；60% 物理限位销实体撞停 + 右手拔销；
-//            60%→100% MAX-Q 偏心推力直接将窗外星海与视野扯歪，玩家肉眼看见整艘船在偏航角力
+//            60%→100% 最大结构载荷 偏心推力直接将窗外星海与视野扯歪，玩家肉眼看见整艘船在偏航角力
 //   - 结局：0.5s 死寂 → 白光过曝 → 外部拉远空间站与异变地球
 
 using SignalLost.Prototypes.Level4Eva;
@@ -257,7 +257,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             if (trussFlightTime > 18f) jettisonTruss.gameObject.SetActive(false);
         }
 
-        /// <summary>整站转向与 MAX-Q 偏心推力扯歪窗外星海</summary>
+        /// <summary>整站转向与 最大结构载荷 偏心推力扯歪窗外星海</summary>
         public void SetStationAttitude(float yawDeg, float pitchDeg, float recoilRollDeg = 0f)
         {
             if (spaceWorld != null)

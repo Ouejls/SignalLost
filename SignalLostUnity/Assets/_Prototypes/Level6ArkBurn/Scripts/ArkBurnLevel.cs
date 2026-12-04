@@ -72,12 +72,12 @@ namespace SignalLost.Prototypes.Level6ArkBurn
         public float slewLockMaxSpeed = 4.2f;
         public float slewLockHoldSec = 1.8f;
 
-        [Header("阶段 3：重型液压推杆 + 60% 撞停拔销 + MAX-Q 抗偏矩")]
+        [Header("阶段 3：重型液压推杆 + 60% 撞停拔销 + 最大结构载荷 抗偏矩")]
         public float detentMinPitchDeg = 54f;
         public float throttleSweepDeg = 46f;
         [Tooltip("预热段（0→60%）液压铁杆最大追随速度（比例/秒），制造巨物沉重滞后")]
         public float preheatHydraulicRate = 0.28f;
-        [Tooltip("MAX-Q 段（60→100%）在绿区内的液压爬升速度（约 8–10 秒冲顶）")]
+        [Tooltip("最大结构载荷 段（60→100%）在绿区内的液压爬升速度（约 8–10 秒冲顶）")]
         public float maxQClimbRate = 0.052f;
         [Tooltip("偏出配平绿区时推力回落速度（绝不跌破 60%）")]
         public float maxQBleedRate = 0.062f;
@@ -118,7 +118,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
         private float blowoutCooldownTimer;
         private float lastStressVibAt = -10f;
 
-        // 阶段 3：总闸、液压推杆、60% 拔销与 MAX-Q 抗偏矩
+        // 阶段 3：总闸、液压推杆、60% 拔销与 最大结构载荷 抗偏矩
         private bool latchHeld;
         private float latchPull01;
         private float latchPrevWorldY;
@@ -322,7 +322,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
                     trimOffCenterTime = 0f;
                     recoilSign = 1f;
                     recoilFlipped = false;
-                    hud?.SetHeader("阶段 3｜MAX-Q 全功率过载！压满油门并用左右倾角对抗狂暴偏心推力", 2);
+                    hud?.SetHeader("阶段 3｜最大结构载荷 全功率过载！压满油门并用左右倾角对抗狂暴偏心推力", 2);
                     visuals?.SetCameraAnglesOffset(9f, 0f);
                     visuals?.SetCabinAlert(1.0f, 0.92f);
                     break;
@@ -916,13 +916,13 @@ namespace SignalLost.Prototypes.Level6ArkBurn
                 visuals?.TriggerMechanicalShake(0.06f, 26f);
                 sounds?.LatchClunk();
                 Terminal.Vibrate(VibratePreset.Confirm, prio: 2);
-                ShowToast("过载限位销已拔除！压满油门，迎战 MAX-Q 偏心推力！", EvaPalette.Bad);
+                ShowToast("过载限位销已拔除！压满油门，迎战 最大结构载荷 偏心推力！", EvaPalette.Bad);
                 EnterStage(Stage.ThrottleMaxQ);
             }
         }
 
         // ---------------------------------------------------------------------
-        // 阶段 3e：60% → 100% 约 8–10 秒 MAX-Q 抗偏矩高潮角力（窗外星海肉眼扯歪，偏出回落至 60%）
+        // 阶段 3e：60% → 100% 约 8–10 秒 最大结构载荷 抗偏矩高潮角力（窗外星海肉眼扯歪，偏出回落至 60%）
         // ---------------------------------------------------------------------
 
         private void UpdateThrottleMaxQ(float dt)
@@ -1261,7 +1261,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
                         Theme = Theme.Alert,
                         Widgets = new List<Widget>
                         {
-                            Widget.Gauge("thrust", "MAX-Q 推力", 0f, 100f, Mathf.RoundToInt(heavyLever01 * 100f), "%", span: 2),
+                            Widget.Gauge("thrust", "最大结构载荷 推力", 0f, 100f, Mathf.RoundToInt(heavyLever01 * 100f), "%", span: 2),
                             Widget.Text("status", "过载角力", throttlePickup ? "立起手机恢复推力控制" :
                                 resumeLeverAt >= 0 ? "向前压回当前档位" : "压满油门 + 左右掰回航向", span: 2),
                         },

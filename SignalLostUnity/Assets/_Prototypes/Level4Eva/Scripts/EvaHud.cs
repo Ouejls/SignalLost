@@ -265,7 +265,7 @@ namespace SignalLost.Prototypes.Level4Eva
                     ? $"机械臂接入\n把右手举到摄像头前，保持不动 · {input.CalibrationProgress * 100f:0}%\n<size=20>左手拿稳手机 · 在手势控制台启动摄像头</size>"
                     : "机械臂接入中";
             else if (level.Current == EvaLevel.Step.Complete)
-                message = level.RestartPlaytest == null ? "主通信阵列恢复\n舱外维修完成" : "三关试玩完成\n按 Enter 让下一位从第一关开始";
+                message = level.RestartPlaytest == null ? "备用天线已启用\n地面链路恢复" : "三关试玩完成\n按 Enter 让下一位从第一关开始";
             centerCard.gameObject.SetActive(message != null);
             if (message != null) center.text = message;
         }

@@ -1,7 +1,7 @@
 // 终局关「方舟转向与点火」的大屏居中化 HUD（强化巨物重量与难度反馈）：
 //   - 阶段 1：3 根剪力销断裂计数 + 实时扭矩蓄力条
 //   - 阶段 2：真真空角速度读数（提示提前反打刹停）+ 实时船体结构应力条（满 100% 触发过载泄压警示）
-//   - 阶段 3：液压推杆实际进度 vs 手机指令位置、60% 物理限位锁提示、MAX-Q 抗偏矩绿区与偏出警告
+//   - 阶段 3：液压推杆实际进度 vs 手机指令位置、60% 物理限位锁提示、最大结构载荷 抗偏矩绿区与偏出警告
 
 using SignalLost.Core.Arm;
 using SignalLost.Prototypes.Level4Eva;
@@ -41,7 +41,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
         private Image stressFillLeft, stressFillRight;
         private Text stressCaption;
 
-        // 阶段 3：推杆动效 + 液压滞后推力表 + MAX-Q 配平框
+        // 阶段 3：推杆动效 + 液压滞后推力表 + 最大结构载荷 配平框
         private RectTransform throttleHudRoot;
         private RectTransform guideCard;
         private ArkBurnPhoneGuideGraphic phoneGuide;
@@ -271,11 +271,11 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             cmdGo.GetComponent<Image>().color = EvaPalette.Info;
             cmdGo.GetComponent<Image>().raycastTarget = false;
 
-            // 60%→100% MAX-Q 抗偏矩配平框
+            // 60%→100% 最大结构载荷 抗偏矩配平框
             trimBox = Panel(throttleHudRoot, "TrimBox", new Vector2(0.5f, 0.5f), new Vector2(0f, 165f), new Vector2(440f, 62f));
             trimBoxBorder = trimBox.GetComponent<Image>();
             trimBoxBorder.color = new Color(0.08f, 0.30f, 0.20f, 0.78f);
-            trimLabelText = Label(trimBox, "TrimLabel", "MAX-Q 抗偏矩配平（偏出将掉推力！）", 19, EvaPalette.White, new Vector2(0f, 38f), new Vector2(420f, 28f));
+            trimLabelText = Label(trimBox, "TrimLabel", "最大结构载荷 · 推力配平", 19, EvaPalette.White, new Vector2(0f, 38f), new Vector2(420f, 28f));
             var dotGo = new GameObject("TrimDot", typeof(RectTransform), typeof(Image));
             trimDot = (RectTransform)dotGo.transform;
             trimDot.SetParent(trimBox, false);
@@ -532,7 +532,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
                 trimBoxBorder.color = inside
                     ? new Color(0.08f, 0.36f, 0.22f, 0.85f)
                     : new Color(0.55f, 0.12f, 0.10f, 0.9f);
-                trimLabelText.text = inside ? "MAX-Q 配平稳定 · 推力爬升中！" : "⚠ 航向偏歪 · 推力回落！反向倾斜掰回绿区";
+                trimLabelText.text = inside ? "最大结构载荷 配平稳定 · 推力爬升中！" : "⚠ 航向偏歪 · 推力回落！反向倾斜掰回绿区";
                 trimLabelText.color = inside ? EvaPalette.Good : EvaPalette.Bad;
                 var clamped = Mathf.Clamp(trimOffsetNorm / Mathf.Max(0.2f, trimLimitNorm), -1.35f, 1.35f);
                 trimDot.anchoredPosition = new Vector2(clamped * 165f, 0f);
