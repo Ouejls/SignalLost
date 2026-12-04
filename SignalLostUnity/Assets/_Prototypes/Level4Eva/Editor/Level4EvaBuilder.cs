@@ -146,6 +146,7 @@ namespace SignalLost.Prototypes.Level4Eva.Editor
             PlayerSettings.runInBackground = true;
 
             EditorSceneManager.MarkSceneDirty(scene);
+            if (System.IO.File.Exists(Root + "/Meshes/eva_layout.json")) EvaArtBuilder.Apply(scene);
             EditorSceneManager.SaveScene(scene, ScenePath);
             var scenes = EditorBuildSettings.scenes.ToList();
             if (scenes.All(s => s.path != ScenePath))

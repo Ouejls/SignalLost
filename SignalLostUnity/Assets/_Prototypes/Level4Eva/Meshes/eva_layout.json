@@ -1,0 +1,1429 @@
+{
+  "version": 6,
+  "comms_revision": 6,
+  "shared_layout_sha256": "47a039836b256030d863ad6e856a101714bcef0a4c3b20ae3e54024a1362583f",
+  "units": "metres",
+  "instances": [
+    {
+      "name": "SM_EVA_Chassis",
+      "mesh": "SM_EVA_Chassis",
+      "group": "Panel",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "",
+      "owner": "Panel",
+      "roll": 0
+    },
+    {
+      "name": "SM_EVA_HeaderAndFiducials",
+      "mesh": "SM_EVA_HeaderAndFiducials",
+      "group": "Panel",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "",
+      "owner": "Panel",
+      "roll": 0
+    },
+    {
+      "name": "SM_EVA_ServiceCover",
+      "mesh": "SM_EVA_ServiceCover",
+      "group": "Cover",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "body",
+      "owner": "Cover",
+      "roll": 0
+    },
+    {
+      "name": "SM_EVA_CoverGrip",
+      "mesh": "SM_EVA_CoverGrip",
+      "group": "Cover",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "grip",
+      "owner": "Cover",
+      "roll": 0
+    },
+    {
+      "name": "SM_EVA_CoverRails",
+      "mesh": "SM_EVA_CoverRails",
+      "group": "Panel",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "",
+      "owner": "Panel",
+      "roll": 0
+    },
+    {
+      "name": "SM_EVA_KnobBody0",
+      "mesh": "SM_EVA_KnobBody0",
+      "group": "Knob0",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "body",
+      "owner": "Knob0",
+      "roll": 0
+    },
+    {
+      "name": "SM_EVA_KnobGrip0",
+      "mesh": "SM_EVA_KnobGrip0",
+      "group": "Knob0",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "grip",
+      "owner": "Knob0",
+      "roll": 0
+    },
+    {
+      "name": "SM_EVA_KnobBody1",
+      "mesh": "SM_EVA_KnobBody1",
+      "group": "Knob1",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "body",
+      "owner": "Knob1",
+      "roll": 0
+    },
+    {
+      "name": "SM_EVA_KnobGrip1",
+      "mesh": "SM_EVA_KnobGrip1",
+      "group": "Knob1",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "grip",
+      "owner": "Knob1",
+      "roll": 0
+    },
+    {
+      "name": "SM_EVA_HeavyModule",
+      "mesh": "SM_EVA_HeavyModule",
+      "group": "ModuleBody",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "body",
+      "owner": "Module",
+      "roll": 0
+    },
+    {
+      "name": "SM_EVA_ModuleGrip",
+      "mesh": "SM_EVA_ModuleGrip",
+      "group": "ModuleBody",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "grip",
+      "owner": "Module",
+      "roll": 0
+    },
+    {
+      "name": "SM_EVA_ModuleGuide",
+      "mesh": "SM_EVA_ModuleGuide",
+      "group": "Panel",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "",
+      "owner": "Panel",
+      "roll": 0
+    },
+    {
+      "name": "SM_EVA_ElasticGuard",
+      "mesh": "SM_EVA_ElasticGuard",
+      "group": "Baffle",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "body",
+      "owner": "Baffle",
+      "roll": 0
+    },
+    {
+      "name": "SM_EVA_BaffleGrip",
+      "mesh": "SM_EVA_BaffleGrip",
+      "group": "Baffle",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "grip",
+      "owner": "Baffle",
+      "roll": 0
+    },
+    {
+      "name": "SM_EVA_CurvedBaffleRail",
+      "mesh": "SM_EVA_CurvedBaffleRail",
+      "group": "Panel",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "",
+      "owner": "Panel",
+      "roll": 0
+    },
+    {
+      "name": "SM_EVA_LockRing",
+      "mesh": "SM_EVA_LockRing",
+      "group": "Ring",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "body",
+      "owner": "Ring",
+      "roll": 0
+    },
+    {
+      "name": "SM_EVA_RingGrip",
+      "mesh": "SM_EVA_RingGrip",
+      "group": "Ring",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "grip",
+      "owner": "Ring",
+      "roll": 0
+    },
+    {
+      "name": "SM_EVA_RingSeat",
+      "mesh": "SM_EVA_RingSeat",
+      "group": "Panel",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "",
+      "owner": "Panel",
+      "roll": 0
+    },
+    {
+      "name": "SM_EVA_AntennaSpindle",
+      "mesh": "SM_EVA_AntennaSpindle",
+      "group": "Shaft",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "body",
+      "owner": "Shaft",
+      "roll": 0
+    },
+    {
+      "name": "SM_EVA_BayonetCollar",
+      "mesh": "SM_EVA_BayonetCollar",
+      "group": "Collar",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "body",
+      "owner": "Collar",
+      "roll": 0
+    },
+    {
+      "name": "SM_EVA_BayonetGrip",
+      "mesh": "SM_EVA_BayonetGrip",
+      "group": "Collar",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "grip",
+      "owner": "Collar",
+      "roll": 0
+    },
+    {
+      "name": "SM_EVA_SpindleRailsAndSocket",
+      "mesh": "SM_EVA_SpindleRailsAndSocket",
+      "group": "Panel",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "",
+      "owner": "Panel",
+      "roll": 0
+    },
+    {
+      "name": "SM_EVA_KnobLamp0",
+      "mesh": "SM_EVA_KnobLamp0",
+      "group": "Cover",
+      "position": [
+        -0.25,
+        0.29,
+        -0.02
+      ],
+      "role": "status",
+      "owner": "Knob0",
+      "roll": 0
+    },
+    {
+      "name": "SM_EVA_KnobLamp1",
+      "mesh": "SM_EVA_KnobLamp1",
+      "group": "Cover",
+      "position": [
+        0.25,
+        0.29,
+        -0.02
+      ],
+      "role": "status",
+      "owner": "Knob1",
+      "roll": 0
+    },
+    {
+      "name": "SM_EVA_ModuleLamp",
+      "mesh": "SM_EVA_ModuleLamp",
+      "group": "ModuleBody",
+      "position": [
+        -0.13,
+        -0.14,
+        -0.081
+      ],
+      "role": "status",
+      "owner": "Module",
+      "roll": 0
+    },
+    {
+      "name": "SM_EVA_BaffleLamp",
+      "mesh": "SM_EVA_BaffleLamp",
+      "group": "Panel",
+      "position": [
+        1.2,
+        0.3,
+        -0.04
+      ],
+      "role": "status",
+      "owner": "Baffle",
+      "roll": 0
+    },
+    {
+      "name": "SM_EVA_RingLamp",
+      "mesh": "SM_EVA_RingLamp",
+      "group": "Panel",
+      "position": [
+        0.36,
+        0.3,
+        -0.04
+      ],
+      "role": "status",
+      "owner": "Ring",
+      "roll": 0
+    },
+    {
+      "name": "SM_EVA_CollarLamp",
+      "mesh": "SM_EVA_CollarLamp",
+      "group": "Panel",
+      "position": [
+        -0.24,
+        -0.42,
+        -0.04
+      ],
+      "role": "status",
+      "owner": "Collar",
+      "roll": 0
+    },
+    {
+      "name": "SM_EVA_RingProgress0",
+      "mesh": "SM_EVA_RingProgress0",
+      "group": "Panel",
+      "position": [
+        0.16749999999999998,
+        -0.290118510267787,
+        -0.04
+      ],
+      "role": "progress",
+      "owner": "Ring",
+      "roll": 0
+    },
+    {
+      "name": "SM_EVA_RingProgress1",
+      "mesh": "SM_EVA_RingProgress1",
+      "group": "Panel",
+      "position": [
+        0.290118510267787,
+        -0.16749999999999993,
+        -0.04
+      ],
+      "role": "progress",
+      "owner": "Ring",
+      "roll": 0
+    },
+    {
+      "name": "SM_EVA_RingProgress2",
+      "mesh": "SM_EVA_RingProgress2",
+      "group": "Panel",
+      "position": [
+        0.335,
+        2.0512833885718167e-17,
+        -0.04
+      ],
+      "role": "progress",
+      "owner": "Ring",
+      "roll": 0
+    },
+    {
+      "name": "SM_EVA_RingProgress3",
+      "mesh": "SM_EVA_RingProgress3",
+      "group": "Panel",
+      "position": [
+        0.29011851026778696,
+        0.16750000000000004,
+        -0.04
+      ],
+      "role": "progress",
+      "owner": "Ring",
+      "roll": 0
+    },
+    {
+      "name": "SM_EVA_RingProgress4",
+      "mesh": "SM_EVA_RingProgress4",
+      "group": "Panel",
+      "position": [
+        0.16749999999999998,
+        0.290118510267787,
+        -0.04
+      ],
+      "role": "progress",
+      "owner": "Ring",
+      "roll": 0
+    },
+    {
+      "name": "SM_EVA_RingProgress5",
+      "mesh": "SM_EVA_RingProgress5",
+      "group": "Panel",
+      "position": [
+        0.0,
+        0.335,
+        -0.04
+      ],
+      "role": "progress",
+      "owner": "Ring",
+      "roll": 0
+    },
+    {
+      "name": "SM_EVA_RingProgress6",
+      "mesh": "SM_EVA_RingProgress6",
+      "group": "Panel",
+      "position": [
+        -0.16749999999999998,
+        0.290118510267787,
+        -0.04
+      ],
+      "role": "progress",
+      "owner": "Ring",
+      "roll": 0
+    },
+    {
+      "name": "SM_EVA_RingProgress7",
+      "mesh": "SM_EVA_RingProgress7",
+      "group": "Panel",
+      "position": [
+        -0.29011851026778696,
+        0.16750000000000004,
+        -0.04
+      ],
+      "role": "progress",
+      "owner": "Ring",
+      "roll": 0
+    },
+    {
+      "name": "SM_EVA_RingProgress8",
+      "mesh": "SM_EVA_RingProgress8",
+      "group": "Panel",
+      "position": [
+        -0.335,
+        2.0512833885718167e-17,
+        -0.04
+      ],
+      "role": "progress",
+      "owner": "Ring",
+      "roll": 0
+    },
+    {
+      "name": "SM_EVA_RingProgress9",
+      "mesh": "SM_EVA_RingProgress9",
+      "group": "Panel",
+      "position": [
+        -0.290118510267787,
+        -0.16749999999999993,
+        -0.04
+      ],
+      "role": "progress",
+      "owner": "Ring",
+      "roll": 0
+    },
+    {
+      "name": "SM_EVA_RingProgress10",
+      "mesh": "SM_EVA_RingProgress10",
+      "group": "Panel",
+      "position": [
+        -0.16749999999999998,
+        -0.290118510267787,
+        -0.04
+      ],
+      "role": "progress",
+      "owner": "Ring",
+      "roll": 0
+    },
+    {
+      "name": "SM_EVA_RingProgress11",
+      "mesh": "SM_EVA_RingProgress11",
+      "group": "Panel",
+      "position": [
+        -4.1025667771436334e-17,
+        -0.335,
+        -0.04
+      ],
+      "role": "progress",
+      "owner": "Ring",
+      "roll": 0
+    },
+    {
+      "name": "SM_EVA_LatchHint",
+      "mesh": "SM_EVA_LatchHint",
+      "group": "Panel",
+      "position": [
+        0.5869459027279678,
+        0.10178761108326595,
+        -0.07
+      ],
+      "role": "hint",
+      "owner": "Baffle",
+      "roll": 108.30281845556797
+    },
+    {
+      "name": "SM_EVA_EndZoneHint",
+      "mesh": "SM_EVA_EndZoneHint",
+      "group": "Panel",
+      "position": [
+        0.6329600216630363,
+        0.11370275840680044,
+        -0.02
+      ],
+      "role": "hint",
+      "owner": "Baffle",
+      "roll": 100.73239544735162
+    },
+    {
+      "name": "SM_EVA_IntegratedServiceCabinet",
+      "mesh": "SM_EVA_IntegratedServiceCabinet",
+      "group": "World",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "",
+      "owner": "World",
+      "roll": 0
+    },
+    {
+      "name": "SM_EVA_StationPanelMount",
+      "mesh": "SM_EVA_StationPanelMount",
+      "group": "World",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "",
+      "owner": "World",
+      "roll": 0
+    },
+    {
+      "name": "SM_EVA_ProtectedPowerAndDataTrunk",
+      "mesh": "SM_EVA_ProtectedPowerAndDataTrunk",
+      "group": "World",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "",
+      "owner": "World",
+      "roll": 0
+    },
+    {
+      "name": "SM_EVA_ReserveStowageBay",
+      "mesh": "SM_EVA_ReserveStowageBay",
+      "group": "World",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "",
+      "owner": "World",
+      "roll": 0
+    },
+    {
+      "name": "SM_EVA_ReserveHatchL",
+      "mesh": "SM_EVA_ReserveHatchL",
+      "group": "HatchL",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "",
+      "owner": "HatchL",
+      "roll": 0
+    },
+    {
+      "name": "SM_EVA_ReserveHatchR",
+      "mesh": "SM_EVA_ReserveHatchR",
+      "group": "HatchR",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "",
+      "owner": "HatchR",
+      "roll": 0
+    },
+    {
+      "name": "SM_EVA_ReserveMast",
+      "mesh": "SM_EVA_ReserveMast",
+      "group": "Mast",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "",
+      "owner": "Mast",
+      "roll": 0
+    },
+    {
+      "name": "SM_EVA_ReserveBoom",
+      "mesh": "SM_EVA_ReserveBoom",
+      "group": "Boom",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "",
+      "owner": "Boom",
+      "roll": 0
+    },
+    {
+      "name": "SM_EVA_ReserveAntennaAssembly",
+      "mesh": "SM_EVA_ReserveAntennaAssembly",
+      "group": "AntennaAssembly",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "",
+      "owner": "AntennaAssembly",
+      "roll": 0
+    },
+    {
+      "name": "SM_EVA_ReserveFeed",
+      "mesh": "SM_EVA_ReserveFeed",
+      "group": "Feed",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "",
+      "owner": "Feed",
+      "roll": 0
+    },
+    {
+      "name": "SM_EVA_ReservePetal0",
+      "mesh": "SM_EVA_ReservePetal0",
+      "group": "Petal0",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "",
+      "owner": "Petal0",
+      "roll": 0
+    },
+    {
+      "name": "SM_EVA_ReservePetal1",
+      "mesh": "SM_EVA_ReservePetal1",
+      "group": "Petal1",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "",
+      "owner": "Petal1",
+      "roll": 0
+    },
+    {
+      "name": "SM_EVA_ReservePetal2",
+      "mesh": "SM_EVA_ReservePetal2",
+      "group": "Petal2",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "",
+      "owner": "Petal2",
+      "roll": 0
+    },
+    {
+      "name": "SM_EVA_ReservePetal3",
+      "mesh": "SM_EVA_ReservePetal3",
+      "group": "Petal3",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "",
+      "owner": "Petal3",
+      "roll": 0
+    },
+    {
+      "name": "SM_EVA_ReservePetal4",
+      "mesh": "SM_EVA_ReservePetal4",
+      "group": "Petal4",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "",
+      "owner": "Petal4",
+      "roll": 0
+    },
+    {
+      "name": "SM_EVA_ReservePetal5",
+      "mesh": "SM_EVA_ReservePetal5",
+      "group": "Petal5",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "",
+      "owner": "Petal5",
+      "roll": 0
+    },
+    {
+      "name": "SM_EVA_ReservePetal6",
+      "mesh": "SM_EVA_ReservePetal6",
+      "group": "Petal6",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "",
+      "owner": "Petal6",
+      "roll": 0
+    },
+    {
+      "name": "SM_EVA_ReservePetal7",
+      "mesh": "SM_EVA_ReservePetal7",
+      "group": "Petal7",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "",
+      "owner": "Petal7",
+      "roll": 0
+    },
+    {
+      "name": "SM_EVA_ReservePetal8",
+      "mesh": "SM_EVA_ReservePetal8",
+      "group": "Petal8",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "",
+      "owner": "Petal8",
+      "roll": 0
+    },
+    {
+      "name": "SM_EVA_ReservePetal9",
+      "mesh": "SM_EVA_ReservePetal9",
+      "group": "Petal9",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "",
+      "owner": "Petal9",
+      "roll": 0
+    },
+    {
+      "name": "SM_EVA_ReservePetal10",
+      "mesh": "SM_EVA_ReservePetal10",
+      "group": "Petal10",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "",
+      "owner": "Petal10",
+      "roll": 0
+    },
+    {
+      "name": "SM_EVA_ReservePetal11",
+      "mesh": "SM_EVA_ReservePetal11",
+      "group": "Petal11",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "",
+      "owner": "Petal11",
+      "roll": 0
+    },
+    {
+      "name": "SM_EVA_ReserveStatusLamp",
+      "mesh": "SM_EVA_ReserveStatusLamp",
+      "group": "AntennaAssembly",
+      "position": [
+        0,
+        1.3,
+        -1.2
+      ],
+      "role": "feedback",
+      "owner": "Link",
+      "roll": 0
+    },
+    {
+      "name": "SM_EVA_PanelPowerLamp0",
+      "mesh": "SM_EVA_PanelPowerLamp0",
+      "group": "World",
+      "position": [
+        -1.35,
+        1.43,
+        0.09
+      ],
+      "role": "sector",
+      "owner": "Sector",
+      "roll": 0
+    },
+    {
+      "name": "SM_EVA_PanelPowerLamp1",
+      "mesh": "SM_EVA_PanelPowerLamp1",
+      "group": "World",
+      "position": [
+        -0.81,
+        1.43,
+        0.09
+      ],
+      "role": "sector",
+      "owner": "Sector",
+      "roll": 0
+    },
+    {
+      "name": "SM_EVA_PanelPowerLamp2",
+      "mesh": "SM_EVA_PanelPowerLamp2",
+      "group": "World",
+      "position": [
+        -0.27,
+        1.43,
+        0.09
+      ],
+      "role": "sector",
+      "owner": "Sector",
+      "roll": 0
+    },
+    {
+      "name": "SM_EVA_PanelPowerLamp3",
+      "mesh": "SM_EVA_PanelPowerLamp3",
+      "group": "World",
+      "position": [
+        0.27,
+        1.43,
+        0.09
+      ],
+      "role": "sector",
+      "owner": "Sector",
+      "roll": 0
+    },
+    {
+      "name": "SM_EVA_PanelPowerLamp4",
+      "mesh": "SM_EVA_PanelPowerLamp4",
+      "group": "World",
+      "position": [
+        0.81,
+        1.43,
+        0.09
+      ],
+      "role": "sector",
+      "owner": "Sector",
+      "roll": 0
+    },
+    {
+      "name": "SM_EVA_PanelPowerLamp5",
+      "mesh": "SM_EVA_PanelPowerLamp5",
+      "group": "World",
+      "position": [
+        1.35,
+        1.43,
+        0.09
+      ],
+      "role": "sector",
+      "owner": "Sector",
+      "roll": 0
+    },
+    {
+      "name": "SM_EVA_SectorFixture0",
+      "mesh": "SM_EVA_SectorFixture0",
+      "group": "World",
+      "position": [
+        -1.9,
+        1.6,
+        0.2
+      ],
+      "role": "sector",
+      "owner": "Sector",
+      "roll": 0
+    },
+    {
+      "name": "SM_EVA_SectorFixture1",
+      "mesh": "SM_EVA_SectorFixture1",
+      "group": "World",
+      "position": [
+        1.9,
+        1.6,
+        0.2
+      ],
+      "role": "sector",
+      "owner": "Sector",
+      "roll": 0
+    },
+    {
+      "name": "SM_EVA_SectorFixture2",
+      "mesh": "SM_EVA_SectorFixture2",
+      "group": "World",
+      "position": [
+        7,
+        7,
+        27.6
+      ],
+      "role": "sector",
+      "owner": "Sector",
+      "roll": 0
+    },
+    {
+      "name": "SM_EVA_SectorFixture3",
+      "mesh": "SM_EVA_SectorFixture3",
+      "group": "World",
+      "position": [
+        23,
+        7,
+        27.6
+      ],
+      "role": "sector",
+      "owner": "Sector",
+      "roll": 0
+    },
+    {
+      "name": "SM_EVA_BayBusLamp0",
+      "mesh": "SM_EVA_BayBusLamp0",
+      "group": "World",
+      "position": [
+        10.0,
+        4.6,
+        27.6
+      ],
+      "role": "sector",
+      "owner": "Sector",
+      "roll": 0
+    },
+    {
+      "name": "SM_EVA_BayBusLamp1",
+      "mesh": "SM_EVA_BayBusLamp1",
+      "group": "World",
+      "position": [
+        13.3,
+        4.6,
+        27.6
+      ],
+      "role": "sector",
+      "owner": "Sector",
+      "roll": 0
+    },
+    {
+      "name": "SM_EVA_BayBusLamp2",
+      "mesh": "SM_EVA_BayBusLamp2",
+      "group": "World",
+      "position": [
+        16.6,
+        4.6,
+        27.6
+      ],
+      "role": "sector",
+      "owner": "Sector",
+      "roll": 0
+    },
+    {
+      "name": "SM_EVA_BayBusLamp3",
+      "mesh": "SM_EVA_BayBusLamp3",
+      "group": "World",
+      "position": [
+        19.9,
+        4.6,
+        27.6
+      ],
+      "role": "sector",
+      "owner": "Sector",
+      "roll": 0
+    },
+    {
+      "name": "SM_EVA_Station_StationWorld",
+      "mesh": "SM_EVA_Station_StationWorld",
+      "group": "StationWorld",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "",
+      "owner": "",
+      "roll": 0
+    },
+    {
+      "name": "SM_EVA_Station_RotorA",
+      "mesh": "SM_EVA_Station_RotorA",
+      "group": "RotorA",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "",
+      "owner": "",
+      "roll": 0
+    },
+    {
+      "name": "SM_EVA_Station_RotorB",
+      "mesh": "SM_EVA_Station_RotorB",
+      "group": "RotorB",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "role": "",
+      "owner": "",
+      "roll": 0
+    }
+  ],
+  "origins": {
+    "World": [
+      0,
+      0,
+      0
+    ],
+    "Panel": [
+      0,
+      0,
+      0
+    ],
+    "Cover": [
+      -0.72,
+      0.18,
+      -0.17
+    ],
+    "Knob0": [
+      -1.08,
+      0.4,
+      -0.205
+    ],
+    "Knob1": [
+      -0.36,
+      0.4,
+      -0.205
+    ],
+    "ModuleBody": [
+      -0.62,
+      0.18,
+      -0.07
+    ],
+    "Baffle": [
+      1.06,
+      -0.24,
+      -0.07
+    ],
+    "Ring": [
+      0,
+      0,
+      -0.06
+    ],
+    "Shaft": [
+      0.62,
+      -0.55,
+      -0.08
+    ],
+    "Collar": [
+      0.62,
+      -0.55,
+      -0.08
+    ],
+    "RotorA": [
+      -143,
+      -10,
+      10
+    ],
+    "RotorB": [
+      -88,
+      -10,
+      10
+    ],
+    "StationWorld": [
+      0,
+      0,
+      0
+    ],
+    "AntennaAssembly": [
+      15,
+      0,
+      32
+    ],
+    "Feed": [
+      0,
+      0,
+      0
+    ],
+    "Mast": [
+      15,
+      -7,
+      33
+    ],
+    "Boom": [
+      15,
+      0,
+      33
+    ],
+    "HatchL": [
+      7,
+      8.2,
+      40
+    ],
+    "HatchR": [
+      23,
+      8.2,
+      40
+    ],
+    "Petal0": [
+      1.2,
+      0.0,
+      0
+    ],
+    "Petal1": [
+      1.0392304845413265,
+      0.5999999999999999,
+      0
+    ],
+    "Petal2": [
+      0.6000000000000001,
+      1.0392304845413263,
+      0
+    ],
+    "Petal3": [
+      7.347880794884119e-17,
+      1.2,
+      0
+    ],
+    "Petal4": [
+      -0.5999999999999998,
+      1.0392304845413265,
+      0
+    ],
+    "Petal5": [
+      -1.0392304845413265,
+      0.5999999999999999,
+      0
+    ],
+    "Petal6": [
+      -1.2,
+      1.4695761589768238e-16,
+      0
+    ],
+    "Petal7": [
+      -1.0392304845413265,
+      -0.5999999999999996,
+      0
+    ],
+    "Petal8": [
+      -0.6000000000000005,
+      -1.039230484541326,
+      0
+    ],
+    "Petal9": [
+      -2.2043642384652356e-16,
+      -1.2,
+      0
+    ],
+    "Petal10": [
+      0.6000000000000001,
+      -1.0392304845413263,
+      0
+    ],
+    "Petal11": [
+      1.039230484541326,
+      -0.6000000000000005,
+      0
+    ]
+  },
+  "parents": {
+    "Feed": "AntennaAssembly",
+    "Petal0": "AntennaAssembly",
+    "Petal1": "AntennaAssembly",
+    "Petal2": "AntennaAssembly",
+    "Petal3": "AntennaAssembly",
+    "Petal4": "AntennaAssembly",
+    "Petal5": "AntennaAssembly",
+    "Petal6": "AntennaAssembly",
+    "Petal7": "AntennaAssembly",
+    "Petal8": "AntennaAssembly",
+    "Petal9": "AntennaAssembly",
+    "Petal10": "AntennaAssembly",
+    "Petal11": "AntennaAssembly"
+  },
+  "camera_fov": 65,
+  "station_anchor": [
+    218,
+    -10,
+    10
+  ],
+  "station_mapping": "Unity (X-218,Z-10,Y--10)",
+  "rotor_rpm": 1.8,
+  "station_context": {
+    "position": [
+      0,
+      0,
+      0
+    ],
+    "yaw": 65,
+    "scale": 1
+  },
+  "rotor_local_axis": [
+    1,
+    0,
+    0
+  ],
+  "source_station_meshes": 548,
+  "shared_service_parts": [
+    "IntegratedServiceCabinet",
+    "StationPanelMount",
+    "ProtectedPowerAndDataTrunk",
+    "ReserveStowageBay"
+  ],
+  "antenna_count": 2,
+  "damaged_antenna": "A",
+  "reserve_antenna": "B",
+  "reflector_diameter_m": 34,
+  "reserve_travel_m": 20,
+  "reserve_outreach_m": 4,
+  "folded_angle": 100,
+  "petal_axes": [
+    [
+      -0.0,
+      1.0,
+      0
+    ],
+    [
+      -0.49999999999999994,
+      0.8660254037844387,
+      0
+    ],
+    [
+      -0.8660254037844386,
+      0.5000000000000001,
+      0
+    ],
+    [
+      -1.0,
+      6.123233995736766e-17,
+      0
+    ],
+    [
+      -0.8660254037844387,
+      -0.4999999999999998,
+      0
+    ],
+    [
+      -0.49999999999999994,
+      -0.8660254037844387,
+      0
+    ],
+    [
+      -1.2246467991473532e-16,
+      -1.0,
+      0
+    ],
+    [
+      0.4999999999999997,
+      -0.8660254037844388,
+      0
+    ],
+    [
+      0.8660254037844385,
+      -0.5000000000000004,
+      0
+    ],
+    [
+      1.0,
+      -1.8369701987210297e-16,
+      0
+    ],
+    [
+      0.8660254037844386,
+      0.5000000000000001,
+      0
+    ],
+    [
+      0.5000000000000004,
+      0.8660254037844384,
+      0
+    ]
+  ],
+  "maintenance_platform": false,
+  "modules": [
+    "SM_EVA_AntennaSpindle",
+    "SM_EVA_BaffleGrip",
+    "SM_EVA_BaffleLamp",
+    "SM_EVA_BayBusLamp0",
+    "SM_EVA_BayBusLamp1",
+    "SM_EVA_BayBusLamp2",
+    "SM_EVA_BayBusLamp3",
+    "SM_EVA_BayonetCollar",
+    "SM_EVA_BayonetGrip",
+    "SM_EVA_Chassis",
+    "SM_EVA_CollarLamp",
+    "SM_EVA_CoverGrip",
+    "SM_EVA_CoverRails",
+    "SM_EVA_CurvedBaffleRail",
+    "SM_EVA_ElasticGuard",
+    "SM_EVA_EndZoneHint",
+    "SM_EVA_HeaderAndFiducials",
+    "SM_EVA_HeavyModule",
+    "SM_EVA_IntegratedServiceCabinet",
+    "SM_EVA_KnobBody0",
+    "SM_EVA_KnobBody1",
+    "SM_EVA_KnobGrip0",
+    "SM_EVA_KnobGrip1",
+    "SM_EVA_KnobLamp0",
+    "SM_EVA_KnobLamp1",
+    "SM_EVA_LatchHint",
+    "SM_EVA_LockRing",
+    "SM_EVA_ModuleGrip",
+    "SM_EVA_ModuleGuide",
+    "SM_EVA_ModuleLamp",
+    "SM_EVA_PanelPowerLamp0",
+    "SM_EVA_PanelPowerLamp1",
+    "SM_EVA_PanelPowerLamp2",
+    "SM_EVA_PanelPowerLamp3",
+    "SM_EVA_PanelPowerLamp4",
+    "SM_EVA_PanelPowerLamp5",
+    "SM_EVA_ProtectedPowerAndDataTrunk",
+    "SM_EVA_ReserveAntennaAssembly",
+    "SM_EVA_ReserveBoom",
+    "SM_EVA_ReserveFeed",
+    "SM_EVA_ReserveHatchL",
+    "SM_EVA_ReserveHatchR",
+    "SM_EVA_ReserveMast",
+    "SM_EVA_ReservePetal0",
+    "SM_EVA_ReservePetal1",
+    "SM_EVA_ReservePetal10",
+    "SM_EVA_ReservePetal11",
+    "SM_EVA_ReservePetal2",
+    "SM_EVA_ReservePetal3",
+    "SM_EVA_ReservePetal4",
+    "SM_EVA_ReservePetal5",
+    "SM_EVA_ReservePetal6",
+    "SM_EVA_ReservePetal7",
+    "SM_EVA_ReservePetal8",
+    "SM_EVA_ReservePetal9",
+    "SM_EVA_ReserveStatusLamp",
+    "SM_EVA_ReserveStowageBay",
+    "SM_EVA_RingGrip",
+    "SM_EVA_RingLamp",
+    "SM_EVA_RingProgress0",
+    "SM_EVA_RingProgress1",
+    "SM_EVA_RingProgress10",
+    "SM_EVA_RingProgress11",
+    "SM_EVA_RingProgress2",
+    "SM_EVA_RingProgress3",
+    "SM_EVA_RingProgress4",
+    "SM_EVA_RingProgress5",
+    "SM_EVA_RingProgress6",
+    "SM_EVA_RingProgress7",
+    "SM_EVA_RingProgress8",
+    "SM_EVA_RingProgress9",
+    "SM_EVA_RingSeat",
+    "SM_EVA_SectorFixture0",
+    "SM_EVA_SectorFixture1",
+    "SM_EVA_SectorFixture2",
+    "SM_EVA_SectorFixture3",
+    "SM_EVA_ServiceCover",
+    "SM_EVA_SpindleRailsAndSocket",
+    "SM_EVA_StationPanelMount",
+    "SM_EVA_Station_RotorA",
+    "SM_EVA_Station_RotorB",
+    "SM_EVA_Station_StationWorld"
+  ]
+}

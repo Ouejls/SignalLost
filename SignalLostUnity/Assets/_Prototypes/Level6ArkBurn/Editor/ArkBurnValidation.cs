@@ -101,7 +101,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn.Editor
                 Capture(visuals.mainCamera, "l6-slew-demo.png");
                 Enter(ArkBurnLevel.Stage.ThrottleMaxQ);
                 Tick();
-                Check(demo.gameObject.activeInHierarchy, "MAX-Q tutorial must be visible even while waiting for phone");
+                Check(demo.gameObject.activeInHierarchy, "最大结构载荷 tutorial must be visible even while waiting for phone");
                 level.SelectArmSource(SignalLost.Core.Arm.ArmInputRouter.InputSource.KeyboardMouse);
                 typeof(ArkBurnPhoneInput).GetMethod("Update", Private).Invoke(level.phoneInput, null);
                 level.hud.SetSlewHud(false, Vector2.zero, 0f, 0f, 0f, 0f, false);
