@@ -1,79 +1,41 @@
-// 终局关「方舟转向与点火」的大屏居中化 HUD（强化巨物重量与难度反馈）：
-//   - 阶段 1：3 根剪力销断裂计数 + 实时扭矩蓄力条
-//   - 阶段 2：真真空角速度读数（提示提前反打刹停）+ 实时船体结构应力条（满 100% 触发过载泄压警示）
-//   - 阶段 3：液压推杆实际进度 vs 手机指令位置、60% 物理限位锁提示、最大结构载荷 抗偏矩绿区与偏出警告
-
 using SignalLost.Core.Arm;
+using SignalLost.Core.UI;
+using SignalLost.Prototypes.Level1Maintenance;
 using SignalLost.Prototypes.Level4Eva;
 using SignalLost.Prototypes.PhoneTerminal;
 using UnityEngine;
-using SignalLost.Core.UI;
 using UnityEngine.UI;
 
 namespace SignalLost.Prototypes.Level6ArkBurn
 {
+    /// <summary>One task, one instrument: the terminal's flight modes share L1's HUD language.</summary>
     public sealed class ArkBurnHud : MonoBehaviour
     {
-        private static readonly string[] StepLabels = { "01 飞轮蓄速抛离", "02 万吨惯性转向", "03 破锁推满点火" };
-
         private ArkBurnLevel level;
         private CoreHud core;
         private Font font;
-        private RectTransform root;
-
-        // 顶部居中主目标
-
-        // 阶段 1：准星 + 剪力销/扭矩卡
-        private RectTransform reticleRect;
-        private Image reticleRing;
-        private Text gripLabel;
-        private RectTransform crankCard;
-        private Text crankTitleText;
-        private Image crankTorqueFill;
-
-        // 阶段 2：真空惯性转向 HUD + 实时结构应力槽
-        private RectTransform slewRoot;
-        private Image slewBracket;
-        private Text slewLockText;
-        private Text slewVelText;
-        private RectTransform slewArrowPivot;
-        private Image slewArrowHead;
-        private Image stressFillLeft, stressFillRight;
-        private Text stressCaption;
-
-        // 阶段 3：推杆动效 + 液压滞后推力表 + 最大结构载荷 配平框
-        private RectTransform throttleHudRoot;
-        private RectTransform guideCard;
+        private RectTransform root, instrumentRoot, settingsPanel, connectionPanel, guideRoot, trimLane;
+        private Text settingsStatusText, connectionText, helpLine, trimText, interruptionText;
+        private Image trimDot;
+        private const float TrimWidth = 760f;
+        private const float TrimHeight = 44f;
+        private RectTransform trimZone, direction;
         private ArkBurnPhoneGuideGraphic phoneGuide;
-        private Text phoneGuideCaption;
-        private Text thrustBigText;
-        private Text thrustSubText;
-        private Image thrustBarFill;
-        private RectTransform commandMarker;
-        private RectTransform trimBox;
-        private Image trimBoxBorder;
-        private Text trimLabelText;
-        private RectTransform trimDot;
-
-        // 中央反馈
-        private RectTransform centerCard;
-        private string hint, toast;
-        private Color toastColor;
-        private Text centerText;
-
-        // 工作人员面板
-        private RectTransform settingsPanel, connectionPanel;
-        private Text settingsStatusText, connectionText, helpLine;
-        private bool settingsOpen, connectionOpen;
-
-        // 全屏与结局层
+        private MaintenanceTaskBanner taskBanner;
+        private ArkBurnInstrument instrument;
+        private ArkBurnFlightDemo flightDemo;
+        private bool settingsOpen, connectionOpen, gameplayVisible = true;
+        private bool focused, held, flywheelVisible, slewVisible, throttleVisible, showTrim, showGuide, calibratingBefore;
+        private string targetName, taskKey, objective, interruption;
+        private float flywheelSpeed, command, thrust, pitch, angleError, angularSpeed, lockProgress, stress, trim, trimLimit;
+        private float tolerance, maxLockSpeed, completionUntil, calibrationUntil;
+        private bool cooldown, engaged, waitingPin;
+        private Vector2 escapeDirection;
+        private ArkBurnInstrument.Reading completion;
         private RawImage noiseOverlay;
         private Texture2D noiseTexture;
-        private Image flashOverlay;
-        private Image blackOverlay;
-        private Text endingTitleText;
-        private Text endingSubText;
-        private ArkBurnFlightDemo flightDemo;
+        private Image flashOverlay, blackOverlay;
+        private Text endingTitleText, endingSubText;
         private float shotFade, fxBlack;
 
         private void Awake()
@@ -81,13 +43,14 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             level = GetComponent<ArkBurnLevel>();
             font = CoreHud.Typeface;
             root = (RectTransform)CoreHud.CreateCanvas(transform, "ArkBurnHUD", null, 20, true).transform;
-
             BuildNoiseLayer();
             core = CoreHud.Build(root);
-            BuildStage1Widgets();
-            BuildStage2SlewHud();
-            BuildStage3ThrottleHud();
-            BuildCenterFeedback();
+            root.Find("Feedback").gameObject.SetActive(false);
+            taskBanner = core.Header.gameObject.AddComponent<MaintenanceTaskBanner>();
+            taskBanner.LevelTitle = "第四关 · 方舟点火";
+            taskBanner.CalibrationTitle = "ARK-04 / 机械臂校准";
+            taskBanner.Initialize();
+            BuildInstrument();
             BuildControls();
             flightDemo = ArkBurnFlightDemo.Create(root);
             BuildEndingLayer();
@@ -125,177 +88,49 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             noiseOverlay.raycastTarget = false;
         }
 
-        private void BuildStage1Widgets()
+        private void BuildInstrument()
         {
-            var rGo = new GameObject("HandReticle", typeof(RectTransform), typeof(Image));
-            reticleRect = (RectTransform)rGo.transform;
-            reticleRect.SetParent(root, false);
-            reticleRect.anchorMin = reticleRect.anchorMax = Vector2.zero;
-            reticleRect.sizeDelta = new Vector2(46f, 46f);
-            reticleRing = rGo.GetComponent<Image>();
-            reticleRing.color = EvaPalette.Info;
-            reticleRing.raycastTarget = false;
-            gripLabel = core.CreateGripLabel();
-            gripLabel.enabled = false;
-
-            crankCard = Panel(root, "CrankCard", new Vector2(0.5f, 0.5f), new Vector2(0f, -165f), new Vector2(510f, 94f));
-            crankTitleText = Label(crankCard, "Text", "重型飞轮转速 0%", 25, EvaPalette.Info, new Vector2(0f, -12f), new Vector2(490f, 34f));
-            var barBg = Panel(crankCard, "TorqueBg", new Vector2(0.5f, 0f), new Vector2(0f, 16f), new Vector2(266f, 18f));
-            barBg.GetComponent<Image>().color = new Color(0.12f, 0.18f, 0.21f, 0.95f);
-            var fillGo = new GameObject("Fill", typeof(RectTransform), typeof(Image));
-            var fRect = (RectTransform)fillGo.transform;
-            fRect.SetParent(barBg, false);
-            fRect.anchorMin = Vector2.zero;
-            fRect.anchorMax = new Vector2(0f, 1f);
-            fRect.pivot = new Vector2(0f, 0.5f);
-            fRect.offsetMin = fRect.offsetMax = Vector2.zero;
-            crankTorqueFill = fillGo.GetComponent<Image>();
-            crankTorqueFill.color = EvaPalette.Warn;
-            crankTorqueFill.raycastTarget = false;
-            crankCard.gameObject.SetActive(false);
-        }
-
-        private void BuildStage2SlewHud()
-        {
-            slewRoot = new GameObject("SlewHUD", typeof(RectTransform)).GetComponent<RectTransform>();
-            slewRoot.SetParent(root, false);
-            slewRoot.anchorMin = Vector2.zero;
-            slewRoot.anchorMax = Vector2.one;
-            slewRoot.offsetMin = slewRoot.offsetMax = Vector2.zero;
-
-            var bracketGo = new GameObject("CenterBracket", typeof(RectTransform), typeof(Image));
-            var bRect = (RectTransform)bracketGo.transform;
-            bRect.SetParent(slewRoot, false);
-            bRect.anchorMin = bRect.anchorMax = new Vector2(0.5f, 0.5f);
-            bRect.sizeDelta = new Vector2(180f, 180f);
-            slewBracket = bracketGo.GetComponent<Image>();
-            slewBracket.color = new Color(EvaPalette.Info.r, EvaPalette.Info.g, EvaPalette.Info.b, 0.2f);
-            slewBracket.raycastTarget = false;
-
-            slewLockText = Label(slewRoot, "SlewLock", "", 29, EvaPalette.White, new Vector2(0f, -135f), new Vector2(680f, 44f), anchorCenter: true);
-            slewVelText = Label(slewRoot, "SlewVel", "", 22, EvaPalette.Info, new Vector2(0f, -176f), new Vector2(680f, 34f), anchorCenter: true);
-
-            slewArrowPivot = new GameObject("EscapeArrowPivot", typeof(RectTransform)).GetComponent<RectTransform>();
-            slewArrowPivot.SetParent(slewRoot, false);
-            slewArrowPivot.anchorMin = slewArrowPivot.anchorMax = new Vector2(0.5f, 0.5f);
-            slewArrowPivot.sizeDelta = Vector2.zero;
-
-            var arrowGo = new GameObject("ArrowHead", typeof(RectTransform), typeof(Image));
-            var aRect = (RectTransform)arrowGo.transform;
-            aRect.SetParent(slewArrowPivot, false);
-            aRect.anchoredPosition = new Vector2(0f, 148f);
-            aRect.sizeDelta = new Vector2(24f, 52f);
-            slewArrowHead = arrowGo.GetComponent<Image>();
-            slewArrowHead.color = EvaPalette.Info;
-            slewArrowHead.raycastTarget = false;
-
-            // 中央偏两侧的结构应力槽（可视化蓄满过程，满 100% 泄压弹歪）
-            stressFillLeft = MakeStressMeter(slewRoot, "StressLeft", new Vector2(0.5f, 0.5f), new Vector2(-430f, 0f));
-            stressFillRight = MakeStressMeter(slewRoot, "StressRight", new Vector2(0.5f, 0.5f), new Vector2(430f, 0f));
-            stressCaption = Label(slewRoot, "StressCaption", "船体结构应力 0%", 20, EvaPalette.Warn, new Vector2(0f, 165f), new Vector2(420f, 32f), anchorCenter: true);
-            slewRoot.gameObject.SetActive(false);
-        }
-
-        private Image MakeStressMeter(Transform parent, string name, Vector2 anchor, Vector2 pos)
-        {
-            var bg = Panel(parent, name, anchor, pos, new Vector2(20f, 300f));
-            bg.pivot = new Vector2(0.5f, 0.5f);
-            bg.GetComponent<Image>().color = new Color(0.08f, 0.13f, 0.16f, 0.85f);
-            var fillGo = new GameObject("Fill", typeof(RectTransform), typeof(Image));
-            var fr = (RectTransform)fillGo.transform;
-            fr.SetParent(bg, false);
-            fr.anchorMin = Vector2.zero;
-            fr.anchorMax = new Vector2(1f, 0f);
-            fr.pivot = new Vector2(0.5f, 0f);
-            fr.offsetMin = fr.offsetMax = Vector2.zero;
-            var img = fillGo.GetComponent<Image>();
-            img.color = EvaPalette.Warn;
-            img.raycastTarget = false;
-            return img;
-        }
-
-        private void BuildStage3ThrottleHud()
-        {
-            throttleHudRoot = new GameObject("ThrottleHUD", typeof(RectTransform)).GetComponent<RectTransform>();
-            throttleHudRoot.SetParent(root, false);
-            throttleHudRoot.anchorMin = Vector2.zero;
-            throttleHudRoot.anchorMax = Vector2.one;
-            throttleHudRoot.offsetMin = throttleHudRoot.offsetMax = Vector2.zero;
-
-            guideCard = Panel(throttleHudRoot, "PhoneGuideCard", new Vector2(0.5f, 0.5f), new Vector2(375f, -35f), new Vector2(325f, 255f));
-            var gGo = new GameObject("PhoneGraphic", typeof(RectTransform), typeof(CanvasRenderer), typeof(ArkBurnPhoneGuideGraphic));
-            var gRect = (RectTransform)gGo.transform;
-            gRect.SetParent(guideCard, false);
-            gRect.anchorMin = gRect.anchorMax = new Vector2(0.5f, 0.5f);
-            gRect.anchoredPosition = new Vector2(0f, 24f);
-            gRect.sizeDelta = new Vector2(190f, 150f);
-            phoneGuide = gGo.GetComponent<ArkBurnPhoneGuideGraphic>();
+            instrumentRoot = Node(root, "FlightInstrument", Vector2.zero, new Vector2(640, 280));
+            instrumentRoot.localScale = Vector3.one * MaintenanceArcIndicator.InstrumentScale;
+            instrument = instrumentRoot.gameObject.AddComponent<ArkBurnInstrument>();
+            instrument.raycastTarget = false;
+            trimLane = Panel(root, "TrimLane", new Vector2(.5f, .5f), new Vector2(0, 238), new Vector2(TrimWidth, TrimHeight));
+            trimLane.GetComponent<Image>().color = new Color(.055f, .065f, .075f, .72f);
+            trimZone = Panel(trimLane, "AllowedTrim", new Vector2(.5f, .5f), Vector2.zero, new Vector2(230, TrimHeight));
+            trimZone.GetComponent<Image>().color = new Color(.4f, 1, .55f, .32f);
+            trimDot = Panel(trimLane, "ActualTrim", new Vector2(.5f, .5f), Vector2.zero, new Vector2(10, 64)).GetComponent<Image>();
+            trimText = InstrumentLabel(root, "TrimLabel", new Vector2(0, 291), new Vector2(800, 38));
+            direction = Node(root, "EscapeDirection", Vector2.zero, new Vector2(48, 52));
+            var arrow = direction.gameObject.AddComponent<ArkBurnDirectionGraphic>();
+            arrow.raycastTarget = false;
+            arrow.color = MaintenanceHud.Cyan;
+            guideRoot = Node(root, "PhonePickupGuide", new Vector2(0, -320), new Vector2(190, 115));
+            guideRoot.gameObject.AddComponent<CanvasRenderer>();
+            phoneGuide = guideRoot.gameObject.AddComponent<ArkBurnPhoneGuideGraphic>();
+            phoneGuide.color = MaintenanceHud.Cyan;
             phoneGuide.raycastTarget = false;
-            phoneGuideCaption = Label(guideCard, "Caption", "立起手机 · 啮合推杆", 23, EvaPalette.Info, new Vector2(0f, -198f), new Vector2(304f, 44f));
-
-            var thrustCard = Panel(throttleHudRoot, "ThrustCard", new Vector2(0.5f, 0.5f), new Vector2(-375f, -35f), new Vector2(310f, 210f));
-            Label(thrustCard, "Label", "MAIN DRIVE HYDRAULIC", 18, EvaPalette.Muted, new Vector2(0f, -14f), new Vector2(280f, 26f));
-            thrustBigText = Label(thrustCard, "Pct", "0%", 62, EvaPalette.White, new Vector2(0f, -44f), new Vector2(280f, 72f));
-            thrustSubText = Label(thrustCard, "Sub", "指令目标 0%", 20, EvaPalette.Info, new Vector2(0f, -122f), new Vector2(280f, 28f));
-
-            var barBg = Panel(thrustCard, "BarBg", new Vector2(0.5f, 0f), new Vector2(0f, 24f), new Vector2(262f, 22f));
-            barBg.GetComponent<Image>().color = new Color(0.12f, 0.18f, 0.21f, 0.95f);
-            var fillGo = new GameObject("Fill", typeof(RectTransform), typeof(Image));
-            var fRect = (RectTransform)fillGo.transform;
-            fRect.SetParent(barBg, false);
-            fRect.anchorMin = Vector2.zero;
-            fRect.anchorMax = new Vector2(0f, 1f);
-            fRect.pivot = new Vector2(0f, 0.5f);
-            fRect.offsetMin = fRect.offsetMax = Vector2.zero;
-            thrustBarFill = fillGo.GetComponent<Image>();
-            thrustBarFill.color = EvaPalette.Info;
-            thrustBarFill.raycastTarget = false;
-
-            // 60% 限位刻度线
-            var stopMark = new GameObject("RedlineMark", typeof(RectTransform), typeof(Image));
-            var sRect = (RectTransform)stopMark.transform;
-            sRect.SetParent(barBg, false);
-            sRect.anchorMin = new Vector2(0.6f, 0f);
-            sRect.anchorMax = new Vector2(0.6f, 1f);
-            sRect.sizeDelta = new Vector2(4f, 8f);
-            stopMark.GetComponent<Image>().color = EvaPalette.Bad;
-            stopMark.GetComponent<Image>().raycastTarget = false;
-
-            // 青色手机指令游标（实时显示玩家手机目标 vs 沉重铁杆追赶的滞后差！）
-            var cmdGo = new GameObject("CommandMarker", typeof(RectTransform), typeof(Image));
-            commandMarker = (RectTransform)cmdGo.transform;
-            commandMarker.SetParent(barBg, false);
-            commandMarker.anchorMin = new Vector2(0f, 0.5f);
-            commandMarker.anchorMax = new Vector2(0f, 0.5f);
-            commandMarker.sizeDelta = new Vector2(8f, 34f);
-            cmdGo.GetComponent<Image>().color = EvaPalette.Info;
-            cmdGo.GetComponent<Image>().raycastTarget = false;
-
-            // 60%→100% 最大结构载荷 抗偏矩配平框
-            trimBox = Panel(throttleHudRoot, "TrimBox", new Vector2(0.5f, 0.5f), new Vector2(0f, 165f), new Vector2(440f, 62f));
-            trimBoxBorder = trimBox.GetComponent<Image>();
-            trimBoxBorder.color = new Color(0.08f, 0.30f, 0.20f, 0.78f);
-            trimLabelText = Label(trimBox, "TrimLabel", "最大结构载荷 · 推力配平", 19, EvaPalette.White, new Vector2(0f, 38f), new Vector2(420f, 28f));
-            var dotGo = new GameObject("TrimDot", typeof(RectTransform), typeof(Image));
-            trimDot = (RectTransform)dotGo.transform;
-            trimDot.SetParent(trimBox, false);
-            trimDot.anchorMin = trimDot.anchorMax = new Vector2(0.5f, 0.5f);
-            trimDot.sizeDelta = new Vector2(30f, 30f);
-            dotGo.GetComponent<Image>().color = EvaPalette.Good;
-            dotGo.GetComponent<Image>().raycastTarget = false;
-            trimBox.gameObject.SetActive(false);
-
-            throttleHudRoot.gameObject.SetActive(false);
+            interruptionText = InstrumentLabel(root, "InputInterrupted", new Vector2(0, -355), new Vector2(1000, 76));
+            var backing = interruptionText.gameObject.AddComponent<Shadow>();
+            backing.effectColor = new Color(.02f, .03f, .04f, .95f);
+            backing.effectDistance = new Vector2(2, -2);
+            helpLine = Label(root, "Help", "R 重置 · C 校准手机 · Shift+C 校准手势 · Shift+K 跳步 · Tab 切输入 · W/S 推杆 A/D 配平 · F8 跳关 · F10 待机", 17, EvaPalette.Muted, new Vector2(0, -504), new Vector2(1500, 32), true);
         }
 
-        private void BuildCenterFeedback()
+        private Text InstrumentLabel(Transform parent, string name, Vector2 at, Vector2 size)
         {
-            centerCard = Panel(root, "CenterCard", new Vector2(0.5f, 0.5f), new Vector2(0f, 20f), new Vector2(780f, 180f));
-            centerText = Label(centerCard, "Msg", "", 30, EvaPalette.White, new Vector2(0f, -20f), new Vector2(730f, 140f));
-            centerText.alignment = TextAnchor.MiddleCenter;
-            centerCard.gameObject.SetActive(false);
+            var text = Label(parent, name, "", 25, MaintenanceHud.Cyan, at, size, true);
+            text.alignment = TextAnchor.MiddleCenter;
+            return text;
+        }
 
-            helpLine = Label(root, "Help", "R 重置 · C 校准手机 · Shift+C 校准手势 · Shift+K 跳步 · Tab 切手势/键鼠/触屏 · W/S 推杆 A/D 配平 · F8 跳关 · F10 返回待机", 17, EvaPalette.Muted, new Vector2(0f, -504f), new Vector2(1500f, 32f), anchorCenter: true);
+        private static RectTransform Node(Transform parent, string name, Vector2 at, Vector2 size)
+        {
+            var rect = (RectTransform)new GameObject(name, typeof(RectTransform)).transform;
+            rect.SetParent(parent, false);
+            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(.5f, .5f);
+            rect.anchoredPosition = at;
+            rect.sizeDelta = size;
+            return rect;
         }
 
         private void BuildControls()
@@ -343,201 +178,204 @@ namespace SignalLost.Prototypes.Level6ArkBurn
 
         public void SetGameplayVisible(bool visible)
         {
+            gameplayVisible = visible;
             core.Header.gameObject.SetActive(visible);
-            if (!visible)
+            instrumentRoot.gameObject.SetActive(visible);
+            if (visible)
             {
-                if (reticleRect != null) reticleRect.gameObject.SetActive(false);
-                if (gripLabel != null) gripLabel.enabled = false;
-                if (crankCard != null) crankCard.gameObject.SetActive(false);
-                if (slewRoot != null) slewRoot.gameObject.SetActive(false);
-                if (throttleHudRoot != null) throttleHudRoot.gameObject.SetActive(false);
-                hint = toast = null;
-                core.SetFeedback(null, null, toastColor);
-                if (centerCard != null) centerCard.gameObject.SetActive(false);
-            }
-        }
-
-        public void SetHeader(string objective, int activeStepIndex)
-        {
-            core.Stage.text = activeStepIndex >= 0 && activeStepIndex < StepLabels.Length
-                ? "04  /  方舟转向与点火     " + StepLabels[activeStepIndex] : "04  /  方舟转向与点火";
-            core.Objective.text = objective;
-        }
-
-        public void SetCenterMessage(string message)
-        {
-            var show = !string.IsNullOrEmpty(message);
-            centerCard.gameObject.SetActive(show);
-            if (show) centerText.text = message;
-        }
-
-        public void SetHint(string message)
-        {
-            hint = message;
-            core.SetFeedback(hint, toast, toastColor);
-        }
-
-        public void SetToast(string message, Color color)
-        {
-            toast = message;
-            toastColor = color;
-            core.SetFeedback(hint, toast, toastColor);
-        }
-
-        public void SetReticle(bool visible, Vector2 viewportPos, bool hovering, bool grabbing, string targetName = null)
-        {
-            reticleRect.gameObject.SetActive(visible);
-            if (!visible)
-            {
-                if (gripLabel != null) gripLabel.enabled = false;
-                return;
-            }
-            reticleRect.anchoredPosition = Vector2.Scale(viewportPos, root.rect.size);
-            reticleRing.color = grabbing ? EvaPalette.Grip : (hovering ? EvaPalette.Good : EvaPalette.Info);
-            var size = grabbing ? 30f : (hovering ? 54f : 42f);
-            reticleRect.sizeDelta = new Vector2(size, size);
-
-            if (gripLabel != null)
-            {
-                var input = level != null ? level.arm : null;
-                var weak = input != null && input.WeakSignal;
-                var text = weak ? "机械臂信号弱"
-                    : string.IsNullOrEmpty(targetName) ? ""
-                    : grabbing ? "抓住 · " + targetName
-                    : hovering ? GrabVerb(input) + " · " + targetName
-                    : "";
-                core.PlaceGrip(gripLabel, reticleRect, text, grabbing || weak ? EvaPalette.Warn : EvaPalette.Info);
-            }
-        }
-
-        private static string GrabVerb(ArmInputRouter input) => input?.Source switch
-        {
-            ArmInputRouter.InputSource.KeyboardMouse => "按住左键",
-            ArmInputRouter.InputSource.PhoneTouch => "按住触摸区",
-            _ => "握拳抓取",
-        };
-
-        public void SetFlywheelHud(bool visible, float heavySpeed01, float smallInput01)
-        {
-            crankCard.gameObject.SetActive(visible);
-            if (!visible) return;
-            var pct = Mathf.RoundToInt(Mathf.Clamp01(heavySpeed01) * 100f);
-            crankTitleText.text = heavySpeed01 >= 0.78f
-                ? $"重型飞轮转速 {pct}% · 即将达到临界脱离！"
-                : (smallInput01 > 0.35f ? $"重型飞轮转速 {pct}% · 加速中" : $"重型飞轮转速 {pct}% · 加快摇动小手轮");
-            crankTitleText.color = heavySpeed01 >= 0.78f ? EvaPalette.Good : (smallInput01 > 0.35f ? EvaPalette.Info : EvaPalette.Warn);
-            crankTorqueFill.rectTransform.anchorMax = new Vector2(Mathf.Clamp01(heavySpeed01), 1f);
-            crankTorqueFill.color = heavySpeed01 >= 0.78f ? EvaPalette.Good : EvaPalette.Info;
-        }
-
-        public void SetSlewHud(bool visible, Vector2 dirToEscape, float angleErrorDeg, float angularSpeed, float lockProgress01, float stressLoad01, bool blowoutCooldown)
-        {
-            slewRoot.gameObject.SetActive(visible);
-            if (!visible) return;
-
-            var aligned = lockProgress01 > 0.01f;
-            slewBracket.color = blowoutCooldown
-                ? new Color(EvaPalette.Bad.r, EvaPalette.Bad.g, EvaPalette.Bad.b, 0.35f)
-                : (aligned
-                    ? new Color(EvaPalette.Good.r, EvaPalette.Good.g, EvaPalette.Good.b, 0.38f)
-                    : new Color(EvaPalette.Info.r, EvaPalette.Info.g, EvaPalette.Info.b, 0.18f));
-
-            var showArrow = angleErrorDeg > 8f && dirToEscape.sqrMagnitude > 1e-4f;
-            slewArrowPivot.gameObject.SetActive(showArrow);
-            if (showArrow)
-            {
-                var ang = Mathf.Atan2(dirToEscape.y, dirToEscape.x) * Mathf.Rad2Deg - 90f;
-                slewArrowPivot.localRotation = Quaternion.Euler(0f, 0f, ang);
-                slewArrowHead.color = stressLoad01 > 0.5f ? EvaPalette.Bad : EvaPalette.Info;
-            }
-
-            if (blowoutCooldown)
-            {
-                slewLockText.text = "⚠ 结构应力过载泄压！推进器冷却离线 · 保持惯性滑行";
-                slewLockText.color = EvaPalette.Bad;
-            }
-            else if (aligned)
-            {
-                slewLockText.text = $"航向惯性刹停锁相  {Mathf.RoundToInt(lockProgress01 * 100f)}%";
-                slewLockText.color = EvaPalette.Good;
+                taskBanner.ResetPresentation();
+                focused = held = flywheelVisible = slewVisible = throttleVisible = false;
+                completionUntil = calibrationUntil = 0;
+                calibratingBefore = false;
+                completion = default;
             }
             else
             {
-                slewLockText.text = $"距深空逃逸窗口  {angleErrorDeg:F0}°";
-                slewLockText.color = EvaPalette.White;
+                interruption = null;
+                flightDemo.gameObject.SetActive(false);
+                completionUntil = 0;
+                if (level.CurrentStage == ArkBurnLevel.Stage.SilenceBeat)
+                {
+                    // The simulation has already locked the lever. Show its final
+                    // result during the existing silence, without delaying ignition.
+                    HoldCompletion(Reading(100, 100, 1, "液压推力 / %", "手机指令 / %", "推杆已锁定 · 主引擎点火"));
+                    completionUntil = Time.unscaledTime + .45f;
+                    instrumentRoot.gameObject.SetActive(true);
+                    instrument.Present(completion, 1);
+                }
             }
-
-            slewVelText.text = angularSpeed > 5.5f
-                ? $"当前角速度 {angularSpeed:F1}°/s · 接近目标请提前反打刹停"
-                : $"当前角速度 {angularSpeed:F1}°/s（平稳）";
-            slewVelText.color = angularSpeed > 15f ? EvaPalette.Warn : EvaPalette.Info;
-
-            var s01 = Mathf.Clamp01(stressLoad01);
-            stressFillLeft.rectTransform.anchorMax = new Vector2(1f, s01);
-            stressFillRight.rectTransform.anchorMax = new Vector2(1f, s01);
-            var sCol = s01 > 0.72f ? EvaPalette.Bad : (s01 > 0.35f ? EvaPalette.Warn : EvaPalette.Info);
-            stressFillLeft.color = stressFillRight.color = sCol;
-            stressCaption.gameObject.SetActive(s01 > 0.08f || blowoutCooldown);
-            stressCaption.text = blowoutCooldown ? "⚠ 应急泄压中" : $"船体结构应力  {Mathf.RoundToInt(s01 * 100f)}%";
-            stressCaption.color = sCol;
+            SyncAuxiliaryVisibility(false, false, false);
+            interruptionText.gameObject.SetActive(false);
         }
 
-        public void SetThrottleHud(bool visible, bool showGuideCard, bool engaged, bool waitingPin, float actualThrust01, float command01, float phonePitchDeg, bool emphasizeStandUp, bool showTrim, float trimOffsetNorm, float trimLimitNorm)
+        public void SetHeader(string message, int activeStepIndex)
         {
-            throttleHudRoot.gameObject.SetActive(visible);
-            if (!visible) return;
-
-            guideCard.gameObject.SetActive(showGuideCard);
-            if (showGuideCard)
+            // Stage identity, not a changing percentage or count, triggers a banner transition.
+            taskKey = level.CurrentStage.ToString();
+            objective = level.CurrentStage switch
             {
-                phoneGuide.mode = engaged ? ArkBurnPhoneGuideGraphic.Mode.PushForward : ArkBurnPhoneGuideGraphic.Mode.StandUpright;
-                phoneGuide.emphasis = emphasizeStandUp ? 1.25f : 1f;
-                phoneGuide.SetVerticesDirty();
+                ArkBurnLevel.Stage.Jettison => "同向摇动手轮 · 抛离受损舱段",
+                ArkBurnLevel.Stage.JettisonDeparture => "舱段已脱离 · 前往推进操作台",
+                ArkBurnLevel.Stage.Slew => "倾斜手机转向，对准目标航向",
+                ArkBurnLevel.Stage.SafetyLatch => "下拉主点火安全总闸",
+                ArkBurnLevel.Stage.ThrottleDetent => "立起手机 · 啮合液压推杆",
+                ArkBurnLevel.Stage.ThrottlePreheat => "向前压平手机 · 推至 60% 限位",
+                ArkBurnLevel.Stage.RedlineOverride => "向右拔出红色限位销",
+                ArkBurnLevel.Stage.ThrottleMaxQ => "压满油门 · 左右倾斜配平",
+                _ => message,
+            };
+        }
 
+        // Only interrupted input gets a separate message. Routine instructions belong
+        // to the task and the instrument; transient success is held in the same arcs.
+        public void SetCenterMessage(string message) => interruption = message;
+        public void SetHint(string message) { }
+        public void SetToast(string message, Color color) { }
+
+        public void SetReticle(bool visible, Vector2 viewportPos, bool hovering, bool grabbing, string name = null)
+        {
+            focused = grabbing || (visible && hovering);
+            held = grabbing;
+            targetName = name;
+        }
+
+        public void SetFlywheelHud(bool visible, float heavySpeed01, float smallInput01)
+        {
+            flywheelVisible = visible;
+            flywheelSpeed = Mathf.Clamp01(heavySpeed01);
+            if (!visible && heavySpeed01 >= 1)
+                HoldCompletion(Reading(100, 100, 1, "飞轮转速 / %", "临界转速 / %", "临界转速已达成 · 舱段脱离", true));
+        }
+
+        public void SetSlewHud(bool visible, Vector2 dirToEscape, float angleErrorDeg, float speed,
+            float lockProgress01, float stressLoad01, bool blowoutCooldown, float lockTolerance = 8.5f, float lockMaxSpeed = 4.2f)
+        {
+            slewVisible = visible;
+            if (!visible) return;
+            escapeDirection = dirToEscape;
+            angleError = angleErrorDeg;
+            angularSpeed = speed;
+            lockProgress = lockProgress01;
+            stress = Mathf.Clamp01(stressLoad01);
+            cooldown = blowoutCooldown;
+            tolerance = lockTolerance;
+            maxLockSpeed = lockMaxSpeed;
+            if (lockProgress01 >= 1)
+            {
+                var done = SlewReading();
+                done.Caption = "航向已锁定";
+                HoldCompletion(done);
+            }
+        }
+
+        public void SetThrottleHud(bool visible, bool showGuideCard, bool isEngaged, bool pin,
+            float actualThrust01, float command01, float phonePitchDeg, bool emphasizeStandUp,
+            bool trimVisible, float trimOffsetNorm, float trimLimitNorm)
+        {
+            throttleVisible = visible;
+            if (!visible) return;
+            showGuide = showGuideCard && !pin && !trimVisible;
+            engaged = isEngaged;
+            waitingPin = pin;
+            thrust = Mathf.Clamp01(actualThrust01);
+            command = Mathf.Clamp01(command01);
+            pitch = phonePitchDeg;
+            showTrim = trimVisible;
+            trim = trimOffsetNorm;
+            trimLimit = trimLimitNorm;
+            phoneGuide.mode = engaged ? ArkBurnPhoneGuideGraphic.Mode.PushForward : ArkBurnPhoneGuideGraphic.Mode.StandUpright;
+            phoneGuide.emphasis = emphasizeStandUp ? 1.15f : 1;
+        }
+
+        private void HoldCompletion(ArkBurnInstrument.Reading value)
+        {
+            completion = value;
+            completionUntil = Time.unscaledTime + .65f;
+        }
+
+        private ArkBurnInstrument.Reading Reading(float left, float right, float fill, string leftLabel,
+            string rightLabel, string caption, bool reference = false)
+        {
+            return new ArkBurnInstrument.Reading
+            {
+                Focused = true, Held = held, Visible = true, Left = left, Right = right,
+                Fill = fill, LeftLabel = leftLabel, RightLabel = rightLabel, Caption = caption,
+                Thrust = level.CurrentStage is ArkBurnLevel.Stage.SafetyLatch or ArkBurnLevel.Stage.ThrottlePreheat
+                    or ArkBurnLevel.Stage.RedlineOverride or ArkBurnLevel.Stage.ThrottleMaxQ or ArkBurnLevel.Stage.SilenceBeat,
+                HalfSeparation = level.CurrentStage is ArkBurnLevel.Stage.Jettison or ArkBurnLevel.Stage.JettisonDeparture
+                    ? ArkBurnInstrument.FlywheelHalfSeparation : 0,
+                LeftColor = fill >= 1 ? MaintenanceHud.Good : MaintenanceHud.Cyan,
+                RightColor = reference || fill >= 1 ? MaintenanceHud.Good : MaintenanceHud.Cyan,
+            };
+        }
+
+        private ArkBurnInstrument.Reading SlewReading()
+        {
+            var value = Reading(angleError, angularSpeed, lockProgress, "航向误差 / °", "角速度 / °/s",
+                cooldown ? "推进器冷却 · 惯性滑行" : lockProgress > 0 ? $"保持稳定 · 锁相 {lockProgress * 100:000}%"
+                : "");
+            value.ShowLoad = true;
+            value.Load = stress;
+            value.Cooling = cooldown;
+            value.DecimalLeft = value.DecimalRight = true;
+            value.LeftColor = angleError <= tolerance ? MaintenanceHud.Good : MaintenanceHud.Cyan;
+            value.RightColor = angularSpeed <= maxLockSpeed ? MaintenanceHud.Good : MaintenanceHud.Cyan;
+            return value;
+        }
+
+        private ArkBurnInstrument.Reading CurrentReading()
+        {
+            if (Time.unscaledTime < completionUntil) return completion;
+            if (slewVisible) return SlewReading();
+            if (level.CurrentStage == ArkBurnLevel.Stage.SafetyLatch)
+            {
+                var latch = Reading(0, 0, 0, "液压推力 / %", "手机指令 / %", "安全总闸 · 向下拉 ↓");
+                latch.Focused = focused;
+                latch.IndependentFocus = true;
+                return latch;
+            }
+            if (throttleVisible)
+            {
                 if (waitingPin)
                 {
-                    phoneGuideCaption.text = "推杆已锁在 60% · 右手拔出红色限位销！";
-                    phoneGuideCaption.color = EvaPalette.Bad;
+                    var pin = Reading(thrust * 100, command * 100, thrust, "液压推力 / %", "手机指令 / %", "红色限位销 · 向右拔 →");
+                    pin.Focused = focused;
+                    pin.IndependentFocus = true;
+                    return pin;
                 }
-                else
+                if (!engaged)
                 {
-                    phoneGuideCaption.text = engaged ? "向前压平手机 · 推满液压油门" : $"立起手机 · 啮合推杆（{phonePitchDeg:F0}°）";
-                    phoneGuideCaption.color = engaged ? (actualThrust01 >= 0.6f ? EvaPalette.Bad : EvaPalette.Warn) : EvaPalette.Info;
+                    var pickup = Reading(pitch, level.detentMinPitchDeg, 0, "手机仰角 / °", "啮合起点 / °", "立起手机 · 进入啮合位", true);
+                    return pickup;
                 }
+                var value = Reading(thrust * 100, command * 100, thrust,
+                    "液压推力 / %", "手机指令 / %", showTrim ? "压满油门 · 保持配平" : "向前压平 · 液压推杆追随中");
+                // The command is a measurement, not the green target/limit reference.
+                value.RightColor = MaintenanceHud.Cyan;
+                if (showTrim)
+                {
+                    value.Trim = true;
+                    value.TrimAligned = Mathf.Abs(trim) <= trimLimit;
+                    value.Fill = thrust >= .996f ? 1 : Mathf.Min(value.Fill, .999f);
+                    value.LeftColor = thrust >= .996f ? MaintenanceHud.Good : MaintenanceHud.Cyan;
+                }
+                return value;
             }
-
-            var pct = Mathf.RoundToInt(Mathf.Clamp01(actualThrust01) * 100f);
-            var cmdPct = Mathf.RoundToInt(Mathf.Clamp01(command01) * 100f);
-            thrustBigText.text = $"{pct}%";
-            thrustBigText.color = actualThrust01 >= 0.6f ? EvaPalette.Bad : (engaged ? EvaPalette.White : EvaPalette.Muted);
-            thrustSubText.text = waitingPin
-                ? "⚠ 已撞 60% 机械限位锁"
-                : (engaged ? $"手机指令 {cmdPct}%  ·  液压追随中" : "等待竖起啮合");
-            thrustSubText.color = waitingPin ? EvaPalette.Bad : EvaPalette.Info;
-
-            thrustBarFill.rectTransform.anchorMax = new Vector2(Mathf.Clamp01(actualThrust01), 1f);
-            thrustBarFill.color = actualThrust01 >= 0.6f ? EvaPalette.Bad : (engaged ? EvaPalette.Warn : EvaPalette.Info);
-
-            commandMarker.gameObject.SetActive(engaged);
-            if (engaged)
+            if (flywheelVisible && (focused || held))
+                return Reading(flywheelSpeed * 100, 100, flywheelSpeed, "飞轮转速 / %", "临界转速 / %", "小手轮 · 持续同向画圈", true);
+            return new ArkBurnInstrument.Reading
             {
-                var cx = Mathf.Clamp01(command01);
-                commandMarker.anchorMin = commandMarker.anchorMax = new Vector2(cx, 0.5f);
-            }
+                Focused = focused, Held = held,
+                Caption = targetName == "安全总闸" ? "安全总闸 · 向下拉 ↓" : "红色限位销 · 向右拔 →",
+            };
+        }
 
-            trimBox.gameObject.SetActive(showTrim);
-            if (showTrim)
-            {
-                var inside = Mathf.Abs(trimOffsetNorm) <= trimLimitNorm;
-                trimBoxBorder.color = inside
-                    ? new Color(0.08f, 0.36f, 0.22f, 0.85f)
-                    : new Color(0.55f, 0.12f, 0.10f, 0.9f);
-                trimLabelText.text = inside ? "最大结构载荷 配平稳定 · 推力爬升中！" : "⚠ 航向偏歪 · 推力回落！反向倾斜掰回绿区";
-                trimLabelText.color = inside ? EvaPalette.Good : EvaPalette.Bad;
-                var clamped = Mathf.Clamp(trimOffsetNorm / Mathf.Max(0.2f, trimLimitNorm), -1.35f, 1.35f);
-                trimDot.anchoredPosition = new Vector2(clamped * 165f, 0f);
-                trimDot.GetComponent<Image>().color = inside ? EvaPalette.Good : EvaPalette.Bad;
-            }
+        private void SyncAuxiliaryVisibility(bool trimming, bool guide, bool arrow)
+        {
+            trimLane.gameObject.SetActive(trimming);
+            trimText.gameObject.SetActive(trimming);
+            guideRoot.gameObject.SetActive(guide);
+            direction.gameObject.SetActive(arrow);
         }
 
         public void SetScreenFx(float noiseAlpha, float flashAlpha, float blackAlpha)
@@ -553,7 +391,11 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             SetShotFade(shotFade);
         }
 
-        public void SetFlightDemo(ArkBurnLevel.Stage stage, float elapsed) => flightDemo?.SetElapsed(stage, elapsed);
+        public void SetFlightDemo(ArkBurnLevel.Stage stage, float elapsed)
+        {
+            if (gameplayVisible) flightDemo?.SetElapsed(stage, elapsed);
+            else flightDemo?.gameObject.SetActive(false);
+        }
 
         public void SetShotFade(float alpha)
         {
@@ -573,9 +415,56 @@ namespace SignalLost.Prototypes.Level6ArkBurn
 
         private void LateUpdate()
         {
-            if (core == null || core.StaffVisible || (!settingsOpen && !connectionOpen)) return;
-            settingsOpen = connectionOpen = false;
-            SyncPopups();
+            if (!core.StaffVisible && (settingsOpen || connectionOpen))
+            {
+                settingsOpen = connectionOpen = false;
+                SyncPopups();
+            }
+            if (!gameplayVisible)
+            {
+                instrumentRoot.gameObject.SetActive(level.CurrentStage == ArkBurnLevel.Stage.SilenceBeat && Time.unscaledTime < completionUntil);
+                return;
+            }
+            var handStage = level.CurrentStage is ArkBurnLevel.Stage.Jettison or ArkBurnLevel.Stage.SafetyLatch or ArkBurnLevel.Stage.RedlineOverride;
+            var calibrating = handStage && level.arm != null && level.arm.Source == ArmInputRouter.InputSource.Hand && !level.arm.Ready;
+            if (calibrating) calibrationUntil = 0;
+            else if (calibratingBefore && level.arm != null && level.arm.Source == ArmInputRouter.InputSource.Hand && level.arm.Ready)
+                calibrationUntil = Time.unscaledTime + .45f;
+            calibratingBefore = calibrating;
+            taskBanner.Present(calibrating, taskKey, objective ?? "准备方舟点火", Time.unscaledDeltaTime);
+            var calibrationVisible = calibrating || Time.unscaledTime < calibrationUntil;
+            var value = CurrentReading();
+            if (calibrationVisible)
+            {
+                var progress = calibrating ? level.arm.CalibrationProgress : 1;
+                value = Reading(progress * 100, progress * 100, progress, "校准 / %", "校准 / %",
+                    progress >= 1 ? "校准完成" : "举起右手 · 保持不动");
+                value.Calibration = true;
+                value.HalfSeparation = 0;
+            }
+            instrument.Present(value, Time.unscaledDeltaTime);
+            var liveSlew = slewVisible && !calibrationVisible && Time.unscaledTime >= completionUntil;
+            var trimming = throttleVisible && showTrim && !calibrationVisible;
+            var arrow = liveSlew && angleError > tolerance && escapeDirection.sqrMagnitude > .0001f;
+            SyncAuxiliaryVisibility(trimming, throttleVisible && showGuide && !calibrationVisible && string.IsNullOrEmpty(interruption), arrow);
+            if (arrow)
+            {
+                direction.anchoredPosition = escapeDirection.normalized * 170;
+                direction.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(escapeDirection.y, escapeDirection.x) * Mathf.Rad2Deg - 90);
+            }
+            if (trimming)
+            {
+                // Fixed scale: the visible green zone is exactly the simulation's effective tolerance.
+                const float extent = 1.5f;
+                trimZone.sizeDelta = new Vector2(TrimWidth * Mathf.Clamp01(trimLimit / extent), TrimHeight);
+                trimDot.rectTransform.anchoredPosition = new Vector2(Mathf.Clamp(trim / extent, -1, 1) * TrimWidth * .5f, 0);
+                var inside = Mathf.Abs(trim) <= trimLimit;
+                trimDot.color = trimText.color = inside ? MaintenanceHud.Good : MaintenanceHud.Bad;
+                trimText.text = inside ? "配平稳定 · 保持满推力" : trim > 0 ? "← 向左倾斜配平 · 推力回落" : "向右倾斜配平 → · 推力回落";
+            }
+            if (guideRoot.gameObject.activeSelf) phoneGuide.SetVerticesDirty();
+            interruptionText.gameObject.SetActive(!calibrationVisible && !string.IsNullOrEmpty(interruption));
+            interruptionText.text = interruption ?? "";
         }
 
         public void UpdateStatusPanels(ArmInputRouter arm, ArkBurnPhoneInput phone)

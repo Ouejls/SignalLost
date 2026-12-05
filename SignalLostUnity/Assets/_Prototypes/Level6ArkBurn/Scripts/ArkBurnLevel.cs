@@ -58,8 +58,6 @@ namespace SignalLost.Prototypes.Level6ArkBurn
         public Vector2 escapeTargetAngles = new(118f, 8f);
         [Tooltip("推进器满倾角加速度（度/秒²），压低以体现万吨空间站惯量")]
         public float slewTorqueAccel = 8.0f;
-        [Tooltip("极低真空被动阻尼（近似纯真空，放平手机后持续滑行，必须提前反打刹停）")]
-        public float vacuumDamping = 0.008f;
         [Tooltip("触发结构应力蓄积的角速度阈值（度/秒）")]
         public float stressSpeedThreshold = 15.0f;
         [Tooltip("结构应力充满速度（1/秒）与冷却速度（1/秒）")]
@@ -357,6 +355,8 @@ namespace SignalLost.Prototypes.Level6ArkBurn
                     break;
             }
 
+            visuals?.SetFlightView(next is Stage.Slew or Stage.ThrottleMaxQ or Stage.SilenceBeat or Stage.IgnitionFlash);
+            visuals?.SetTrimTarget(next == Stage.ThrottleMaxQ, trimPos);
             PushPhoneScreen();
         }
 
@@ -610,9 +610,8 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             bool live = phoneInput != null && phoneInput.SlewReady;
             var tiltNorm = live ? phoneInput.GetSlewTiltNormalized() : Vector2.zero;
 
-            // 后台隐性保底：卡关超 40 秒后才逐步注入微弱阻尼与放宽容差
+            // 超时辅助只放宽锁相窗口，不施加无来源的阻尼力矩。
             var assist01 = Mathf.Clamp01((stageAge - 40f) / 24f);
-            var effDamping = Mathf.Lerp(vacuumDamping, 0.45f, assist01);
             var effTolerance = Mathf.Lerp(slewLockToleranceDeg, 14f, assist01);
             var effMaxSpeed = Mathf.Lerp(slewLockMaxSpeed, 8.0f, assist01);
 
@@ -620,7 +619,6 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             {
                 // 过载泄压期间：推进器彻底离线无法操作，同时严格保持当前真空角动量惯性滑行！
                 blowoutCooldownTimer = Mathf.Max(0f, blowoutCooldownTimer - dt);
-                stationAngularVel *= Mathf.Exp(-dt * vacuumDamping);
                 stressLoad01 = Mathf.MoveTowards(stressLoad01, 0f, dt / Mathf.Max(0.4f, stressBlowoutDuration));
             }
             else
@@ -628,14 +626,12 @@ namespace SignalLost.Prototypes.Level6ArkBurn
                 if (tiltNorm.sqrMagnitude > 0.004f)
                     stationAngularVel += tiltNorm * slewTorqueAccel * dt;
 
-                stationAngularVel *= Mathf.Exp(-dt * effDamping);
                 stationAngularVel = Vector2.ClampMagnitude(stationAngularVel, 28f);
             }
 
             stationAngles += stationAngularVel * dt;
             stationAngles.x = Mathf.Repeat(stationAngles.x + 180f, 360f) - 180f;
-            stationAngles.y = Mathf.Clamp(stationAngles.y, -46f, 46f);
-            if (Mathf.Abs(stationAngles.y) >= 45.8f) stationAngularVel.y *= -0.35f;
+            stationAngles.y = Mathf.Repeat(stationAngles.y + 180f, 360f) - 180f;
 
             var speed = stationAngularVel.magnitude;
 
@@ -657,8 +653,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
                     sounds?.StressOverloadBlow();
                     visuals?.TriggerMechanicalShake(0.11f, 20f);
                     Terminal.Vibrate(VibratePreset.Impact, prio: 2);
-                    // 不停下也不反转空间站！保持原有角速度继续在真空中失控滑行，仅加微小泄压扰动
-                    stationAngularVel += new Vector2(0f, Random.Range(-1.2f, 1.2f));
+                    // 推进器离线只停止施力，不改变空间站已拥有的角速度。
                     ShowToast("⚠ 结构过载泄压！推进器强制冷却，空间站保持惯性滑行！", EvaPalette.Bad);
                 }
             }
@@ -678,15 +673,14 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             visuals?.SetStationAttitude(stationAngles.x, stationAngles.y, Mathf.Clamp(-stationAngularVel.x * 0.16f, -4.5f, 4.5f));
 
             var errYaw = Mathf.DeltaAngle(stationAngles.x, escapeTargetAngles.x);
-            var errPitch = escapeTargetAngles.y - stationAngles.y;
+            var errPitch = Mathf.DeltaAngle(stationAngles.y, escapeTargetAngles.y);
             var errVec = new Vector2(errYaw, errPitch);
             var errDeg = errVec.magnitude;
 
             var inWindow = live && blowoutCooldownTimer <= 0f && errDeg <= effTolerance && speed <= effMaxSpeed;
             if (inWindow)
             {
-                // 仅在玩家已真正反打刹慢后才给轻微锁相稳定
-                stationAngularVel *= Mathf.Exp(-dt * 1.4f);
+                // 只观察玩家保持窗口，不在计时中代替玩家刹车。
                 slewLockTimer += dt;
             }
             else
@@ -699,7 +693,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
 
             visuals?.UpdateCameraRig(dt, stressLoad01 * 0.026f + (blowoutCooldownTimer > 0f ? 0.03f : 0f));
             sounds?.SetLoops(stressLoad01, resonance01, 0f, 0f);
-            hud?.SetSlewHud(true, errVec.normalized, errDeg, speed, lock01, stressLoad01, blowoutCooldownTimer > 0f);
+            hud?.SetSlewHud(true, errVec.normalized, errDeg, speed, lock01, stressLoad01, blowoutCooldownTimer > 0f, effTolerance, effMaxSpeed);
             hud?.SetScreenFx(0.09f + stressLoad01 * 0.12f, 0f, 0f);
 
             if (stageAge >= 14f)
@@ -986,7 +980,8 @@ namespace SignalLost.Prototypes.Level6ArkBurn
 
             // 视觉直击巨物角力：整个窗外星海与相机随偏矩肉眼歪斜！
             var visualTwistDeg = trimPos * 14f;
-            visuals?.SetStationAttitude(stationAngles.x + trimPos * 11f, stationAngles.y, visualTwistDeg);
+            visuals?.SetStationAttitude(stationAngles.x + trimPos * 22f, stationAngles.y, visualTwistDeg);
+            visuals?.SetTrimTarget(true, trimPos);
             visuals?.SetCameraAnglesOffset(9f, -trimPos * 4.5f);
 
             var burn01 = Mathf.InverseLerp(0.60f, 1.0f, heavyLever01);

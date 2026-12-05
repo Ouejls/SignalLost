@@ -12,9 +12,10 @@ namespace SignalLost.Prototypes.Level6ArkBurn
 
         public static ArkBurnFlightDemo Create(RectTransform canvas)
         {
-            var panel = CoreHud.Plate(canvas, "FlightDemonstration", new Vector2(.765f, .35f), new Vector2(.975f, .735f));
+            var panel = CoreHud.Plate(canvas, "FlightDemonstration", new Vector2(.81f, .19f), new Vector2(.975f, .54f));
+            panel.GetComponent<Image>().color = new Color(.055f, .065f, .075f, .55f);
             var demo = panel.gameObject.AddComponent<ArkBurnFlightDemo>();
-            demo.title = CoreHud.Label(panel, "Title", 25, CoreHud.Cyan, new Vector2(.04f, .86f), new Vector2(.96f, .98f));
+            demo.title = CoreHud.Label(panel, "Title", 23, CoreHud.Cyan, new Vector2(.04f, .86f), new Vector2(.96f, .98f));
             demo.handset = CoreHud.Plate(panel, "LandscapePhone", new Vector2(.5f, .66f), new Vector2(.5f, .66f));
             demo.handset.sizeDelta = new Vector2(154f, 80f);
             demo.handset.GetComponent<Image>().color = CoreHud.Cyan;
@@ -32,8 +33,8 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             arrow.text = "↓";
             demo.force = arrow.rectTransform;
             demo.force.sizeDelta = new Vector2(32f, 38f);
-            demo.response = CoreHud.Label(panel, "Response", 23, CoreHud.Amber, new Vector2(.03f, .28f), new Vector2(.97f, .38f));
-            demo.caption = CoreHud.Label(panel, "Caption", 24, Color.white, new Vector2(.04f, .02f), new Vector2(.96f, .27f));
+            demo.response = CoreHud.Label(panel, "Response", 22, CoreHud.Cyan, new Vector2(.03f, .28f), new Vector2(.97f, .38f));
+            demo.caption = CoreHud.Label(panel, "Caption", 22, CoreHud.Cyan, new Vector2(.04f, .02f), new Vector2(.96f, .27f));
             panel.gameObject.SetActive(false);
             return demo;
         }

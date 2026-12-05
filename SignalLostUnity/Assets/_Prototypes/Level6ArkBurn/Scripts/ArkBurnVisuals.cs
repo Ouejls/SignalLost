@@ -70,6 +70,15 @@ namespace SignalLost.Prototypes.Level6ArkBurn
 
         private Vector3 cameraBaseLocalPos;
         private Quaternion cameraBaseLocalRot;
+        public const float HandWheelScale = 1.45f;
+        public static readonly Vector3 FlightViewOffset = new(0f, .22f, 2.25f);
+        private Vector3 spaceBasePosition, currentFlightOffset;
+        private bool flightView;
+        private Vector3 beaconLocalPosition, beaconLocalScale;
+        private Quaternion beaconLocalRotation;
+        private bool trimTarget;
+        private float trimTargetOffset;
+        public const float TrimTargetTravel = .38f;
         private Vector3 trussStartLocalPos;
         private Quaternion trussStartLocalRot;
         private Vector3 safetyLatchStartPos;
@@ -99,6 +108,15 @@ namespace SignalLost.Prototypes.Level6ArkBurn
         private void Awake()
         {
             mpb = new MaterialPropertyBlock();
+            if (smallWheelPivot != null) smallWheelPivot.localScale = Vector3.one * HandWheelScale;
+            if (crankGhostRoot != null) crankGhostRoot.localScale = Vector3.one * HandWheelScale;
+            if (spaceWorld != null) spaceBasePosition = spaceWorld.position;
+            if (escapeBeacon != null)
+            {
+                beaconLocalPosition = escapeBeacon.localPosition;
+                beaconLocalScale = escapeBeacon.localScale;
+                beaconLocalRotation = escapeBeacon.localRotation;
+            }
             if (cameraRig != null)
             {
                 cameraBaseLocalPos = cameraRig.localPosition;
@@ -118,6 +136,8 @@ namespace SignalLost.Prototypes.Level6ArkBurn
         public void ResetVisuals()
         {
             shakeAmp = 0f;
+            SetFlightView(false, true);
+            SetTrimTarget(false, 0);
             targetCameraPitchOffset = 0f;
             currentCameraPitchOffset = 0f;
             targetCameraRollOffset = 0f;
@@ -166,12 +186,52 @@ namespace SignalLost.Prototypes.Level6ArkBurn
         {
             var pose = active ? jettisonCameraPose : consoleCameraPose;
             if (pose == null || cameraRig == null) return;
+            flightView = false;
+            currentFlightOffset = Vector3.zero;
+            if (spaceWorld != null) spaceWorld.position = spaceBasePosition;
             cameraBaseLocalPos = pose.position;
             cameraBaseLocalRot = pose.rotation;
             currentCameraPitchOffset = targetCameraPitchOffset = 0f;
             currentCameraRollOffset = targetCameraRollOffset = 0f;
             shakeAmp = 0f;
             cameraRig.SetPositionAndRotation(cameraBaseLocalPos, cameraBaseLocalRot);
+        }
+
+        /// <summary>Only phone flight stages advance toward the window. Hand interactions keep their original pose.</summary>
+        public void SetFlightView(bool active, bool immediate = false)
+        {
+            flightView = active;
+            if (!immediate) return;
+            currentFlightOffset = active ? FlightViewOffset : Vector3.zero;
+            if (cameraRig != null) cameraRig.localPosition = cameraBaseLocalPos + currentFlightOffset;
+            if (spaceWorld != null) spaceWorld.position = spaceBasePosition + currentFlightOffset;
+        }
+
+        /// <summary>The trim target stays on the instrument's horizontal axis; positive ship drift puts the target to the left.</summary>
+        public void SetTrimTarget(bool active, float offset)
+        {
+            trimTarget = active;
+            trimTargetOffset = offset;
+            if (escapeBeacon == null) return;
+            if (!active)
+            {
+                escapeBeacon.localPosition = beaconLocalPosition;
+                escapeBeacon.localRotation = beaconLocalRotation;
+                escapeBeacon.localScale = beaconLocalScale;
+            }
+            else UpdateTrimTarget();
+        }
+
+        private void UpdateTrimTarget()
+        {
+            if (!trimTarget || escapeBeacon == null || mainCamera == null) return;
+            var x = Mathf.Clamp(.5f - trimTargetOffset * TrimTargetTravel, .06f, .94f);
+            // Keep this aiming cue in front of Earth and the station prow while
+            // preserving its previous apparent size. It still lives in the scene.
+            const float cueDistance = 2f;
+            escapeBeacon.position = mainCamera.ViewportToWorldPoint(new Vector3(x, .5f, cueDistance));
+            escapeBeacon.localScale = beaconLocalScale * (cueDistance / 95f);
+            escapeBeacon.rotation = mainCamera.transform.rotation;
         }
 
         public void SetCameraAnglesOffset(float pitchDeg, float rollDeg = 0f)
@@ -183,6 +243,8 @@ namespace SignalLost.Prototypes.Level6ArkBurn
         public void UpdateCameraRig(float dt, float continuousShake = 0f)
         {
             if (cameraRig == null) return;
+            currentFlightOffset = Vector3.Lerp(currentFlightOffset, flightView ? FlightViewOffset : Vector3.zero,
+                1f - Mathf.Exp(-Mathf.Max(0, dt) * 4.5f));
             currentCameraPitchOffset = Mathf.Lerp(currentCameraPitchOffset, targetCameraPitchOffset, 1f - Mathf.Exp(-dt * 4.5f));
             currentCameraRollOffset = Mathf.Lerp(currentCameraRollOffset, targetCameraRollOffset, 1f - Mathf.Exp(-dt * 5.0f));
             shakeAmp = Mathf.MoveTowards(shakeAmp, 0f, dt * 1.35f);
@@ -191,8 +253,12 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             var offset = amp > 1e-4f
                 ? new Vector3(Mathf.Sin(t * 1.13f), Mathf.Cos(t * 1.47f), Mathf.Sin(t * 0.71f) * 0.35f) * amp
                 : Vector3.zero;
-            cameraRig.localPosition = cameraBaseLocalPos + offset;
+            cameraRig.localPosition = cameraBaseLocalPos + currentFlightOffset + offset;
+            // Translate the distant environment with the viewing origin so the
+            // same heading stays aligned while the camera advances to the window.
+            if (spaceWorld != null) spaceWorld.position = spaceBasePosition + currentFlightOffset;
             cameraRig.localRotation = cameraBaseLocalRot * Quaternion.Euler(currentCameraPitchOffset, 0f, currentCameraRollOffset + amp * Mathf.Sin(t * 0.9f) * 20f);
+            UpdateTrimTarget();
         }
 
         /// <summary>小手轮紧跟玩家手速旋转，后方巨型重型飞轮缓慢加速并随转速渐亮、喷溅火花</summary>
@@ -261,7 +327,11 @@ namespace SignalLost.Prototypes.Level6ArkBurn
         public void SetStationAttitude(float yawDeg, float pitchDeg, float recoilRollDeg = 0f)
         {
             if (spaceWorld != null)
-                spaceWorld.localRotation = Quaternion.Euler(-pitchDeg, -yawDeg, -recoilRollDeg);
+                // The beacon is built with Euler(-pitch, yaw, 0). Rotate the
+                // outside world by the inverse station attitude: negating Euler
+                // components does not invert the rotation order, and suppresses
+                // vertical steering near a 90-degree yaw.
+                spaceWorld.localRotation = Quaternion.Inverse(Quaternion.Euler(-pitchDeg, yawDeg, recoilRollDeg));
         }
 
         public void SetEarthScarIntensity(float level01)
