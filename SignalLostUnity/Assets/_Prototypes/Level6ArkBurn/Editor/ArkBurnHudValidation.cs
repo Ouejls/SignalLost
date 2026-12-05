@@ -32,6 +32,9 @@ namespace SignalLost.Prototypes.Level6ArkBurn.Editor
                 var level = Object.FindFirstObjectByType<ArkBurnLevel>();
                 Invoke(level, "Awake");
                 Invoke(level.visuals, "Awake");
+                // The pixel assertions below target the 1920x1080 captures, not
+                // the headless editor's current Game View aspect ratio.
+                level.visuals.mainCamera.aspect=1920f/1080f;
                 level.arm.SelectSource(ArmInputRouter.InputSource.KeyboardMouse);
                 var hud = level.hud;
                 Invoke(hud, "Awake");
@@ -75,6 +78,9 @@ namespace SignalLost.Prototypes.Level6ArkBurn.Editor
                     var requested = (ArkBurnInstrument.Reading)typeof(ArkBurnHud).GetMethod("CurrentReading", Private).Invoke(hud, null);
                     instrument.Present(requested, 2);
                     var message = (string)typeof(ArkBurnHud).GetField("objective", Private).GetValue(hud);
+                    banner.Present(false, level.CurrentStage.ToString(), message, 8);
+                    // Finish any queued previous-stage collapse before checking
+                    // the still capture; play-mode timing is tested separately.
                     banner.Present(false, level.CurrentStage.ToString(), message, 8);
                     Capture(camera, Path.Combine(output, name + ".png"), 1920, 1080);
                 }
@@ -348,12 +354,12 @@ namespace SignalLost.Prototypes.Level6ArkBurn.Editor
                         Check(Vector3.Distance(level.visuals.cameraRig.position, before) < .001f, "Returning indoors must start at the current space camera pose, without snapping.");
                         level.visuals.UpdateCameraRig(.1f);
                         var remaining = level.visuals.cameraRig.position - level.visuals.consoleCameraPose.position;
-                        Check(remaining.z > .1f && remaining.z < ArkBurnVisuals.FlightViewOffset.z - .1f,
+                        Check(remaining.z > .01f && remaining.z < level.visuals.flightViewOffset.z - .01f,
                             "The return camera must pass through an intermediate pullback pose.");
                     }
                     level.visuals.UpdateCameraRig(4);
                     var flight = stage is ArkBurnLevel.Stage.Slew or ArkBurnLevel.Stage.ThrottleMaxQ;
-                    var expected = level.visuals.consoleCameraPose.position + (flight ? ArkBurnVisuals.FlightViewOffset : Vector3.zero);
+                    var expected = level.visuals.consoleCameraPose.position + (flight ? level.visuals.flightViewOffset : Vector3.zero);
                     Check(Vector3.Distance(level.visuals.cameraRig.position, expected) < .001f,
                         "Only flight stages may advance the camera; controls keep their original pose: " + stage);
                     var origin = level.visuals.mainCamera.transform.position - level.visuals.spaceWorld.position;

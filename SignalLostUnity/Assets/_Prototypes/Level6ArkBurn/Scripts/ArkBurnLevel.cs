@@ -1049,12 +1049,15 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             endingTimer += dt;
             visuals?.UpdateEndingShot(endingTimer);
 
-            var flashFade = Mathf.Clamp01(1f - endingTimer / 1.15f);
-            var noise = endingTimer < 3.4f ? 0.08f : Mathf.Lerp(0.08f, 0.95f, (endingTimer - 3.4f) / 1.9f);
-            var black = endingTimer < 4.6f ? 0f : Mathf.Clamp01((endingTimer - 4.6f) / 0.9f);
+            var refinedShot=visuals!=null&&visuals.artPresentation!=null;
+            var flashFade = Mathf.Clamp01(1f - endingTimer / (refinedShot ? .65f : 1.15f));
+            var noiseStart=refinedShot?6.6f:3.4f;
+            var blackStart=refinedShot?7.6f:4.6f;
+            var noise = endingTimer < noiseStart ? 0.08f : Mathf.Lerp(0.08f, 0.95f, (endingTimer - noiseStart) / 1.9f);
+            var black = endingTimer < blackStart ? 0f : Mathf.Clamp01((endingTimer - blackStart) / 0.9f);
             hud?.SetScreenFx(noise, flashFade, black);
 
-            if (endingTimer >= 5.6f) EnterStage(Stage.EndingTitle);
+            if (endingTimer >= (refinedShot?ArkBurnEndingShot.Duration:5.6f)) EnterStage(Stage.EndingTitle);
         }
 
         private void UpdateEndingTitle(float dt)

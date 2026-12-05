@@ -35,8 +35,8 @@ scene.render.resolution_y = 1200
 scene.render.resolution_percentage = 100
 scene.world = bpy.data.worlds.new('SL1_DeepSpace')
 scene.world.use_nodes = True
-scene.world.node_tree.nodes['Background'].inputs[0].default_value = (.035,.047,.065,1)
-scene.world.node_tree.nodes['Background'].inputs[1].default_value = .45
+next(n for n in scene.world.node_tree.nodes if n.type=='BACKGROUND').inputs[0].default_value = (.035,.047,.065,1)
+next(n for n in scene.world.node_tree.nodes if n.type=='BACKGROUND').inputs[1].default_value = .45
 scene.view_settings.view_transform = 'AgX'
 
 def collection(name):
@@ -53,7 +53,7 @@ def material(name, rgb, metallic=0.0, emission=0.0):
     m = bpy.data.materials.new('SL1_' + name)
     m.diffuse_color = (*rgb,1)
     m.use_nodes = True
-    p = m.node_tree.nodes.get('Principled BSDF')
+    p = next(n for n in m.node_tree.nodes if n.type=='BSDF_PRINCIPLED')
     p.inputs['Base Color'].default_value = (*rgb,1)
     p.inputs['Metallic'].default_value = metallic
     p.inputs['Roughness'].default_value = .46
@@ -250,30 +250,21 @@ for category,parts in [('CORE',backbone_parts()),('LOCAL',service_parts()),('PRE
         o['comms_revision']=REVISION
         comms_parts[name]={'object':o.name,'l3_replaceable':category!='CORE'}
 
-# L4: fixed forward control vault + sacrificial construction/service rack.
+# L4 shares its physical exterior with the finale export.
+from finale_layout import exterior_parts, REVISION as FINALE_REVISION
 c=cols['04_L4_Command_Jettison']
-pod('L4_CommandVault',(281,0,0),(310,0,0),8,c,white)
-cylinder('ForwardObservationWindow',(313,0,0),(314,0,0),5.6,c,glass,32)
-torus('WindowCompressionRing',(314,0,0),6, .7,c,gray)
-box('L4_RedSafetyBand',(294,-8,0),(9,.6,5),c,levelmats[3])
-for y in [-8,8]:
-    beam('ForwardBumper',(315,y,-8),(330,y,-8),c,r=.6)
-    beam('ForwardBumper',(315,y,8),(330,y,8),c,r=.6)
-beam('JettisonAttachment',(253,0,0),(253,-27,-20),c,orange,r=2)
-box('L4_FlywheelServiceBay',(253,-17,-12),(10,12,9),c,white)
-torus('ReleaseFlywheel',(253,-24,-12),3,.6,c,orange,axis='Y')
-for x in [231,275]:
-    for z in [-34,-12]:
-        beam('JettisonRackChord',(x,-28,z),(x,-63,z),c,orange,r=.8)
-for y in [-28,-63]:
-    for z in [-34,-12]:
-        beam('JettisonRackCross',(231,y,z),(275,y,z),c,gray,r=.8)
-for x in [231,275]:
-    for y in [-28,-63]:
-        beam('JettisonRackUpright',(x,y,-34),(x,y,-12),c,gray,r=.8)
-beam('BentRackBrace',(231,-28,-34),(272,-63,-14),c,orange,r=.8)
-box('EmptyLogisticsCrate',(245,-44,-24),(15,19,14),c,white)
-
+command_glass=material('CommandGlass',(.32,.46,.50),.05)
+next(n for n in command_glass.node_tree.nodes if n.type=='BSDF_PRINCIPLED').inputs['Alpha'].default_value=.06
+command_lamp=material('CommandLamp',(.95,.92,.84),emission=3.2)
+finale_materials=[white,rad,gray,orange,dark,gray,command_lamp,orange,blue,cyan,command_glass]
+for name,g in exterior_parts().items():
+    mesh=bpy.data.meshes.new('L4_'+name)
+    mesh.from_pydata(g.v,[],g.f)
+    for mat in finale_materials: mesh.materials.append(mat)
+    for polygon,index in zip(mesh.polygons,g.m): polygon.material_index=index
+    obj=bpy.data.objects.new('L4_'+name,mesh); c.objects.link(obj)
+    obj['l4_part']=name
+scene['finale_revision']=FINALE_REVISION
 c=cols['07_RCS_Docking']
 for x in [-245,265]:
     for y,z in [(-18,0),(18,0),(0,-18),(0,18)]:

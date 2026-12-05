@@ -145,6 +145,8 @@ namespace SignalLost.Prototypes.Level6ArkBurn.Editor
             BuildGripperAndSparks(visuals);
             BuildEndingDiorama(visuals);
 
+            if (System.IO.File.Exists(Root + "/Meshes/ark_layout.json")) ArkBurnArtBuilder.Apply(scene);
+
             if (!EditorSceneManager.SaveScene(scene, ScenePath))
                 throw new InvalidOperationException("保存场景失败：" + ScenePath);
 

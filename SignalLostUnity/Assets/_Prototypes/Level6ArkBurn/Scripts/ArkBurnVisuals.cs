@@ -23,6 +23,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
         public Transform armBeam;
         public Transform shoulder;
         public ParticleSystem sparks;
+        public ArkBurnArtPresentation artPresentation;
 
         [Header("阶段 1：小手轮带动重型飞轮与巨型可抛离桁架")]
         public Transform smallWheelPivot;
@@ -39,6 +40,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
         public Transform spaceWorld;
         public Transform earthTransform;
         public Renderer earthScarRenderer;
+        public Renderer earthSurfaceRenderer;
         public Transform escapeBeacon;
 
         [Header("阶段 3：总闸、液压推杆、指令游标与 60% 过载限位销")]
@@ -72,6 +74,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
         private Quaternion cameraBaseLocalRot;
         public const float HandWheelScale = 1.45f;
         public static readonly Vector3 FlightViewOffset = new(0f, .22f, 2.25f);
+        public Vector3 flightViewOffset = FlightViewOffset;
         private Vector3 spaceBasePosition, currentFlightOffset;
         private bool flightView;
         private Vector3 beaconLocalPosition, beaconLocalScale;
@@ -135,6 +138,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
 
         public void ResetVisuals()
         {
+            artPresentation?.ResetPresentation();
             shakeAmp = 0f;
             SetFlightView(false, true);
             SetTrimTarget(false, 0);
@@ -184,6 +188,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
 
         public void SetJettisonShot(bool active)
         {
+            artPresentation?.SetShot(active);
             var pose = active ? jettisonCameraPose : consoleCameraPose;
             if (pose == null || cameraRig == null) return;
             flightView = false;
@@ -202,7 +207,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
         {
             flightView = active;
             if (!immediate) return;
-            currentFlightOffset = active ? FlightViewOffset : Vector3.zero;
+            currentFlightOffset = active ? flightViewOffset : Vector3.zero;
             if (cameraRig != null) cameraRig.localPosition = cameraBaseLocalPos + currentFlightOffset;
             if (spaceWorld != null) spaceWorld.position = spaceBasePosition + currentFlightOffset;
         }
@@ -226,9 +231,10 @@ namespace SignalLost.Prototypes.Level6ArkBurn
         {
             if (!trimTarget || escapeBeacon == null || mainCamera == null) return;
             var x = Mathf.Clamp(.5f - trimTargetOffset * TrimTargetTravel, .06f, .94f);
-            // Keep this aiming cue in front of Earth and the station prow while
-            // preserving its previous apparent size. It still lives in the scene.
-            const float cueDistance = 2f;
+            // This is a projected flight cue. Keep it in front of the near-field
+            // lever now that the camera remains behind the window-side console.
+            // Its angular size and viewport mapping stay unchanged.
+            var cueDistance = artPresentation != null ? .35f : 2f;
             escapeBeacon.position = mainCamera.ViewportToWorldPoint(new Vector3(x, .5f, cueDistance));
             escapeBeacon.localScale = beaconLocalScale * (cueDistance / 95f);
             escapeBeacon.rotation = mainCamera.transform.rotation;
@@ -243,7 +249,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
         public void UpdateCameraRig(float dt, float continuousShake = 0f)
         {
             if (cameraRig == null) return;
-            currentFlightOffset = Vector3.Lerp(currentFlightOffset, flightView ? FlightViewOffset : Vector3.zero,
+            currentFlightOffset = Vector3.Lerp(currentFlightOffset, flightView ? flightViewOffset : Vector3.zero,
                 1f - Mathf.Exp(-Mathf.Max(0, dt) * 4.5f));
             currentCameraPitchOffset = Mathf.Lerp(currentCameraPitchOffset, targetCameraPitchOffset, 1f - Mathf.Exp(-dt * 4.5f));
             currentCameraRollOffset = Mathf.Lerp(currentCameraRollOffset, targetCameraRollOffset, 1f - Mathf.Exp(-dt * 5.0f));
@@ -302,10 +308,11 @@ namespace SignalLost.Prototypes.Level6ArkBurn
         {
             if (trussDetached || jettisonTruss == null) return;
             trussDetached = true;
+            artPresentation?.SetReleased(true);
             trussFlightTime = 0f;
             // 极缓慢、沉重的脱离与角速度，体现数百吨外挂结构的庞大惯性
-            trussVel = new Vector3(-1.35f, -0.25f, 1.85f);
-            trussSpin = new Vector3(4.2f, -6.5f, 5.1f);
+            trussVel = artPresentation != null ? new Vector3(0f, -.10f, 2f) : new Vector3(-1.35f, -0.25f, 1.85f);
+            trussSpin = artPresentation != null ? new Vector3(.08f, -.12f, .10f) : new Vector3(4.2f, -6.5f, 5.1f);
             TriggerMechanicalShake(0.085f, 18f);
             if (sparks != null)
             {
@@ -336,6 +343,11 @@ namespace SignalLost.Prototypes.Level6ArkBurn
 
         public void SetEarthScarIntensity(float level01)
         {
+            if (earthSurfaceRenderer != null)
+            {
+                earthSurfaceRenderer.GetPropertyBlock(mpb);
+                mpb.SetFloat("_Damage",level01); earthSurfaceRenderer.SetPropertyBlock(mpb);
+            }
             if (earthScarRenderer == null) return;
             var col = Color.Lerp(new Color(0.55f, 0.14f, 0.04f), new Color(1.0f, 0.34f, 0.08f), Mathf.Clamp01(level01));
             ApplyHighlight(new[] { earthScarRenderer }, col, Mathf.Lerp(0.6f, 3.0f, level01));
@@ -352,7 +364,8 @@ namespace SignalLost.Prototypes.Level6ArkBurn
                 safetyHoodPivot.localRotation = Quaternion.Euler(hoodAngle, 0f, 0f);
 
             var c = ComputeHighlight(activeTarget, hovering, grabbing, EvaPalette.Warn);
-            ApplyHighlight(safetyLatchRenderers, c, activeTarget || hovering || grabbing ? 1.3f : 0f);
+            if(artPresentation!=null)artPresentation.controlHighlight.Present(safetyLatchRenderers,activeTarget,hovering,grabbing);
+            else ApplyHighlight(safetyLatchRenderers, c, activeTarget || hovering || grabbing ? 1.3f : 0f);
         }
 
         public void SetRedlinePin(float pull01, bool visible, bool activeTarget, bool hovering, bool grabbing)
@@ -363,10 +376,8 @@ namespace SignalLost.Prototypes.Level6ArkBurn
 
             // 向右拔出限位销
             redlinePinHandle.localPosition = redlinePinStartPos + new Vector3(pull01 * 0.28f, 0f, 0f);
-            var col = pull01 >= 0.98f
-                ? EvaPalette.Good
-                : ComputeHighlight(activeTarget, hovering, grabbing, EvaPalette.Bad);
-            ApplyHighlight(redlinePinRenderers, col, activeTarget || hovering || grabbing ? 1.9f : 0.6f);
+            if(artPresentation!=null)artPresentation.controlHighlight.Present(redlinePinRenderers,activeTarget,hovering,grabbing);
+            else ApplyHighlight(redlinePinRenderers,ComputeHighlight(activeTarget,hovering,grabbing,EvaPalette.Bad),1.9f);
         }
 
         /// <summary>物理重型红推杆（带液压滞后）+ 青色指令游标（秒跟手机，制造通感重量！）</summary>
@@ -395,11 +406,13 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             {
                 var c = redline ? EvaPalette.Bad : (engaged ? EvaPalette.Warn : EvaPalette.Info);
                 var pulse = engaged ? 1.25f + 0.45f * Mathf.Sin(Time.unscaledTime * (redline ? 13f : 5.5f)) : 1.0f;
-                ApplyHighlight(throttleHandleRenderers, c, pulse);
+                if(artPresentation!=null)artPresentation.controlHighlight.Present(throttleHandleRenderers,true,false,false);
+                else ApplyHighlight(throttleHandleRenderers, c, pulse);
             }
             else
             {
-                ApplyHighlight(throttleHandleRenderers, new Color(0.45f, 0.16f, 0.12f), 0f);
+                if(artPresentation!=null)artPresentation.controlHighlight.Present(throttleHandleRenderers,false,false,false);
+                else ApplyHighlight(throttleHandleRenderers, new Color(0.45f, 0.16f, 0.12f), 0f);
             }
         }
 
@@ -492,6 +505,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
                 if (delta.sqrMagnitude > 1e-5f) armBeam.up = delta.normalized;
                 armBeam.localScale = new Vector3(0.045f, delta.magnitude * 0.5f, 0.045f);
             }
+            artPresentation?.RefreshArmPose();
         }
 
         public void SetEndingActive(bool active)
@@ -503,11 +517,22 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             {
                 if (endingStation != null) endingStation.localPosition = endingStationStartPos;
                 if (endingCamera != null) endingCamera.transform.localPosition = endingCameraStartPos;
+                if (artPresentation != null) UpdateEndingShot(0);
             }
         }
 
         public void UpdateEndingShot(float t)
         {
+            if(artPresentation!=null)
+            {
+                endingStation.localPosition=ArkBurnEndingShot.StationPosition(t);
+                endingStation.localRotation=Quaternion.identity;
+                endingCamera.transform.localPosition=ArkBurnEndingShot.Observer;
+                var focus=endingStation.position+endingRoot.transform.TransformVector(ArkBurnEndingShot.FocusOffset(t));
+                endingCamera.transform.LookAt(focus,endingRoot.transform.up);
+                if(endingPlume!=null)endingPlume.localScale=Vector3.one*(1f+.035f*Mathf.Sin(t*38));
+                return;
+            }
             if (endingStation != null)
             {
                 var accel = t * t * 0.85f + t * 1.15f;
@@ -517,13 +542,17 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             if (endingPlume != null)
             {
                 var flicker = 1f + 0.14f * Mathf.Sin(Time.unscaledTime * 38f);
-                endingPlume.localScale = new Vector3(0.55f * flicker, 3.6f * flicker, 0.55f * flicker);
+                endingPlume.localScale = artPresentation != null ? Vector3.one*flicker : new Vector3(0.55f * flicker, 3.6f * flicker, 0.55f * flicker);
             }
             if (endingCamera != null)
             {
                 endingCamera.transform.localPosition = endingCameraStartPos + new Vector3(t * 0.45f, t * 0.18f, -t * 0.9f);
                 if (endingStation != null)
-                    endingCamera.transform.LookAt(Vector3.Lerp(endingStation.position, endingEarth != null ? endingEarth.position : Vector3.zero, 0.28f));
+                    // Keep the original camera track. Its old Earth-biased aim
+                    // excludes the smaller detailed silhouette, so centre that
+                    // silhouette while retaining the whitebox timing and motion.
+                    endingCamera.transform.LookAt(artPresentation != null ? endingStation.position :
+                        Vector3.Lerp(endingStation.position, endingEarth != null ? endingEarth.position : Vector3.zero, 0.28f));
             }
         }
 
@@ -546,11 +575,17 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             {
                 var r = renderers[i];
                 if (r == null) continue;
-                r.GetPropertyBlock(mpb);
-                mpb.SetColor(BaseColorId, color);
-                mpb.SetColor(ColorId, color);
-                mpb.SetColor(EmissionColorId, color * emissionIntensity);
-                r.SetPropertyBlock(mpb);
+                var materials = r.sharedMaterials;
+                for (var slot = 0; slot < materials.Length; slot++)
+                {
+                    r.GetPropertyBlock(mpb, slot);
+                    var original = materials[slot].HasProperty(BaseColorId) ? materials[slot].GetColor(BaseColorId) : Color.white;
+                    var tint = emissionIntensity > .01f ? Color.Lerp(original,color,.30f) : original;
+                    mpb.SetColor(BaseColorId, tint);
+                    mpb.SetColor(ColorId, tint);
+                    mpb.SetColor(EmissionColorId, color * emissionIntensity * .65f);
+                    r.SetPropertyBlock(mpb, slot);
+                }
             }
         }
 
