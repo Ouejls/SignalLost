@@ -13,7 +13,8 @@ namespace SignalLost.Prototypes.Level1Maintenance
         public const float ScanDuration = 0.48f;
         public const float TitleHold = 2.2f;
         private const float MinimumHold = 0.65f;
-        private const string LevelTitle = "第一关 · 例行检修";
+        public string LevelTitle { get; set; } = "第一关 · 例行检修";
+        public string CalibrationTitle { get; set; } = "PWR-01 / 机械臂校准";
         private RectTransform clip, textRect, bars, leftBar, rightBar, backdrop;
         private Image backdropImage;
         private CanvasGroup barOpacity;
@@ -26,6 +27,8 @@ namespace SignalLost.Prototypes.Level1Maintenance
         public string DisplayedText => text != null ? text.text : "";
         public float ScanReveal { get; private set; }
         public float BarHalfSpread => leftBar != null ? Mathf.Abs(leftBar.anchoredPosition.x) : 0;
+
+        public void ResetPresentation() => started = false;
 
         public void Initialize()
         {
@@ -84,7 +87,7 @@ namespace SignalLost.Prototypes.Level1Maintenance
                 started = false;
                 displayedKey = null;
                 Phase = Motion.Calibration;
-                SetText("PWR-01 / 机械臂校准");
+                SetText(CalibrationTitle);
                 rotation = 0;
                 Apply(1, 0, 1);
                 return;

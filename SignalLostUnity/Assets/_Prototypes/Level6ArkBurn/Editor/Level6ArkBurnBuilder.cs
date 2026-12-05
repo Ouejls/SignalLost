@@ -328,6 +328,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn.Editor
 
             // 2) 前景小手轮（紧跟玩家机械臂画圈旋转）
             var smallPivot = Node("SmallWheelPivot", flywheelBase, Vector3.zero);
+            smallPivot.localScale = Vector3.one * ArkBurnVisuals.HandWheelScale;
             var smallRends = new List<Renderer>();
             for (var i = 0; i < 8; i++)
             {
@@ -351,6 +352,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn.Editor
             visuals.smallWheelHighlightRenderers = smallRends.ToArray();
 
             var ghostRoot = Node("CrankGhostRoot", flywheelBase, new Vector3(0f, 0f, -0.09f));
+            ghostRoot.localScale = Vector3.one * ArkBurnVisuals.HandWheelScale;
             var ghostRends = new List<Renderer>();
             for (var i = 0; i < 12; i++)
             {
