@@ -1,0 +1,182 @@
+{
+  "version": 2,
+  "units": "metres",
+  "finale_revision": 2,
+  "instances": [
+    {
+      "mesh": "SM_Burn_CommandCabin",
+      "group": "Command"
+    },
+    {
+      "mesh": "SM_Burn_ObservationCompressionFrames",
+      "group": "Command"
+    },
+    {
+      "mesh": "SM_Burn_ObservationGlass",
+      "group": "Command"
+    },
+    {
+      "mesh": "SM_Burn_SystemsRacks",
+      "group": "Command"
+    },
+    {
+      "mesh": "SM_Burn_ConsoleChassis",
+      "group": "Command"
+    },
+    {
+      "mesh": "SM_Burn_ConsoleIndicators",
+      "group": "Command"
+    },
+    {
+      "mesh": "SM_Burn_SwitchAndSafetyPinHousing",
+      "group": "Command"
+    },
+    {
+      "mesh": "SM_Burn_ReleaseServiceAlcove",
+      "group": "Bay"
+    },
+    {
+      "mesh": "SM_Burn_GearboxAndRotorGuard",
+      "group": "FlywheelMount"
+    },
+    {
+      "mesh": "SM_Burn_HeavyRotor",
+      "group": "HeavyWheel"
+    },
+    {
+      "mesh": "SM_Burn_HandWheelBody",
+      "group": "SmallWheel"
+    },
+    {
+      "mesh": "SM_Burn_CrankGrip",
+      "group": "CrankHandle"
+    },
+    {
+      "mesh": "SM_Burn_ThrottleLever",
+      "group": "Throttle"
+    },
+    {
+      "mesh": "SM_Burn_LatchGrip",
+      "group": "Latch"
+    },
+    {
+      "mesh": "SM_Burn_OverrideRing",
+      "group": "Pin"
+    },
+    {
+      "mesh": "SM_Burn_SafetyCage",
+      "group": "Hood"
+    },
+    {
+      "mesh": "SM_Burn_ThrottleTrunnions",
+      "group": "ThrottleBase"
+    },
+    {
+      "mesh": "SM_Burn_StationFixed",
+      "group": "StationFixed"
+    },
+    {
+      "mesh": "SM_Burn_RotorA",
+      "group": "RotorA"
+    },
+    {
+      "mesh": "SM_Burn_RotorB",
+      "group": "RotorB"
+    },
+    {
+      "mesh": "SM_Burn_StationPallet",
+      "group": "StationPallet"
+    }
+  ],
+  "source_hash": "db2bcd75be068a2df48b1f05ad1d8ac0fc17bc2ba4869ec5e49e5d1f82676692",
+  "command_anchor": [
+    297,
+    0,
+    0
+  ],
+  "release_anchor": [
+    253,
+    -17,
+    -12
+  ],
+  "rotor_rpm": 1.8,
+  "command_modules": [
+    "SM_Burn_CommandCabin",
+    "SM_Burn_ObservationCompressionFrames",
+    "SM_Burn_ObservationGlass",
+    "SM_Burn_SystemsRacks",
+    "SM_Burn_ConsoleChassis",
+    "SM_Burn_ConsoleIndicators",
+    "SM_Burn_SwitchAndSafetyPinHousing"
+  ],
+  "window_rear_z": -0.2,
+  "console_front_z": -0.2,
+  "materials": [
+    {
+      "name": "M_Burn_White",
+      "color": "#F0F0E9",
+      "metallic": 0,
+      "emission": 0
+    },
+    {
+      "name": "M_Burn_Gray",
+      "color": "#D4D7D8",
+      "metallic": 0,
+      "emission": 0
+    },
+    {
+      "name": "M_Burn_Steel",
+      "color": "#92999D",
+      "metallic": 0.3,
+      "emission": 0
+    },
+    {
+      "name": "M_Burn_Orange",
+      "color": "#E77D35",
+      "metallic": 0,
+      "emission": 0
+    },
+    {
+      "name": "M_Burn_Recess",
+      "color": "#343F44",
+      "metallic": 0.1,
+      "emission": 0
+    },
+    {
+      "name": "M_Burn_Grip",
+      "color": "#C7CFD1",
+      "metallic": 0.2,
+      "emission": 0
+    },
+    {
+      "name": "M_Burn_Lamp",
+      "color": "#FFF1D9",
+      "metallic": 0,
+      "emission": 3.2
+    },
+    {
+      "name": "M_Burn_Red",
+      "color": "#E34D37",
+      "metallic": 0,
+      "emission": 0
+    },
+    {
+      "name": "M_Burn_Solar",
+      "color": "#152A42",
+      "metallic": 0.2,
+      "emission": 0
+    },
+    {
+      "name": "M_Burn_Cyan",
+      "color": "#43BFC8",
+      "metallic": 0,
+      "emission": 1.3
+    },
+    {
+      "name": "M_Burn_Glass",
+      "color": "#92B2BB",
+      "metallic": 0,
+      "emission": 0
+    }
+  ]
+}
