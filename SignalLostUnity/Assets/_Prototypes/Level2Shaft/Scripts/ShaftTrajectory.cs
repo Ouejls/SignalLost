@@ -10,9 +10,13 @@ namespace SignalLost.Prototypes.Level2Shaft
         private LineRenderer path;
         private float opacity;
 
-        private void Awake()
+        private void Awake() => EnsurePath();
+
+        private void EnsurePath()
         {
-            path = gameObject.AddComponent<LineRenderer>();
+            if (path != null) return;
+            path = gameObject.GetComponent<LineRenderer>();
+            if (path == null) path = gameObject.AddComponent<LineRenderer>();
             path.useWorldSpace = true;
             path.widthMultiplier = .15f;
             path.shadowCastingMode = ShadowCastingMode.Off;
@@ -20,10 +24,15 @@ namespace SignalLost.Prototypes.Level2Shaft
             path.enabled = false;
         }
 
-        public void SetMaterial(Material material) => path.sharedMaterial = material;
+        public void SetMaterial(Material material)
+        {
+            EnsurePath();
+            path.sharedMaterial = material;
+        }
 
         public void ResetPath(ShaftLevel.Step step, CablePendulum cable, ShaftSocket target)
         {
+            EnsurePath();
             opacity = 0f;
             path.enabled = false;
             if (target == null) return;

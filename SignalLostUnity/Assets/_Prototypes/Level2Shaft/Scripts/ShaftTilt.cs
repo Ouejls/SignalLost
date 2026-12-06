@@ -54,6 +54,9 @@ namespace SignalLost.Prototypes.Level2Shaft
         /// <summary>手机已取得中立姿态</summary>
         public bool PhoneCalibrated => calibrated;
         public bool Calibrating => !calibrated && collecting;
+        public float CalibrationProgress => calibrated ? 1f : collecting
+            ? Mathf.Clamp01((Time.realtimeSinceStartup - calibrationStart) / Mathf.Max(0.01f, calibrationTime))
+            : 0f;
 
         /// <summary>取得新的中立姿态时触发</summary>
         public event Action Calibrated;

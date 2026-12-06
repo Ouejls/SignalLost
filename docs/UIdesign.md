@@ -1,6 +1,6 @@
 # Signal Lost UI 设计哲学
 
-本文整理以第一关「例行检修」为基础建立的 HUD 语言，作为后续关卡扩展与迭代的设计依据。第四关「方舟点火」沿用同一套任务栏与中央仪表语言，具体映射见第 11 节；其他关卡与手机端的统一情况仍以各自实现为准。
+本文整理以第一关「例行检修」为基础建立的 HUD 语言，作为后续关卡扩展与迭代的设计依据。第二关「竖井接线」和第四关「方舟点火」沿用同一套任务栏与中央仪表语言，具体映射分别见第 12 节和第 11 节；其他关卡与手机端的统一情况仍以各自实现为准。
 
 整体美术方向见 [美术风格与视觉设计规范](Signal_Lost_Visual_Design_Brief.md)，玩法与判定以 [关卡设计](关卡设计.md) 和 Unity 实际状态为准。
 
@@ -228,3 +228,23 @@ UI 从 Unity 的实际状态读取数据。视觉进度不能另起一套判定�
 - [ArkBurnHud.cs](../SignalLostUnity/Assets/_Prototypes/Level6ArkBurn/Scripts/ArkBurnHud.cs)：阶段与实际状态映射。
 - [ArkBurnInstrument.cs](../SignalLostUnity/Assets/_Prototypes/Level6ArkBurn/Scripts/ArkBurnInstrument.cs)：统一仪表、读数和分层开合。
 - [ArkBurnHudValidation.cs](../SignalLostUnity/Assets/_Prototypes/Level6ArkBurn/Editor/ArkBurnHudValidation.cs)：场景状态与不同分辨率渲染校验，Unity 菜单「SignalLost → 终局关（方舟转向与点火）→ 校验统一 HUD」。
+
+## 12. 第二关：竖井接线
+
+第二关对应工程里的 `Level2Shaft`，沿用第一关的单行扫描任务栏（`MaintenanceTaskBanner`，关卡开场为 `第二关 · 竖井接线`，校准抬头为 `GRV-02 / 重力中立校准`）与 B612 Mono 等宽数字，取消多余的中央弧形指示器，释放完整的中景与高空竖井视野；同时不再使用双行 `Stage / Objective` 抬头、底部常驻 `Feedback` 框或关卡完成中央文本框。
+
+| 阶段 | 底部居中全息雷达 | 左侧读数翼 | 右侧读数翼 | 顶部事件／提示条 |
+| --- | --- | --- | --- | --- |
+| 手机中立校准 | 隐藏，代之以底部居中紧凑校准条（B612 百分比 + 进度条） | 隐藏 | 隐藏 | 隐藏 |
+| 发现重力 | 316px 半透明全息俯视雷达（46% 深灰底），高亮重力偏转扇区、外缘弧段与指针 | 重力偏转角 | 绿色触发倾角 `015` | 仅在 15s/30s 提示或事件时按需出现 |
+| 直线摆荡（插座 1） | 绘制目标纬度参考环：进入捕获带且不超速变绿，过快转橙 | 当前摆角 | 绿色目标摆角 `060` | 撞管／超速／角度提示按需在任务栏下方显示 |
+| 转圈（插座 2） | 目标纬度参考环：带内变绿、过宽（`> 目标 + orbitWideMargin`）转橙；30s 提示叠加圆周箭头 | 当前摆角 | 绿色目标摆角 `050` | 绕圈过大或 15s/30s 提示按需显示 |
+| 切换线路／恢复供电 | 插座接通时雷达外圈亮绿 0.65 秒；`PowerUp` 保留 0.65 秒后隐藏雷达以呈现 20 层亮灯 | 保留 0.65 秒全绿后隐藏 | 保留 0.65 秒全绿后隐藏 | 短暂显示接通反馈后隐藏 |
+
+俯视雷达锚定于屏幕底部居中挑台区（`316px` 直径，`y = 178px`），位于静止插头下方且与竖井中轴、插头及插座 1 共用同一水平中线，大屏游玩时视线聚焦中央即可通过余光读取；外框附四方位短刻度与 12 点镜头前方三角标识，撞击/被拒时整圈以 `#FF6B5C` 闪红 0.35 秒。手机倾斜演示（`ShaftTiltDemo` + `ShaftPhone3DGraphic`）使用带厚度、屏幕反光、硬件特征、水平参考环与 3D 运动箭头的纯矢量透视 3D 手机模型：**开场 3 秒「发现重力」演示居中悬停于底部雷达上方**（`x ∈ [35%, 65%], y ∈ [36%, 72%]`），3 秒后收起归还干净主视野；30 秒直线泵摆与画圈卡关演示则自动切入右下方（`x ∈ [76%, 97%], y ∈ [6%, 39%]`），避开插座 2 与管道。终端离线或切后台时分别在底部/中央以深灰半透明遮底展示 `InputInterrupted`，工作人员调试信息与快捷键栏默认按 `H` 键隐藏。
+
+- [ShaftHud.cs](../SignalLostUnity/Assets/_Prototypes/Level2Shaft/Scripts/ShaftHud.cs)：底部居中全息雷达、两侧 B612 读数翼、按需事件条、校准条与阻断提示映射。
+- [RadarGraphic.cs](../SignalLostUnity/Assets/_Prototypes/Level2Shaft/Scripts/RadarGraphic.cs)：半透明深灰全息雷达、重力外缘高亮弧、目标纬度参考环与外圈事件脉冲。
+- [ShaftPhone3DGraphic.cs](../SignalLostUnity/Assets/_Prototypes/Level2Shaft/Scripts/ShaftPhone3DGraphic.cs)：44° 俯视透视 3D 圆角手机矢量模型、水平参考环、投影阴影与 3D 倾转箭头。
+- [ShaftTiltDemo.cs](../SignalLostUnity/Assets/_Prototypes/Level2Shaft/Scripts/ShaftTiltDemo.cs)：开场居中 / 卡关右下双位置 3D 倾斜、泵摆与画圈演示控制器。
+- [ShaftHudValidation.cs](../SignalLostUnity/Assets/_Prototypes/Level2Shaft/Editor/ShaftHudValidation.cs)：去中央弧断言、3D 手机顶点与居中/右下定位校验、雷达不遮挡静止插头校验、像素脉冲校验与多分辨率 URP 渲染校验，Unity 菜单「SignalLost → 关卡 2 → 校验统一 HUD」。
