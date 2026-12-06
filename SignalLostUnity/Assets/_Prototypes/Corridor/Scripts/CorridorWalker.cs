@@ -1,3 +1,4 @@
+using SignalLost.Core.Audio;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -12,6 +13,8 @@ namespace SignalLost.Prototypes.Corridor
         public Vector3 boundsMax = new Vector3(1.6f, 1.6f, -0.5f);
 
         float yaw, pitch;
+        float distanceSinceStep;
+        bool rightStep;
 
         void Start()
         {
@@ -44,7 +47,15 @@ namespace SignalLost.Prototypes.Corridor
             p.x = Mathf.Clamp(p.x, boundsMin.x, boundsMax.x);
             p.y = Mathf.Clamp(p.y, boundsMin.y, boundsMax.y);
             p.z = Mathf.Clamp(p.z, boundsMin.z, boundsMax.z);
+            distanceSinceStep += Vector3.Distance(transform.position, p);
             transform.position = p;
+            const float stepLength = 1.12f;
+            if (distanceSinceStep >= stepLength)
+            {
+                distanceSinceStep %= stepLength;
+                rightStep = !rightStep;
+                StationAudio.Play(StationCue.GrateStep, .44f, rightStep ? .16f : -.16f, rightStep ? .97f : 1.03f);
+            }
         }
     }
 }

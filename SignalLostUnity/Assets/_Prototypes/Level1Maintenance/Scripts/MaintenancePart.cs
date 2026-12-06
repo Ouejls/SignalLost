@@ -319,7 +319,7 @@ namespace SignalLost.Prototypes.Level1Maintenance
         {
             if (level == null || Time.unscaledTime - lastImpact < 0.25f || collision.relativeVelocity.magnitude < 0.5f) return;
             lastImpact = Time.unscaledTime;
-            level.PlayImpact(Mathf.Clamp01(collision.relativeVelocity.magnitude / 5f));
+            level.PlayImpact(Mathf.Clamp01(collision.relativeVelocity.magnitude / 5f), kind == PartKind.Bolt);
         }
     }
 }

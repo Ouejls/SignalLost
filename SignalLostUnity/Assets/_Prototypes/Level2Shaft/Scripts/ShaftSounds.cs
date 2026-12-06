@@ -1,7 +1,4 @@
-// 占位音效：启动时用代码合成几段声音，正式素材到位后整个换掉（docs/关卡设计.md 2.5 的声音一列）。
-//   Clank 撞击声（插头撞管道、插座、舱壁）· Clack 磁吸咔嗒声（插头锁住、弹出）
-//   Creak 缆线绷紧声（摆到最高点）· Hum 上电嗡鸣（恢复供电）
-
+using SignalLost.Core.Audio;
 using UnityEngine;
 
 namespace SignalLost.Prototypes.Level2Shaft
@@ -21,6 +18,7 @@ namespace SignalLost.Prototypes.Level2Shaft
 
         private void Awake()
         {
+            if (StationAudio.SupportsRoom(gameObject.scene.name)) return;
             clank = Make("clank", 0.7f, SynthClank);
             clack = Make("clack", 0.35f, SynthClack);
             creak = Make("creak", 0.45f, SynthCreak);
@@ -29,13 +27,36 @@ namespace SignalLost.Prototypes.Level2Shaft
             for (var i = 0; i < pool.Length; i++) pool[i] = NewSource();
         }
 
-        public void Clank(float strength) => Play(clank, Mathf.Lerp(0.25f, 1f, strength), Random.Range(0.85f, 1.15f));
+        public void Hit(StationCue cue, float strength, float pan = 0f, float cooldown = .065f)
+        {
+            float force = Mathf.Clamp01(strength);
+            StationAudio.Play(cue, volume * Mathf.Lerp(.23f, 1f, force), pan, Mathf.Lerp(.94f, 1.08f, force),
+                cooldown: cooldown);
+        }
+        // Other scenes may still use the serialized procedural sounds.
+        public void Clank(float strength)
+        {
+            if (pool == null) Hit(StationCue.Wall, strength);
+            else Play(clank, Mathf.Lerp(0.25f, 1f, strength), Random.Range(0.85f, 1.15f));
+        }
 
-        public void Clack(float strength) => Play(clack, strength, 1f);
+        public void Clack(float strength)
+        {
+            if (pool == null) Hit(StationCue.Grip, strength);
+            else Play(clack, strength, 1f);
+        }
 
-        public void Creak(float strength) => Play(creak, Mathf.Lerp(0.15f, 0.5f, strength), Random.Range(0.9f, 1.1f));
+        public void Creak(float strength)
+        {
+            if (pool == null) Hit(StationCue.Tension, strength, cooldown: .14f);
+            else Play(creak, Mathf.Lerp(0.15f, 0.5f, strength), Random.Range(0.9f, 1.1f));
+        }
 
-        public void Hum() => Play(hum, 0.9f, 1f);
+        public void Hum()
+        {
+            if (pool == null) StationAudio.Play(StationCue.Power, volume * .82f, priority: 2);
+            else Play(hum, 0.9f, 1f);
+        }
 
         private void Play(AudioClip clip, float gain, float pitch)
         {

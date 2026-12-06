@@ -12,6 +12,7 @@
 // 键盘：R 重置整关，C 重新校准，K 跳过（Shift+K 不等 60 秒），WASD / 方向键代替手机倾斜。
 
 using System.Collections.Generic;
+using SignalLost.Core.Audio;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using SignalLost.Prototypes.PhoneTerminal;
@@ -38,6 +39,7 @@ namespace SignalLost.Prototypes.Level2Shaft
         private ShaftTrajectory trajectory;
         private int impacts;
         private float lastImpact;
+        private float lastSocketContact = -10f;
         private const float TrajectoryDelay = 22f;
 
         private const string CalibrateWidget = "calib";
@@ -144,6 +146,8 @@ namespace SignalLost.Prototypes.Level2Shaft
         /// <summary>重置整关（开发版快捷键 R）</summary>
         public void ResetLevel()
         {
+            if (StepTime > 0f) StationAudio.RestartRoom();
+            lastSocketContact = -10f;
             StopMetronome();
             pendulum.ResetToRest();
             socket1.SetState(ShaftSocket.State.Idle);
@@ -202,6 +206,11 @@ namespace SignalLost.Prototypes.Level2Shaft
             var practice = Current is Step.Swing or Step.Circle;
             trajectory.Show(!Paused && practice && (impacts >= 3 || StepTime >= TrajectoryDelay), Time.deltaTime);
             if (Paused) return;
+            if (pendulum.Current == CablePendulum.Mode.Free && (Current is Step.Discover or Step.Swing or Step.Circle))
+            {
+                float speed = Mathf.InverseLerp(.6f, 19f, pendulum.Velocity.magnitude);
+                StationAudio.Drive(StationCue.CableAir, .56f * speed * speed, .72f + .67f * speed, CablePan(pendulum.Position));
+            }
             StepTime += Time.deltaTime;
             UpdateHints();
 
@@ -216,6 +225,7 @@ namespace SignalLost.Prototypes.Level2Shaft
                     if (discoveredAt < 0f && tilt.Deflection.magnitude >= discoverDeflection)
                     {
                         discoveredAt = StepTime;
+                        StationAudio.Play(StationCue.GravityCatch, .47f, CablePan(pendulum.Position));
                     }
                     if (discoveredAt >= 0f && StepTime >= ShaftTiltDemo.Duration && StepTime - discoveredAt >= discoverDelay) Enter(Step.Swing);
                     break;
@@ -223,7 +233,7 @@ namespace SignalLost.Prototypes.Level2Shaft
                     if (pendulum.Current == CablePendulum.Mode.Locked && StepTime >= ejectDelay)
                     {
                         pendulum.Eject(returnDuration);
-                        if (sounds != null) sounds.Clack(0.6f);
+                        if (sounds != null) sounds.Hit(StationCue.Reroute, .67f, CablePan(pendulum.Position));
                     }
                     if (pendulum.Current == CablePendulum.Mode.Free && StepTime >= ejectDelay) Enter(Step.Circle);
                     break;
@@ -282,6 +292,7 @@ namespace SignalLost.Prototypes.Level2Shaft
             var pause = phoneLost && active && !debugInput;
             if (pause == Paused) return;
             Paused = pause;
+            if (Terminal.IsOnline) StationAudio.Play(pause ? StationCue.Cut : StationCue.Calibrate, .30f, cooldown: .45f);
             Time.timeScale = pause ? 0f : 1f;
             hud.SetCenter(pause
                 ? (Terminal.IsOnline ? "终端切到了后台\n回到 App 继续" : "终端信号丢失\n等待重新接入…")
@@ -389,7 +400,7 @@ namespace SignalLost.Prototypes.Level2Shaft
 
         private void OnCaptured(ShaftSocket socket)
         {
-            if (sounds != null) sounds.Clack(1f);
+            StationAudio.Play(StationCue.Seat, socket == socket1 ? .69f : .78f, CablePan(socket.CaptureCenter), socket == socket1 ? 1.04f : .90f, 2);
             StopMetronome();
             Terminal.Vibrate(VibratePreset.Confirm);
             socket.SetState(ShaftSocket.State.Locked);
@@ -403,7 +414,9 @@ namespace SignalLost.Prototypes.Level2Shaft
             if (hit.Obstacle is ShaftPipe && hit.Speed >= 2f) CountImpact();
             var strength = Mathf.InverseLerp(4f, 40f, hit.Speed);
             if (sparks != null) sparks.Burst(hit.Point, hit.Normal, strength);
-            if (sounds != null) sounds.Clank(strength);
+            // A rejected plug can hit its housing in this same physics step.
+            if (sounds != null && (!(hit.Obstacle is ShaftSocket) || Time.unscaledTime - lastSocketContact > .12f))
+                sounds.Hit(hit.Obstacle is ShaftPipe ? StationCue.Pipe : StationCue.Wall, strength, CablePan(hit.Point), .09f);
             if (hit.Speed < warnSpeed || Time.unscaledTime - lastWarn < warnInterval) return;
             lastWarn = Time.unscaledTime;
             Terminal.Vibrate(VibratePreset.Warn);
@@ -428,11 +441,21 @@ namespace SignalLost.Prototypes.Level2Shaft
         private void OnRejected(ShaftSocket socket, ShaftSocket.Verdict verdict)
         {
             if (socket == pendulum.ActiveTarget) CountImpact();
+            lastSocketContact = Time.unscaledTime;
+            if (sounds != null)
+                sounds.Hit(verdict == ShaftSocket.Verdict.TooFast ? StationCue.Knockback : StationCue.Reject,
+                    .76f, CablePan(socket.CaptureCenter), .18f);
             if (Time.unscaledTime - lastRejectToast < 1.5f) return;
             lastRejectToast = Time.unscaledTime;
             hud.NotifyAlert(verdict == ShaftSocket.Verdict.TooFast
                 ? "太快了：摆幅刚好够到时最容易接上"
                 : "角度不对：要顺着插座开口的方向扫进去", ShaftHud.Warn, flashArcs: true);
+        }
+
+        private float CablePan(Vector3 point)
+        {
+            float offset = Vector3.Dot(point - pendulum.AnchorPosition, pendulum.ViewRight);
+            return Mathf.Clamp(offset / Mathf.Max(1f, pendulum.WallRadius), -.75f, .75f);
         }
 
         private void OnSwingPeak(float rise)
@@ -466,7 +489,11 @@ namespace SignalLost.Prototypes.Level2Shaft
 
         private void OnCalibrated()
         {
-            if (calibratedOnce) hud.Toast("已重新校准：现在的姿势就是「不倾斜」", ShaftHud.Info);
+            if (calibratedOnce)
+            {
+                hud.Toast("已重新校准：现在的姿势就是「不倾斜」", ShaftHud.Info);
+                StationAudio.Play(StationCue.Calibrate, .41f, cooldown: .65f);
+            }
             calibratedOnce = true;
         }
 

@@ -11,6 +11,7 @@ using System.Text;
 using SignalLost.Core.Arm;
 using SignalLost.Prototypes.Level4Eva;
 using SignalLost.Prototypes.PhoneTerminal;
+using SignalLost.Core.Audio;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -338,7 +339,6 @@ namespace SignalLost.Prototypes.Level6ArkBurn
                     break;
 
                 case Stage.IgnitionFlash:
-                    sounds?.IgnitionBlast();
                     visuals?.TriggerMechanicalShake(0.18f, 32f);
                     SendIgnitionShockwave();
                     Terminal.Fx("flash", 900);
@@ -350,6 +350,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
                     break;
 
                 case Stage.EndingTitle:
+                    StationAudio.EndTexture(StationCue.Lost, .28f);
                     endingTimer = 0f;
                     Terminal.Fx("blackout", 0);
                     break;
@@ -547,12 +548,12 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             if (crankTickAccum >= 48f)
             {
                 crankTickAccum -= 48f;
-                sounds?.CrankTick(heavySpeed01);
+                if (crankHeld && smallInput01 > .05f) sounds?.CrankTick(heavySpeed01);
                 Terminal.Vibrate(VibratePreset.Tick, prio: 0);
             }
 
             visuals?.UpdateCameraRig(dt, heavySpeed01 * heavySpeed01 * 0.022f);
-            sounds?.SetLoops(0f, 0f, heavySpeed01 * 0.48f, crankHeld && smallInput01 > 0.25f ? 0.55f : 0f);
+            sounds?.SetFlywheel(heavySpeed01, crankHeld ? smallInput01 : 0f);
             visuals?.SetFlywheelTransmission(smallWheelAngle, heavyFlywheelAngle, heavySpeed01, true, hovering, crankHeld);
             visuals?.SetSafetyLatch(0f, false, false, false, false);
             visuals?.SetThrottleLever(0.55f, 0.55f, false, false, false, false);
@@ -689,10 +690,14 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             }
 
             var lock01 = Mathf.Clamp01(slewLockTimer / Mathf.Max(0.4f, slewLockHoldSec));
+            sounds?.SetSlewWindow(lock01);
             var resonance01 = Mathf.Clamp01(1f - errDeg / 24f) * Mathf.Clamp01(1f - speed / 10f);
 
             visuals?.UpdateCameraRig(dt, stressLoad01 * 0.026f + (blowoutCooldownTimer > 0f ? 0.03f : 0f));
             sounds?.SetLoops(stressLoad01, resonance01, 0f, 0f);
+            float thrust = blowoutCooldownTimer > 0f ? 0f : Mathf.Clamp01(tiltNorm.magnitude);
+            StationAudio.Drive(StationCue.Thruster, thrust * .43f, .83f + thrust * .39f, tiltNorm.x * .50f);
+            StationAudio.Drive(StationCue.Flywheel, Mathf.Clamp01(speed / 35f) * .23f, .72f + Mathf.Clamp01(speed / 42f) * .37f);
             hud?.SetSlewHud(true, errVec.normalized, errDeg, speed, lock01, stressLoad01, blowoutCooldownTimer > 0f, effTolerance, effMaxSpeed);
             hud?.SetScreenFx(0.09f + stressLoad01 * 0.12f, 0f, 0f);
 
@@ -908,7 +913,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             {
                 visuals?.SetRedlinePin(1f, false, false, false, false);
                 visuals?.TriggerMechanicalShake(0.06f, 26f);
-                sounds?.LatchClunk();
+                sounds?.PinSnapBoom();
                 Terminal.Vibrate(VibratePreset.Confirm, prio: 2);
                 ShowToast("过载限位销已拔除！压满油门，迎战 最大结构载荷 偏心推力！", EvaPalette.Bad);
                 EnterStage(Stage.ThrottleMaxQ);
@@ -938,7 +943,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             {
                 recoilFlipped = true;
                 recoilSign = -1f;
-                sounds?.RecoilShiftBang();
+                sounds?.RecoilShiftBang(recoilSign);
                 visuals?.TriggerMechanicalShake(0.13f, 24f);
                 Terminal.Vibrate(VibratePreset.Impact, prio: 2);
                 ShowToast("⚠ 右舷喷口过载失压！偏心推力反向突变 —— 立刻向右掰回航向！", EvaPalette.Bad);
@@ -993,7 +998,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             visuals?.SetEarthScarIntensity(Mathf.Lerp(0.78f, 1.0f, burn01));
 
             sounds?.SetLoops(inTrim ? 0.15f : 0.75f, 0f, Mathf.Lerp(0.65f, 1.0f, burn01), hydStrain);
-            sounds?.RedlineWarning(inTrim ? Mathf.Lerp(0.6f, 0.32f, burn01) : 0.25f);
+            sounds?.SetTrim(trimPos, effTrimLimit, burn01);
 
             if (Time.unscaledTime - lastBurnVibAt > 0.30f)
             {
@@ -1020,7 +1025,6 @@ namespace SignalLost.Prototypes.Level6ArkBurn
 
             if (heavyLever01 >= 0.996f)
             {
-                sounds?.LatchClunk();
                 EnterStage(Stage.SilenceBeat);
             }
         }
@@ -1033,7 +1037,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
         {
             visuals?.UpdateCameraRig(Time.deltaTime, 0f);
             hud?.SetScreenFx(0.05f, 0f, 0f);
-            if (stageAge >= 0.5f) EnterStage(Stage.IgnitionFlash);
+            if (StationAudio.IgnitionDue(stageAge)) EnterStage(Stage.IgnitionFlash);
         }
 
         private void UpdateIgnitionFlash()
@@ -1048,6 +1052,8 @@ namespace SignalLost.Prototypes.Level6ArkBurn
         {
             endingTimer += dt;
             visuals?.UpdateEndingShot(endingTimer);
+            if (visuals != null && visuals.endingCamera != null && visuals.endingStation != null)
+                sounds?.SetExteriorShot(visuals.endingCamera.transform, visuals.endingStation, dt);
 
             var refinedShot=visuals!=null&&visuals.artPresentation!=null;
             var flashFade = Mathf.Clamp01(1f - endingTimer / (refinedShot ? .65f : 1.15f));
@@ -1095,6 +1101,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
                 if (!finalTitleShown)
                 {
                     finalTitleShown = true;
+                    StationAudio.EndTexture(StationCue.Reply, .40f);
                     Terminal.Set("status", FinalTitle);
                 }
                 hud?.SetEndingTitle(true, FinalTitle, ReturnToLobby != null ? "按 Enter 回到大厅，开始下一轮" : "按 R 重新试玩终局", EvaPalette.Info);

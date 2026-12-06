@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using SignalLost.Core.Audio;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using SignalLost.Core.Arm;
@@ -33,12 +34,14 @@ namespace SignalLost.Prototypes.Departure
         protected virtual bool ShowOverride => false;
         protected virtual bool UsesArm => true;
         protected virtual void ClearHold() {}
-        protected void Report(string text,string vibration = "tick")
+        protected void Report(string text, string vibration = "tick", StationCue cue = StationCue.Grip)
         {
             message = text;
             messageUntil = Time.time + 2;
             Terminal.Vibrate(vibration);
-            GetComponent<ShaftSounds>().Clack(.6f);
+            bool important = vibration is "alarm" or "impact" or "confirm";
+            StationAudio.Play(cue, important ? .70f : .45f, priority: important ? 2 : 1,
+                cooldown: vibration == "warn" ? .40f : .12f);
         }
         protected void Phase(string name,string instruction)
         {
