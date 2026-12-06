@@ -83,6 +83,17 @@ namespace SignalLost.Prototypes.Level2Shaft
         /// <summary>0 无提示，1 文字，2 动作，3 可跳过</summary>
         public int HintLevel { get; private set; }
         public bool Paused { get; private set; }
+        public float DiscoverDeflection => discoverDeflection;
+        public bool Discovered => discoveredAt >= 0f;
+        public float OrbitWideMargin => orbitWideMargin;
+        public ShaftSocket Socket1 => socket1;
+        public ShaftSocket Socket2 => socket2;
+        public float TargetLatitude(ShaftSocket socket) => socket != null && pendulum != null
+            ? Vector3.Angle(socket.CaptureCenter - pendulum.AnchorPosition, Vector3.down)
+            : 0f;
+        public float TargetLatitudeBand(ShaftSocket socket) => socket != null && pendulum != null
+            ? Mathf.Asin(Mathf.Clamp01(socket.CaptureRadius / Mathf.Max(0.01f, pendulum.CableLength))) * Mathf.Rad2Deg
+            : 0f;
 
         private bool phoneEverOnline;
         private float discoveredAt = -1f;
@@ -144,6 +155,7 @@ namespace SignalLost.Prototypes.Level2Shaft
             Paused = false;
             Time.timeScale = 1f;
             hud.SetCenter(null);
+            hud.ResetPresentation();
             Enter(Step.Waiting);
             Debug.Log("[L2] 关卡重置");
         }
@@ -179,7 +191,14 @@ namespace SignalLost.Prototypes.Level2Shaft
             HandleKeys();
             UpdatePause();
 
-            hud.SetTutorial(!Paused && Current == Step.Discover && !KeyboardTakeover ? StepTime : -1f);
+            var demoMode = ShaftTiltDemo.DemoMode.Hidden;
+            if (!Paused && !KeyboardTakeover)
+            {
+                if (Current == Step.Discover) demoMode = ShaftTiltDemo.DemoMode.Discover;
+                else if (Current == Step.Swing && HintLevel >= 2) demoMode = ShaftTiltDemo.DemoMode.Swing;
+                else if (Current == Step.Circle && HintLevel >= 2) demoMode = ShaftTiltDemo.DemoMode.Circle;
+            }
+            hud.SetTutorial(demoMode, StepTime, pendulum.TargetPeriod);
             var practice = Current is Step.Swing or Step.Circle;
             trajectory.Show(!Paused && practice && (impacts >= 3 || StepTime >= TrajectoryDelay), Time.deltaTime);
             if (Paused) return;
@@ -283,7 +302,7 @@ namespace SignalLost.Prototypes.Level2Shaft
             impacts = 0;
             lastImpact = -1f;
             trajectory.ResetPath(step, pendulum, step == Step.Swing ? socket1 : step == Step.Circle ? socket2 : null);
-            hud.SetTutorial(-1f);
+            hud.SetTutorial(ShaftTiltDemo.DemoMode.Hidden, -1f, pendulum.TargetPeriod);
             hud.SetHint(null);
             hud.ShowOrbitHint(false);
             if (step != Step.Swing) StopMetronome();
@@ -292,39 +311,39 @@ namespace SignalLost.Prototypes.Level2Shaft
             {
                 case Step.Waiting:
                     pendulum.ActiveTarget = null;
-                    hud.SetStep("竖井接线", "等待手机终端接入");
+                    hud.SetStep(step, "等待手机终端接入");
                     hud.SetCenter(Terminal.IsOnline ? "保持手机不动，正在校准…" : "打开手机终端，输入电脑地址和配对码");
                     break;
                 case Step.Discover:
                     discoveredAt = -1f;
                     pendulum.ActiveTarget = null;
                     hud.SetCenter(null);
-                    hud.SetStep("1 · 发现重力", KeyboardTakeover ? "用方向键改变竖井内的重力方向" : "倾斜手机，改变竖井内的重力方向");
+                    hud.SetStep(step, KeyboardTakeover ? "方向键倾斜 · 改变竖井重力方向" : "倾斜手机 · 改变竖井重力方向");
                     break;
                 case Step.Swing:
                     pendulum.ActiveTarget = socket1;
                     socket1.SetState(ShaftSocket.State.Target);
                     hud.SetCenter(null);
-                    hud.SetStep("2 · 直线摆荡", "把插头送进正前方墙上的插座 1");
+                    hud.SetStep(step, "将插头送入正前方插座 1");
                     break;
                 case Step.Switch:
                     pendulum.ActiveTarget = null;
-                    hud.SetStep("2 · 直线摆荡", "插座 1 已接通 · 插头切换到第二条线路");
+                    hud.SetStep(step, "插座 1 已接通 · 切换第二线路");
                     break;
                 case Step.Circle:
                     pendulum.ActiveTarget = socket2;
                     socket2.SetState(ShaftSocket.State.Target);
-                    hud.SetStep("3 · 转圈", "把插头送进管道后方的插座 2");
+                    hud.SetStep(step, "将插头送入管道后方插座 2");
                     break;
                 case Step.PowerUp:
                     pendulum.ActiveTarget = null;
-                    hud.SetStep("4 · 恢复供电", "插座 2 已接通 · 竖井供电恢复中…");
+                    hud.SetStep(step, "插座 2 已接通 · 竖井供电恢复中");
                     if (lights != null) lights.PowerUp();
                     if (sounds != null) sounds.Hum();
                     break;
                 case Step.Done:
-                    hud.SetStep("竖井供电已恢复", Completed == null ? "关卡完成 · 按 R 重新开始" : "进入舱外维修");
-                    hud.SetCenter("供电恢复");
+                    hud.SetStep(step, Completed == null ? "竖井供电已恢复 · 按 R 重新开始" : "竖井供电已恢复 · 前往舱外维修");
+                    hud.SetCenter(null);
                     break;
             }
             Debug.Log($"[L2] 步骤 {from} → {step}");
@@ -374,7 +393,7 @@ namespace SignalLost.Prototypes.Level2Shaft
             StopMetronome();
             Terminal.Vibrate(VibratePreset.Confirm);
             socket.SetState(ShaftSocket.State.Locked);
-            hud.Toast($"{socket.DisplayName} 已接通", ShaftHud.Good);
+            hud.NotifyCaptured(socket);
             if (socket == socket1 && Current == Step.Swing) Enter(Step.Switch);
             else if (socket == socket2 && Current == Step.Circle) Enter(Step.PowerUp);
         }
@@ -395,7 +414,7 @@ namespace SignalLost.Prototypes.Level2Shaft
                 ShaftSocket s => $"插头撞上{s.DisplayName}，被弹开",
                 _ => "插头撞上舱壁",
             };
-            hud.Toast(what, ShaftHud.Bad);
+            hud.NotifyAlert(what, ShaftHud.Bad, flashArcs: true);
             Debug.Log($"[L2] {what}（法向速度 {hit.Speed:F0} m/s，摆角 {pendulum.SwingAngle:F0}°）");
         }
 
@@ -411,9 +430,9 @@ namespace SignalLost.Prototypes.Level2Shaft
             if (socket == pendulum.ActiveTarget) CountImpact();
             if (Time.unscaledTime - lastRejectToast < 1.5f) return;
             lastRejectToast = Time.unscaledTime;
-            hud.Toast(verdict == ShaftSocket.Verdict.TooFast
+            hud.NotifyAlert(verdict == ShaftSocket.Verdict.TooFast
                 ? "太快了：摆幅刚好够到时最容易接上"
-                : "角度不对：要顺着插座开口的方向扫进去", ShaftHud.Warn);
+                : "角度不对：要顺着插座开口的方向扫进去", ShaftHud.Warn, flashArcs: true);
         }
 
         private void OnSwingPeak(float rise)
