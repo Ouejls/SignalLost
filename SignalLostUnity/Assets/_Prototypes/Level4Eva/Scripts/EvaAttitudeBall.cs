@@ -1,10 +1,10 @@
 // 关卡 3 的姿态球（docs/关卡设计.md 3.6）：显示机器人当前的翻滚和离工作位置的偏移。
-// 球上叠一个手机：实线框是手机现在的姿态，半透明的虚像是「把手机摆成这样」。虚像在全游戏里只有这一个含义：
+// 球上叠一个立体手机：白色实体是手机现在的姿态，青色半透明模型是「把手机摆成这样」。虚像在全游戏里只有这一个含义：
 // 步骤 1 引导倾斜和转动方向，30 秒提示时做补偿示范。
 //
 // 画法：球的上方是机器人自己的「上」。世界的上方（指针）和地平线随机器人翻滚反向转，所以机器人顺时针翻滚时
 // 指针逆时针偏。偏移点（画面方向）是工作位置（面板中心）相对机器人的位置，外圈虚线圆是 reach 米。翻滚不设上限，只有机器人自己 0° 的刻度。
-// 手机：倾斜按 x 右、y 前（前倾画在上方）平移，绕屏幕转动按顺时针旋转；手机顶端在左（App 横屏顶端朝左）。
+// 手机绕固定中心做三维倾斜，透视边框表达倾角；绕法线旋转表达翻滚，顶端朝左。
 
 using UnityEngine;
 using UnityEngine.UI;
@@ -24,8 +24,6 @@ namespace SignalLost.Prototypes.Level4Eva
         public float ghostSpin;
         public Color ghostColor = EvaPalette.Info;
         public Color phoneColor = EvaPalette.White;
-        [Tooltip("手机倾斜多少度时画到球的边上")]
-        public float tiltScale = 30f;
 
         protected override void OnPopulateMesh(VertexHelper vh)
         {
@@ -57,32 +55,17 @@ namespace SignalLost.Prototypes.Level4Eva
             Segment(vh, c + new Vector2(-6f, 0f), c + new Vector2(6f, 0f), 1.5f, faint);
             Segment(vh, c + new Vector2(0f, -6f), c + new Vector2(0f, 6f), 1.5f, faint);
 
-            if (ghostVisible) Phone(vh, c, r, ghostTilt, ghostSpin, new Color(ghostColor.r, ghostColor.g, ghostColor.b, 0.35f), true);
             if (phoneVisible) Phone(vh, c, r, phoneTilt, phoneSpin, phoneColor, false);
+            // Draw the full target model last, so its translucent screen is visible
+            // even when it overlaps the actual handset.
+            if (ghostVisible) Phone(vh, c, r, ghostTilt, ghostSpin, new Color(ghostColor.r, ghostColor.g, ghostColor.b, 0.30f), true);
         }
 
-        private void Phone(VertexHelper vh, Vector2 c, float r, Vector2 tilt, float spinCW, Color col, bool filled)
+        private void Phone(VertexHelper vh, Vector2 c, float r, Vector2 tilt, float spinCW, Color col, bool ghost)
         {
-            var center = c + Vector2.ClampMagnitude(tilt / Mathf.Max(1f, tiltScale), 1f) * (r * 0.55f);
-            var w = r * 0.46f;
-            var h = r * 0.24f;
-            // 倾斜的那一边稍微变窄，看起来像手机朝那边倒
-            var lean = Vector2.ClampMagnitude(tilt / Mathf.Max(1f, tiltScale), 1f);
-            var corners = new[]
-            {
-                new Vector2(-w, -h) * (1f - 0.12f * Mathf.Max(0f, -lean.x)) * (1f - 0.12f * Mathf.Max(0f, -lean.y)),
-                new Vector2(-w, h) * (1f - 0.12f * Mathf.Max(0f, -lean.x)) * (1f - 0.12f * Mathf.Max(0f, lean.y)),
-                new Vector2(w, h) * (1f - 0.12f * Mathf.Max(0f, lean.x)) * (1f - 0.12f * Mathf.Max(0f, lean.y)),
-                new Vector2(w, -h) * (1f - 0.12f * Mathf.Max(0f, lean.x)) * (1f - 0.12f * Mathf.Max(0f, -lean.y)),
-            };
-            for (var i = 0; i < 4; i++) corners[i] = center + Rot(corners[i], -spinCW);
-            if (filled) Quad(vh, corners[0], corners[1], corners[2], corners[3], col);
-            for (var i = 0; i < 4; i++) Segment(vh, corners[i], corners[(i + 1) % 4], filled ? 1.5f : 2.5f, new Color(col.r, col.g, col.b, filled ? 0.9f : col.a));
-            // 顶端（左边）的听筒
-            var top = center + Rot(new Vector2(-w * 0.82f, 0f), -spinCW);
-            Disc(vh, top, 3f, new Color(col.r, col.g, col.b, 0.95f), 10);
+            // Fixed pivot: tilt rotates a thick handset in 3D instead of sliding an icon.
+            EvaPhoneGraphic.Draw(vh, c, r * .80f, tilt, spinCW, col, ghost);
         }
-
         /// <summary>逆时针转 deg 度（UI 坐标 y 向上）</summary>
         private static Vector2 Rot(Vector2 v, float deg)
         {
