@@ -122,7 +122,7 @@ namespace SignalLost.Prototypes.Level4Eva
         /// <summary>对位：面板中心在画面中央的对位框里</summary>
         public bool PanelCentered => robot.ToLocal(Vector2.zero).magnitude <= EffectiveAlignRadius;
         public float EffectiveAlignRadius => alignRadius * Mathf.Lerp(1f, 1.65f, Assistance);
-        private float EffectiveAlignRoll => alignRoll * Mathf.Lerp(1f, 1.75f, Assistance);
+        public float EffectiveAlignRoll => alignRoll * Mathf.Lerp(1f, 1.75f, Assistance);
         public bool Exhibition { get; set; }
         public float Assistance { get; private set; }
         private bool wasCentered;

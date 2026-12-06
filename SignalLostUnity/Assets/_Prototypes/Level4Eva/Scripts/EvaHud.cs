@@ -1,11 +1,9 @@
-// 关卡 3 的 HUD（docs/关卡设计.md 3.6）：沿用关卡 1、2 的 CJK 字体栈、1920×1080 布局尺度和状态色。
-// 摄像机画布（ScreenSpaceCamera），截图时 HUD 一起进画面；摄像机随机器人翻滚，HUD 始终摆正。
-//   左上：站点 + 地面链路信号条    上中：步骤与目标、8 个步骤    右上：手势 / 手机 / 推进器状态
-//   左下：姿态球（翻滚、偏移、手机实际姿态与虚像）和结构读数    中央：对位框、机械爪准星、提示卡
-//   画面边缘：推进器尾焰；全屏：信号噪点（随信号恢复散去）和撞击闪光    右下：输入设置、连接终端
+// 舱外维修：共用 L1 的任务栏与解析双弧，姿态球承担手机姿态示范。
+// 所有读数来自真实对位、结构与锁扣状态；工作人员面板默认隐藏。
 
 using SignalLost.Core.Arm;
 using SignalLost.Prototypes.PhoneTerminal;
+using SignalLost.Prototypes.Level1Maintenance;
 using UnityEngine;
 using SignalLost.Core.UI;
 using UnityEngine.UI;
@@ -19,9 +17,18 @@ namespace SignalLost.Prototypes.Level4Eva
         private CoreHud core;
         private Font font;
         private Canvas canvas;
-        private RectTransform root, settings, connection, centerCard, inspection;
-        private Text stage, objective, handLine, phoneLine, thrustLine, center, grip, help, inspectTitle, inspectValue, inspectNote, ballCaption, twistLabel, connectionText;
-        private Image flash, supportFill;
+        private RectTransform root, settings, connection, centerCard, attitude;
+        private Text handLine, phoneLine, thrustLine, center, help, ballCaption, twistLabel, connectionText, linkLabel;
+        private Image flash;
+        private MaintenanceTaskBanner taskBanner;
+        private EvaInstrument instrument;
+        private EvaFlightIntroduction introduction;
+        private EvaStructure indicatedStructure;
+        private EvaInstrument.Reading completion;
+        private float completionUntil, calibrationUntil;
+        private bool wasCalibrating;
+        private EvaLevel.Step previousStep;
+        private float previousStepTime;
         private RawImage noise;
         private Texture2D noiseTexture;
         private EvaAttitudeBall ball;
@@ -67,35 +74,33 @@ namespace SignalLost.Prototypes.Level4Eva
             reticle.thickness = 2.4f;
 
             core = CoreHud.Build(root);
-            stage = core.Stage;
-            objective = core.Objective;
+            root.Find("Feedback").gameObject.SetActive(false);
+            taskBanner = core.Header.gameObject.AddComponent<MaintenanceTaskBanner>();
+            taskBanner.LevelTitle = "第三关 · 舱外维修";
+            taskBanner.CalibrationTitle = "EVA / 机械臂校准";
+            taskBanner.Initialize();
+            instrument = MakeGraphic<EvaInstrument>(root, "CentralInstrument", Vector2.one * .5f, Vector2.zero, new Vector2(640, 280));
+            instrument.color = Color.white;
+            instrument.transform.localScale = Vector3.one * MaintenanceArcIndicator.InstrumentScale;
+            introduction = EvaFlightIntroduction.Create(root);
             var status = Panel(root, "Connections", new Vector2(1, 1), new Vector2(-24, -24), new Vector2(320, 132));
             handLine = Label(status, "Hand", "", 19, EvaPalette.Info, new Vector2(16, -12), new Vector2(290, 30));
             phoneLine = Label(status, "Phone", "", 19, EvaPalette.Muted, new Vector2(16, -50), new Vector2(290, 30));
             thrustLine = Label(status, "Thrusters", "", 19, EvaPalette.Muted, new Vector2(16, -88), new Vector2(290, 30));
 
             core.StaffOnly(status.gameObject);
-            var attitude = Panel(root, "Attitude", new Vector2(.18f, .36f), Vector2.zero, new Vector2(332, 368));
+            attitude = Panel(root, "Attitude", new Vector2(0, 0), new Vector2(325, 320), new Vector2(390, 420));
             attitude.pivot = new Vector2(.5f, .5f);
-            Label(attitude, "Title", "姿态 · 推进器", 19, EvaPalette.Info, new Vector2(16, -10), new Vector2(268, 28));
-            Label(attitude, "Link", "链路", 16, EvaPalette.Muted, new Vector2(194, -10), new Vector2(45, 26));
-            signal = MakeGraphic<EvaSignalBars>(attitude, "Bars", new Vector2(1, 1), new Vector2(-45,-24), new Vector2(66, 22));
-            ball = MakeGraphic<EvaAttitudeBall>(attitude, "AttitudeBall", new Vector2(0.5f, 1), new Vector2(0, -44), new Vector2(285, 285));
+            attitude.GetComponent<Image>().enabled = false;
+            linkLabel = Label(root, "LinkLabel", "地面链路", 22, MaintenanceHud.Cyan, Vector2.zero, new Vector2(240, 36));
+            Anchor(linkLabel.rectTransform, new Vector2(0, 1), new Vector2(62, -52));
+            signal = MakeGraphic<EvaSignalBars>(root, "LinkSignal", new Vector2(0, 1), new Vector2(358, -69), new Vector2(82, 28));
+            ball = MakeGraphic<EvaAttitudeBall>(attitude, "AttitudeBall", new Vector2(0.5f, 1), new Vector2(0, -48), new Vector2(340, 340));
             ball.color = EvaPalette.Info;
-            ballCaption = Label(attitude, "Caption", "", 17, EvaPalette.Muted, new Vector2(12, -332), new Vector2(308, 30), TextAnchor.UpperCenter);
-
-            inspection = Panel(root, "Inspection", new Vector2(.18f, .55f), Vector2.zero, new Vector2(300, 150));
-            inspection.pivot = new Vector2(.5f, 0);
-            inspectTitle = Label(inspection, "Title", "", 21, EvaPalette.Info, new Vector2(16, -12), new Vector2(268, 30));
-            inspectValue = Label(inspection, "Value", "", 30, EvaPalette.White, new Vector2(16, -46), new Vector2(268, 40));
-            inspectNote = Label(inspection, "Note", "", 17, EvaPalette.Muted, new Vector2(16, -92), new Vector2(268, 28));
-            var track = Panel(inspection, "SupportTrack", Vector2.zero, new Vector2(16, 16), new Vector2(268, 8));
-            track.GetComponent<Image>().color = new Color(0.15f, 0.26f, 0.29f);
-            supportFill = Panel(track, "Fill", Vector2.zero, Vector2.zero, new Vector2(268, 8)).GetComponent<Image>();
+            ballCaption = Label(attitude, "Caption", "", 22, MaintenanceHud.Cyan, new Vector2(-15, -398), new Vector2(420, 80), TextAnchor.UpperCenter);
 
             centerCard = Panel(root, "Center", new Vector2(0.5f, 0.5f), new Vector2(0, 10), new Vector2(720, 200));
             center = Label(centerCard, "Message", "", 30, EvaPalette.White, new Vector2(24, -20), new Vector2(672, 160), TextAnchor.MiddleCenter);
-            grip = core.CreateGripLabel();
             help = Label(root, "Help", "", 17, EvaPalette.Muted, Vector2.zero, new Vector2(1100, 48), TextAnchor.LowerCenter);
             Anchor(help.rectTransform, new Vector2(0.5f, 0), new Vector2(0, 24));
 
@@ -141,9 +146,19 @@ namespace SignalLost.Prototypes.Level4Eva
             var robot = level.robot;
             var step = level.Current;
 
-            stage.text = level.StageTitle();
-            objective.text = level.Objective();
+            // Reset can return to Align directly in keyboard mode, so also watch the step clock.
+            if (step < previousStep || (step == previousStep && level.StepTime < previousStepTime))
+                ResetPresentation();
+            previousStep = step;
+            previousStepTime = level.StepTime;
             var input = level.Input;
+            var calibrating = !level.Paused && step is >= EvaLevel.Step.ArmCalibrate and <= EvaLevel.Step.Antenna &&
+                input.Source == ArmInputRouter.InputSource.Hand && !input.Ready;
+            if (calibrating) calibrationUntil = 0;
+            else if (wasCalibrating && input.Ready && input.Source == ArmInputRouter.InputSource.Hand)
+                calibrationUntil = Time.unscaledTime + .45f;
+            wasCalibrating = calibrating;
+            taskBanner.Present(calibrating, TaskKey(), TaskTitle(), level.Paused ? 0 : Time.unscaledDeltaTime);
             var handName = input.Source == ArmInputRouter.InputSource.Hand ? "手势" : input.Source == ArmInputRouter.InputSource.KeyboardMouse ? "键鼠调试" : "手机触摸";
             handLine.text = "机械臂 · " + handName + " · " + (!input.Ready ? "待校准" : input.WeakSignal ? "信号弱" : "已就绪");
             handLine.color = input.WeakSignal ? EvaPalette.Warn : input.Ready ? EvaPalette.Info : EvaPalette.Muted;
@@ -159,12 +174,11 @@ namespace SignalLost.Prototypes.Level4Eva
             // 姿态球
             // 偏移点：工作位置（面板中心）相对机器人的位置，外圈是 1.2 米
             ball.robotRoll = robot.RollWrapped;
-            ball.offsetView = robot.ToLocal(Vector2.zero);
-            ball.reach = 1.2f;
+            ball.offsetView = robot.ToLocal(level.Held != null ? level.Held.GripPoint : Vector2.zero);
+            ball.reach = level.Held != null ? Mathf.Min(level.workHalfSize.x, level.workHalfSize.y) : 1.2f;
             ball.phoneTilt = thrusters.PhoneTilt;
             ball.phoneSpin = thrusters.PhoneSpin;
             ball.phoneVisible = thrusters.Ready;
-            ball.tiltScale = thrusters.FullTilt;
             ball.ghostVisible = level.GhostVisible;
             var demo = level.GhostDemo ? Mathf.SmoothStep(0f, 1f, Mathf.PingPong(Time.unscaledTime / 0.9f, 1f)) : 1f;
             ball.ghostTilt = level.GhostTilt * demo;
@@ -172,8 +186,11 @@ namespace SignalLost.Prototypes.Level4Eva
             ball.ghostColor = level.GhostMatched ? EvaPalette.Good : EvaPalette.Info;
             ball.phoneColor = thrusters.Ready ? EvaPalette.White : EvaPalette.Warn;
             ball.SetVerticesDirty();
-            ballCaption.text = core.StaffVisible ? $"翻滚 {robot.RollWrapped:+0;-0;0}°   偏移 {robot.Position.magnitude:0.00} m" : level.GhostVisible ? "让手机姿态与青色虚像重合" : "白色轮廓为当前手机姿态";
-            ballCaption.color = EvaPalette.Muted;
+            ballCaption.text = core.StaffVisible ? $"翻滚 {robot.RollWrapped:+0;-0;0}°   偏移 {robot.Position.magnitude:0.00} m"
+                : "倾斜 / 平移 · 转动 / 翻滚\n" + (level.GhostVisible ? "倾斜至青色虚像 · 回平悬停" : "白色实体 / 当前手机姿态");
+            ballCaption.color = MaintenanceHud.Cyan;
+            linkLabel.text = step == EvaLevel.Step.Complete ? "地面链路 / 已恢复" : "地面链路";
+            linkLabel.color = step == EvaLevel.Step.Complete ? MaintenanceHud.Good : MaintenanceHud.Cyan;
 
             // 尾焰：推进器在线时显示指令
             flames.Set(thrusters.Translate, thrusters.Roll);
@@ -186,26 +203,29 @@ namespace SignalLost.Prototypes.Level4Eva
 
             // 对位框：面板中心在画面里的位置靠近它就算进框
             var aligning = step == EvaLevel.Step.Align && !level.Paused;
-            alignFrame.gameObject.SetActive(aligning || (step == EvaLevel.Step.ArmCalibrate && level.StepTime < 1.2f));
+            alignFrame.gameObject.SetActive(aligning);
             var pixelsPerMeter = 1080f / (2f * robot.Distance * Mathf.Tan(level.viewCamera.fieldOfView * 0.5f * Mathf.Deg2Rad));
             var size = level.EffectiveAlignRadius * pixelsPerMeter * 2f * 1.35f;
             alignFrame.rectTransform.sizeDelta = new Vector2(size, size);
             alignFrame.color = level.PanelCentered || step != EvaLevel.Step.Align ? EvaPalette.Good : EvaPalette.Info;
 
             // 机械爪准星
-            reticle.gameObject.SetActive(level.ArmVisible && input.Ready && !level.Paused && step is >= EvaLevel.Step.Knobs and <= EvaLevel.Step.Antenna);
+            reticle.gameObject.SetActive(level.ArmVisible && input.Ready && !level.Paused && !calibrating && step is >= EvaLevel.Step.Knobs and <= EvaLevel.Step.Antenna);
             if (reticle.gameObject.activeSelf)
             {
                 var screen = level.viewCamera.WorldToScreenPoint(new Vector3(level.HandTarget.x, level.HandTarget.y, 0f));
                 reticle.rectTransform.anchoredPosition = new Vector2(screen.x, screen.y) / Mathf.Max(0.001f, canvas.scaleFactor);
-                reticle.color = level.Held != null ? EvaPalette.Warn : level.Hovered != null ? EvaPalette.Info : EvaPalette.Muted;
+                reticle.color = level.Held != null ? MaintenanceHud.Good : level.Hovered != null ? MaintenanceHud.Cyan : EvaPalette.Muted;
             }
 
-            UpdateInspection();
             UpdateCenter();
-
-            core.SetFeedback(centerCard.gameObject.activeSelf ? null : level.Hint(), centerCard.gameObject.activeSelf ? null : level.Toast, level.ToastColor);
-            core.PlaceGrip(grip, reticle.rectTransform, GripText(), level.Held != null || input.WeakSignal ? EvaPalette.Warn : EvaPalette.Info);
+            var blocked = centerCard.gameObject.activeSelf;
+            introduction.SetElapsed(!blocked && step == EvaLevel.Step.Align ? level.StepTime : -1);
+            var teaching = introduction.gameObject.activeSelf;
+            attitude.gameObject.SetActive(!blocked && !teaching && !calibrating && Time.unscaledTime >= calibrationUntil && step is >= EvaLevel.Step.Align and <= EvaLevel.Step.Antenna);
+            instrument.gameObject.SetActive(!blocked && !teaching);
+            if (!blocked && !teaching) UpdateInstrument(calibrating);
+            if (blocked || teaching) { reticle.gameObject.SetActive(false); alignFrame.gameObject.SetActive(false); }
             help.text = input.Source == ArmInputRouter.InputSource.KeyboardMouse
                 ? "鼠标定位 · 左键抓取 · 滚轮 / Q E 扭转 · WASD + Z X 代替手机推进 · C 校准推进器 · Shift+K 跳步 · F8 跳关 · F10 待机"
                 : "Tab 切换输入 · C 校准推进器 · Shift+C 校准手势 · Shift+K 跳步 · F8 跳关 · F10 待机";
@@ -220,35 +240,128 @@ namespace SignalLost.Prototypes.Level4Eva
             flash.enabled = level.Flash > 0.001f;
         }
 
-        private void UpdateInspection()
+        private void ResetPresentation()
+        {
+            completionUntil = calibrationUntil = 0;
+            wasCalibrating = false;
+            indicatedStructure = null;
+            completion = default;
+            settingsOpen = connectionOpen = false;
+            instrument.ResetPresentation();
+            taskBanner.ResetPresentation();
+        }
+
+        private string TaskKey() => level.Current == EvaLevel.Step.Antenna
+            ? level.AntennaTwisting ? "AntennaTwist" : "AntennaSlide" : level.Current.ToString();
+
+        private string TaskTitle() => level.Current switch
+        {
+            EvaLevel.Step.Waiting => level.thrusters.Calibrating ? "拿稳手机 · 校准推进器" : "接入手机终端 · 准备出舱",
+            EvaLevel.Step.Align => "倾斜手机对位 · 转动手机摆正面板",
+            EvaLevel.Step.ArmCalibrate => "举起右手 · 接入机械臂",
+            EvaLevel.Step.Knobs => level.Objective(),
+            EvaLevel.Step.Cover => "抓住检修盖板 · 沿导轨向下拉",
+            EvaLevel.Step.Module => "抓住电源滑块 · 向左倾斜手机归位",
+            EvaLevel.Step.Baffle => "抓住释放挡板 · 沿弯轨推进并顶住",
+            EvaLevel.Step.Ring => "抓住锁定环 · 逆时针转手机展开天线",
+            EvaLevel.Step.Antenna => level.AntennaTwisting ? "抓住卡口 · 逆时针转手机锁定" : "抓住天线主轴 · 沿导轨向左推入",
+            EvaLevel.Step.Link => "备用天线转动校准 · 等待链路锁定",
+            _ => level.RestartPlaytest == null ? "备用天线已启用 · 地面链路恢复" : "试玩完成 · 按 Enter 从第一关重新开始",
+        };
+
+        private void UpdateInstrument(bool calibrating)
         {
             var s = level.Held != null ? level.Held : level.Hovered;
-            var step = level.Current;
-            inspection.gameObject.SetActive(s != null && step is >= EvaLevel.Step.Knobs and <= EvaLevel.Step.Antenna);
-            if (!inspection.gameObject.activeSelf) return;
-            var fill = 0f;
-            var fillColor = EvaPalette.Info;
-            var weight = s.weight switch { EvaStructure.Weight.Light => "轻", EvaStructure.Weight.Heavy => "重", _ => "弹性" };
-            var kind = s.kind == EvaStructure.Kind.Slide ? "滑动" : "旋转";
-            inspectTitle.text = $"{s.displayName} · {weight}·{kind}";
-            inspectValue.text = s.kind == EvaStructure.Kind.Slide
-                ? $"{s.Progress * 100f:0} / {s.travel * 100f:0} cm"
-                : $"{s.Progress:0}° / {s.travel:0}°";
-            if (level.Held == s && s.IsHeavy)
+            // Keep the result even when the simulation locks and releases in one frame.
+            if (indicatedStructure != null && indicatedStructure.Done)
             {
-                fill = level.Carry;
-                fillColor = level.Carry > 0.05f ? EvaPalette.Good : level.Carry < -0.05f ? EvaPalette.Bad : EvaPalette.Warn;
-                inspectNote.text = s.weight == EvaStructure.Weight.Elastic && s.AtEnd
-                    ? $"顶住回弹 · 锁扣 {level.ElasticHeld:0.0} / {level.elasticHold:0.0} 秒"
-                    : level.Carry < -0.05f ? "推进不够 · 被弹回去了" : $"推进器带着走 {Mathf.Max(0f, level.Carry) * 100f:0}%";
+                completion = StructureReading(indicatedStructure);
+                completion.Held = false;
+                completion.Aligned = true;
+                completion.Fill = 1;
+                completion.Left = completion.Right;
+                completion.LeftColor = completion.RightColor = MaintenanceHud.Good;
+                completion.Caption = indicatedStructure.displayName + " · 已锁定";
+                completionUntil = Time.unscaledTime + .65f;
+                indicatedStructure = null;
             }
-            else
+            if (s != null && !s.Done && level.Held == s) indicatedStructure = s;
+            var value = Time.unscaledTime < completionUntil ? completion : CurrentReading(s);
+            if (calibrating || Time.unscaledTime < calibrationUntil)
             {
-                fill = s.Fraction;
-                inspectNote.text = level.Held == s ? "跟着手走" : s.IsHeavy ? "看起来很沉 · 抓住后用推进器带着走" : "握拳抓取";
+                var progress = calibrating ? level.Input.CalibrationProgress : 1;
+                value = Reading(progress * 100, progress * 100, "校准 / %", "校准 / %", progress >= 1 ? "校准完成" : "举起右手 · 保持不动");
+                value.Calibration = true;
+                value.Fill = progress;
+                value.LeftColor = value.RightColor = progress >= 1 ? MaintenanceHud.Good : MaintenanceHud.Cyan;
             }
-            supportFill.rectTransform.sizeDelta = new Vector2(268f * Mathf.Clamp01(fill), 8f);
-            supportFill.color = fillColor;
+            instrument.Present(value, level.Paused ? 0 : Time.unscaledDeltaTime);
+        }
+
+        private EvaInstrument.Reading CurrentReading(EvaStructure structure)
+        {
+            if (level.Current == EvaLevel.Step.Align)
+            {
+                var error = level.robot.ToLocal(Vector2.zero).magnitude;
+                var roll = Mathf.Abs(level.robot.RollWrapped);
+                var value = Reading(error * 100, roll, "位置误差 / cm", "翻滚误差 / °", "");
+                value.DecimalLeft = value.DecimalRight = true;
+                value.Channels = true;
+                value.LeftColor = level.PanelCentered ? MaintenanceHud.Good : MaintenanceHud.Cyan;
+                value.RightColor = roll <= level.EffectiveAlignRoll ? MaintenanceHud.Good : MaintenanceHud.Cyan;
+                value.Aligned = level.PanelCentered && roll <= level.EffectiveAlignRoll;
+                return value;
+            }
+            if (level.Current is < EvaLevel.Step.Knobs or > EvaLevel.Step.Antenna || !level.Input.Ready)
+                return default;
+            if (structure == null || structure.Done) return default;
+            if (level.Held == structure) return StructureReading(structure);
+            return new EvaInstrument.Reading { Focused = true, Caption = StructureCaption(structure, false) };
+        }
+
+        private EvaInstrument.Reading StructureReading(EvaStructure s)
+        {
+            var holding = level.Held == s;
+            var locking = s.weight == EvaStructure.Weight.Elastic && (s.AtEnd || s.Done);
+            var sliding = s.kind == EvaStructure.Kind.Slide;
+            var units = locking ? "s" : sliding ? "cm" : "°";
+            var value = Reading(locking ? level.ElasticHeld : s.Progress * (sliding ? 100 : 1),
+                locking ? level.elasticHold : s.travel * (sliding ? 100 : 1),
+                locking ? "锁扣保持 / s" : sliding ? "已移动 / cm" : "已旋转 / °",
+                "锁定目标 / " + units, StructureCaption(s, holding));
+            value.Held = holding;
+            value.DecimalLeft = value.DecimalRight = locking || sliding;
+            // End-zone entry is not a locked elastic latch. Use the actual hold timer.
+            value.Fill = s.Done ? 1 : locking ? Mathf.Min(.999f, level.ElasticHeld / Mathf.Max(.001f, level.elasticHold))
+                : Mathf.Min(.999f, s.Fraction);
+            if (holding && s.IsHeavy && level.Carry < -.05f) value.LeftColor = MaintenanceHud.Bad;
+            return value;
+        }
+
+        private string StructureCaption(EvaStructure s, bool holding)
+        {
+            if (level.Input.WeakSignal) return "机械臂信号弱 · 保持位置";
+            if (holding && level.ArmStretched) return "机械臂已到伸展边界 · 调整推进方向";
+            if (!holding) return s.displayName + " · " + (level.Input.Source == ArmInputRouter.InputSource.KeyboardMouse ? "按住左键抓取"
+                : level.Input.Source == ArmInputRouter.InputSource.PhoneTouch ? "按住触摸区抓取" : "握拳抓取");
+            if (s.weight == EvaStructure.Weight.Elastic && s.AtEnd) return "顶住回弹 · 等待锁扣扣合";
+            if (s.IsHeavy && level.Carry < -.05f) return "正在回退 · 沿工作方向增加推进";
+            if (s.IsHeavy && level.HintLevel >= 1) return s.kind == EvaStructure.Kind.Rotate
+                ? "手保持不动 · 逆时针转手机" : "手保持不动 · 沿导轨倾斜手机";
+            if (s.kind == EvaStructure.Kind.Rotate) return s.clockwise ? "顺时针旋转" : "逆时针旋转";
+            var direction = EvaRobot.RotCW(s.SlideDirection, -level.robot.Roll);
+            return s.displayName + " · " + (Mathf.Abs(direction.x) > Mathf.Abs(direction.y)
+                ? direction.x > 0 ? "向右推进 →" : "← 向左推进" : direction.y > 0 ? "向上推进 ↑" : "向下推进 ↓");
+        }
+
+        private static EvaInstrument.Reading Reading(float left, float right, string leftLabel, string rightLabel, string caption)
+        {
+            return new EvaInstrument.Reading
+            {
+                Focused = true, Visible = true, Left = left, Right = right,
+                LeftLabel = leftLabel, RightLabel = rightLabel, Caption = caption,
+                LeftColor = MaintenanceHud.Cyan, RightColor = MaintenanceHud.Good,
+            };
         }
 
         private void UpdateCenter()
@@ -260,30 +373,10 @@ namespace SignalLost.Prototypes.Level4Eva
             else if (level.Current == EvaLevel.Step.Waiting)
                 message = Terminal.IsOnline && thrusters.Calibrating ? "保持手机不动\n正在记录推进器的中立姿态…"
                     : $"用 Signal Lost App 接入终端\n<size=22>{ConnectionLine()}</size>";
-            else if (level.Current is >= EvaLevel.Step.ArmCalibrate and <= EvaLevel.Step.Antenna && !input.Ready)
-                message = input.Source == ArmInputRouter.InputSource.Hand
-                    ? $"机械臂接入\n把右手举到摄像头前，保持不动 · {input.CalibrationProgress * 100f:0}%\n<size=20>左手拿稳手机 · 在手势控制台启动摄像头</size>"
-                    : "机械臂接入中";
-            else if (level.Current == EvaLevel.Step.Complete)
-                message = level.RestartPlaytest == null ? "备用天线已启用\n地面链路恢复" : "三关试玩完成\n按 Enter 让下一位从第一关开始";
+            else if (level.Current is >= EvaLevel.Step.ArmCalibrate and <= EvaLevel.Step.Antenna && !input.Ready && input.Source != ArmInputRouter.InputSource.Hand)
+                message = "机械臂接入中";
             centerCard.gameObject.SetActive(message != null);
             if (message != null) center.text = message;
-        }
-
-        private string GripText()
-        {
-            var input = level.Input;
-            if (level.Current < EvaLevel.Step.Knobs || level.Current > EvaLevel.Step.Antenna) return "";
-            if (input.WeakSignal) return "机械臂信号弱 · 保持位置";
-            if (level.Held != null) return "抓住 · " + level.Held.displayName + (level.ArmStretched ? " · 机械臂伸到头了" : "");
-            if (level.Hovered == null) return "";
-            var verb = input.Source switch
-            {
-                ArmInputRouter.InputSource.KeyboardMouse => "按住左键",
-                ArmInputRouter.InputSource.PhoneTouch => "按住触摸区",
-                _ => "握拳抓取"
-            };
-            return verb + " · " + level.Hovered.displayName;
         }
 
         private string ConnectionLine()
@@ -362,6 +455,9 @@ namespace SignalLost.Prototypes.Level4Eva
             text.raycastTarget = false;
             text.horizontalOverflow = HorizontalWrapMode.Wrap;
             text.verticalOverflow = VerticalWrapMode.Overflow;
+            var shadow = go.AddComponent<Shadow>();
+            shadow.effectColor = new Color(.01f, .025f, .03f, .95f);
+            shadow.effectDistance = new Vector2(1.5f, -1.5f);
             return text;
         }
 
