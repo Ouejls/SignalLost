@@ -1,3 +1,4 @@
+using static SignalLost.Core.UI.ExhibitLanguage;
 using SignalLost.Core.Arm;
 using SignalLost.Core.UI;
 using SignalLost.Prototypes.Level1Maintenance;
@@ -47,8 +48,8 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             core = CoreHud.Build(root);
             root.Find("Feedback").gameObject.SetActive(false);
             taskBanner = core.Header.gameObject.AddComponent<MaintenanceTaskBanner>();
-            taskBanner.LevelTitle = "第四关 · 方舟点火";
-            taskBanner.CalibrationTitle = "ARK-04 / 机械臂校准";
+            taskBanner.LevelTitle = Local("第四关 · 方舟点火");
+            taskBanner.CalibrationTitle = Local("ARK-04 / 机械臂校准");
             taskBanner.Initialize();
             BuildInstrument();
             BuildControls();
@@ -113,7 +114,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             var backing = interruptionText.gameObject.AddComponent<Shadow>();
             backing.effectColor = new Color(.02f, .03f, .04f, .95f);
             backing.effectDistance = new Vector2(2, -2);
-            helpLine = Label(root, "Help", "R 重置 · C 校准手机 · Shift+C 校准手势 · Shift+K 跳步 · Tab 切输入 · W/S 推杆 A/D 配平 · F8 跳关 · F10 待机", 17, EvaPalette.Muted, new Vector2(0, -504), new Vector2(1500, 32), true);
+            helpLine = Label(root, "Help", Local("R 重置 · C 校准手机 · Shift+C 校准手势 · Shift+K 跳步 · Tab 切输入 · W/S 推杆 A/D 配平 · F8 跳关 · F10 待机"), 17, EvaPalette.Muted, new Vector2(0, -504), new Vector2(1500, 32), true);
         }
 
         private Text InstrumentLabel(Transform parent, string name, Vector2 at, Vector2 size)
@@ -139,17 +140,17 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             var bar = Panel(root, "Controls", new Vector2(1f, 0f), new Vector2(-20f, 18f), new Vector2(280f, 54f));
             bar.pivot = new Vector2(1f, 0f);
             core.StaffOnly(bar.gameObject);
-            Button(bar, "InputBtn", "输入设置", new Vector2(-146f, 0f), new Vector2(126f, 38f), () => { settingsOpen = !settingsOpen; connectionOpen = false; SyncPopups(); });
-            Button(bar, "ConnBtn", "连接终端", new Vector2(-10f, 0f), new Vector2(126f, 38f), () => { connectionOpen = !connectionOpen; settingsOpen = false; SyncPopups(); });
+            Button(bar, "InputBtn", Local("输入设置"), new Vector2(-146f, 0f), new Vector2(126f, 38f), () => { settingsOpen = !settingsOpen; connectionOpen = false; SyncPopups(); });
+            Button(bar, "ConnBtn", Local("连接终端"), new Vector2(-10f, 0f), new Vector2(126f, 38f), () => { connectionOpen = !connectionOpen; settingsOpen = false; SyncPopups(); });
 
             settingsPanel = Panel(root, "SettingsPanel", new Vector2(1f, 0f), new Vector2(-20f, 80f), new Vector2(340f, 300f));
             settingsPanel.pivot = new Vector2(1f, 0f);
             settingsStatusText = Label(settingsPanel, "Status", "", 19, EvaPalette.Info, new Vector2(0f, -14f), new Vector2(310f, 54f));
-            Button(settingsPanel, "HandSrc", "手势机械臂", new Vector2(-18f, -76f), new Vector2(304f, 38f), () => level.SelectArmSource(ArmInputRouter.InputSource.Hand));
-            Button(settingsPanel, "MouseSrc", "键鼠（调试）", new Vector2(-18f, -122f), new Vector2(304f, 38f), () => level.SelectArmSource(ArmInputRouter.InputSource.KeyboardMouse));
-            Button(settingsPanel, "CalHand", "重新校准手势", new Vector2(-18f, -168f), new Vector2(304f, 38f), level.RecalibrateArm);
-            Button(settingsPanel, "CalPhone", "重新校准手机倾斜", new Vector2(-18f, -214f), new Vector2(304f, 38f), level.RecalibratePhone);
-            Button(settingsPanel, "ConsoleBtn", "打开手势控制台", new Vector2(-18f, -258f), new Vector2(304f, 34f), () => HandTransport.Instance?.OpenConsole(false));
+            Button(settingsPanel, "HandSrc", Local("手势机械臂"), new Vector2(-18f, -76f), new Vector2(304f, 38f), () => level.SelectArmSource(ArmInputRouter.InputSource.Hand));
+            Button(settingsPanel, "MouseSrc", Local("键鼠（调试）"), new Vector2(-18f, -122f), new Vector2(304f, 38f), () => level.SelectArmSource(ArmInputRouter.InputSource.KeyboardMouse));
+            Button(settingsPanel, "CalHand", Local("重新校准手势"), new Vector2(-18f, -168f), new Vector2(304f, 38f), level.RecalibrateArm);
+            Button(settingsPanel, "CalPhone", Local("重新校准手机倾斜"), new Vector2(-18f, -214f), new Vector2(304f, 38f), level.RecalibratePhone);
+            Button(settingsPanel, "ConsoleBtn", Local("打开手势控制台"), new Vector2(-18f, -258f), new Vector2(304f, 34f), () => HandTransport.Instance?.OpenConsole(false));
 
             connectionPanel = Panel(root, "ConnectionPanel", new Vector2(1f, 0f), new Vector2(-20f, 80f), new Vector2(380f, 200f));
             connectionPanel.pivot = new Vector2(1f, 0f);
@@ -198,7 +199,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
                 {
                     // The simulation has already locked the lever. Show its final
                     // result during the existing silence, without delaying ignition.
-                    HoldCompletion(Reading(100, 100, 1, "液压推力 / %", "手机指令 / %", "推杆已锁定 · 主引擎点火"));
+                    HoldCompletion(Reading(100, 100, 1, Local("液压推力 / %"), Local("手机指令 / %"), Local("推杆已锁定 · 主引擎点火")));
                     completionUntil = Time.unscaledTime + .45f;
                     instrumentRoot.gameObject.SetActive(true);
                     instrument.Present(completion, 1);
@@ -214,14 +215,14 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             taskKey = level.CurrentStage.ToString();
             objective = level.CurrentStage switch
             {
-                ArkBurnLevel.Stage.Jettison => "同向摇动手轮 · 抛离受损舱段",
-                ArkBurnLevel.Stage.JettisonDeparture => "舱段已脱离 · 前往推进操作台",
-                ArkBurnLevel.Stage.Slew => "倾斜手机转向，对准目标航向",
-                ArkBurnLevel.Stage.SafetyLatch => "下拉主点火安全总闸",
-                ArkBurnLevel.Stage.ThrottleDetent => "立起手机 · 啮合液压推杆",
-                ArkBurnLevel.Stage.ThrottlePreheat => "向前压平手机 · 推至 60% 限位",
-                ArkBurnLevel.Stage.RedlineOverride => "向右拔出红色限位销",
-                ArkBurnLevel.Stage.ThrottleMaxQ => "压满油门 · 左右倾斜配平",
+                ArkBurnLevel.Stage.Jettison => Local("同向摇动手轮 · 抛离受损舱段"),
+                ArkBurnLevel.Stage.JettisonDeparture => Local("舱段已脱离 · 前往推进操作台"),
+                ArkBurnLevel.Stage.Slew => Local("倾斜手机转向，对准目标航向"),
+                ArkBurnLevel.Stage.SafetyLatch => Local("下拉主点火安全总闸"),
+                ArkBurnLevel.Stage.ThrottleDetent => Local("立起手机 · 啮合液压推杆"),
+                ArkBurnLevel.Stage.ThrottlePreheat => Local("向前压平手机 · 推至 60% 限位"),
+                ArkBurnLevel.Stage.RedlineOverride => Local("向右拔出红色限位销"),
+                ArkBurnLevel.Stage.ThrottleMaxQ => Local("压满油门 · 左右倾斜配平"),
                 _ => message,
             };
         }
@@ -244,7 +245,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             flywheelVisible = visible;
             flywheelSpeed = Mathf.Clamp01(heavySpeed01);
             if (!visible && heavySpeed01 >= 1)
-                HoldCompletion(Reading(100, 100, 1, "飞轮转速 / %", "临界转速 / %", "临界转速已达成 · 舱段脱离", true));
+                HoldCompletion(Reading(100, 100, 1, Local("飞轮转速 / %"), Local("临界转速 / %"), Local("临界转速已达成 · 舱段脱离"), true));
         }
 
         public void SetSlewHud(bool visible, Vector2 dirToEscape, float angleErrorDeg, float speed,
@@ -263,7 +264,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             if (lockProgress01 >= 1)
             {
                 var done = SlewReading();
-                done.Caption = "航向已锁定";
+                done.Caption = Local("航向已锁定");
                 HoldCompletion(done);
             }
         }
@@ -311,8 +312,8 @@ namespace SignalLost.Prototypes.Level6ArkBurn
 
         private ArkBurnInstrument.Reading SlewReading()
         {
-            var value = Reading(angleError, angularSpeed, lockProgress, "航向误差 / °", "角速度 / °/s",
-                cooldown ? "推进器冷却 · 惯性滑行" : lockProgress > 0 ? $"保持稳定 · 锁相 {lockProgress * 100:000}%"
+            var value = Reading(angleError, angularSpeed, lockProgress, Local("航向误差 / °"), Local("角速度 / °/s"),
+                cooldown ? Local("推进器冷却 · 惯性滑行") : lockProgress > 0 ? string.Format(Local("保持稳定 · 锁相 {0:000}%"), lockProgress * 100)
                 : "");
             value.ShowLoad = true;
             value.Load = stress;
@@ -329,7 +330,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             if (slewVisible) return SlewReading();
             if (level.CurrentStage == ArkBurnLevel.Stage.SafetyLatch)
             {
-                var latch = Reading(0, 0, 0, "液压推力 / %", "手机指令 / %", "安全总闸 · 向下拉 ↓");
+                var latch = Reading(0, 0, 0, Local("液压推力 / %"), Local("手机指令 / %"), Local("安全总闸 · 向下拉 ↓"));
                 latch.Focused = focused;
                 latch.IndependentFocus = true;
                 return latch;
@@ -338,18 +339,18 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             {
                 if (waitingPin)
                 {
-                    var pin = Reading(thrust * 100, command * 100, thrust, "液压推力 / %", "手机指令 / %", "红色限位销 · 向右拔 →");
+                    var pin = Reading(thrust * 100, command * 100, thrust, Local("液压推力 / %"), Local("手机指令 / %"), Local("红色限位销 · 向右拔 →"));
                     pin.Focused = focused;
                     pin.IndependentFocus = true;
                     return pin;
                 }
                 if (!engaged)
                 {
-                    var pickup = Reading(pitch, level.detentMinPitchDeg, 0, "手机仰角 / °", "啮合起点 / °", "立起手机 · 进入啮合位", true);
+                    var pickup = Reading(pitch, level.detentMinPitchDeg, 0, Local("手机仰角 / °"), Local("啮合起点 / °"), Local("立起手机 · 进入啮合位"), true);
                     return pickup;
                 }
                 var value = Reading(thrust * 100, command * 100, thrust,
-                    "液压推力 / %", "手机指令 / %", showTrim ? "压满油门 · 保持配平" : "向前压平 · 液压推杆追随中");
+                    Local("液压推力 / %"), Local("手机指令 / %"), showTrim ? Local("压满油门 · 保持配平") : Local("向前压平 · 液压推杆追随中"));
                 // The command is a measurement, not the green target/limit reference.
                 value.RightColor = MaintenanceHud.Cyan;
                 if (showTrim)
@@ -362,11 +363,11 @@ namespace SignalLost.Prototypes.Level6ArkBurn
                 return value;
             }
             if (flywheelVisible && (focused || held))
-                return Reading(flywheelSpeed * 100, 100, flywheelSpeed, "飞轮转速 / %", "临界转速 / %", "小手轮 · 持续同向画圈", true);
+                return Reading(flywheelSpeed * 100, 100, flywheelSpeed, Local("飞轮转速 / %"), Local("临界转速 / %"), Local("小手轮 · 持续同向画圈"), true);
             return new ArkBurnInstrument.Reading
             {
                 Focused = focused, Held = held,
-                Caption = targetName == "安全总闸" ? "安全总闸 · 向下拉 ↓" : "红色限位销 · 向右拔 →",
+                Caption = targetName == Local("安全总闸") ? Local("安全总闸 · 向下拉 ↓") : Local("红色限位销 · 向右拔 →"),
             };
         }
 
@@ -431,14 +432,14 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             else if (calibratingBefore && level.arm != null && level.arm.Source == ArmInputRouter.InputSource.Hand && level.arm.Ready)
                 calibrationUntil = Time.unscaledTime + .45f;
             calibratingBefore = calibrating;
-            taskBanner.Present(calibrating, taskKey, objective ?? "准备方舟点火", Time.unscaledDeltaTime);
+            taskBanner.Present(calibrating, taskKey, objective ?? Local("准备方舟点火"), Time.unscaledDeltaTime);
             var calibrationVisible = calibrating || Time.unscaledTime < calibrationUntil;
             var value = CurrentReading();
             if (calibrationVisible)
             {
                 var progress = calibrating ? level.arm.CalibrationProgress : 1;
-                value = Reading(progress * 100, progress * 100, progress, "校准 / %", "校准 / %",
-                    progress >= 1 ? "校准完成" : "举起右手 · 保持不动");
+                value = Reading(progress * 100, progress * 100, progress, Local("校准 / %"), Local("校准 / %"),
+                    progress >= 1 ? Local("校准完成") : Local("举起右手 · 保持不动"));
                 value.Calibration = true;
                 value.HalfSeparation = 0;
             }
@@ -460,7 +461,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
                 trimDot.rectTransform.anchoredPosition = new Vector2(Mathf.Clamp(trim / extent, -1, 1) * TrimWidth * .5f, 0);
                 var inside = Mathf.Abs(trim) <= trimLimit;
                 trimDot.color = trimText.color = inside ? MaintenanceHud.Good : MaintenanceHud.Bad;
-                trimText.text = inside ? "配平稳定 · 保持满推力" : trim > 0 ? "← 向左倾斜配平 · 推力回落" : "向右倾斜配平 → · 推力回落";
+                trimText.text = inside ? Local("配平稳定 · 保持满推力") : trim > 0 ? Local("← 向左倾斜配平 · 推力回落") : Local("向右倾斜配平 → · 推力回落");
             }
             if (guideRoot.gameObject.activeSelf) phoneGuide.SetVerticesDirty();
             interruptionText.gameObject.SetActive(!calibrationVisible && !string.IsNullOrEmpty(interruption));
@@ -478,15 +479,15 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             if (settingsOpen && settingsStatusText != null)
             {
                 var src = arm != null ? arm.Source.ToString() : "-";
-                var pState = phone != null && phone.UsingKeyboard ? "键盘调试模式" : Terminal.IsOnline ? "手机已连接" : "等待手机接入";
-                settingsStatusText.text = $"机械臂：{src}\n终端：{pState}";
+                var pState = phone != null && phone.UsingKeyboard ? Local("键盘调试模式") : Terminal.IsOnline ? Local("手机已连接") : Local("等待手机接入");
+                settingsStatusText.text = string.Format(Local("机械臂：{0}\n终端：{1}"), src, pState);
             }
             if (connectionOpen && connectionText != null)
             {
                 var t = Terminal.Instance;
                 connectionText.text = t == null
-                    ? "未找到 Terminal 组件"
-                    : $"状态：{(Terminal.IsOnline ? "在线" : "等待扫码")}\n地址：{t.Host ?? "无"}:{t.Port}\n配对码：{t.Code}\n按 F1 打开二维码叠加层";
+                    ? Local("未找到 Terminal 组件")
+                    : string.Format(Local("状态：{0}\n地址：{1}:{2}\n配对码：{3}\n按 F1 打开二维码叠加层"), (Terminal.IsOnline ? Local("在线") : Local("等待扫码")), t.Host ?? Local("无"), t.Port, t.Code);
             }
         }
 

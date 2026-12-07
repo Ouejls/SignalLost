@@ -1,3 +1,4 @@
+using static SignalLost.Core.UI.ExhibitLanguage;
 // 竖井墙上的插座：捕获区判定 + 外壳碰撞体 + 指示灯（依据 docs/关卡设计.md 2.4）。
 //
 // 物体放在插座口的中心，本地 +z 是插入方向（指向插座里面）。
@@ -47,7 +48,7 @@ namespace SignalLost.Prototypes.Level2Shaft
         [SerializeField] private Color lockedColor = new(0.3f, 1f, 0.5f);
         [SerializeField] private Color rejectColor = new(1f, 0.25f, 0.2f);
 
-        public string DisplayName => displayName;
+        public string DisplayName => Local(displayName);
         public State Current { get; private set; } = State.Idle;
         public Vector3 InsertDirection => transform.forward;
         public Vector3 CaptureCenter => transform.position - transform.forward * captureOffset;

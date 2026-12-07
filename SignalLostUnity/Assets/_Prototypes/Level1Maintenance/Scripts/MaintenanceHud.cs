@@ -1,3 +1,4 @@
+using static SignalLost.Core.UI.ExhibitLanguage;
 using SignalLost.Core.Arm;
 using SignalLost.Prototypes.Level2Shaft;
 using SignalLost.Prototypes.PhoneTerminal;
@@ -61,21 +62,21 @@ namespace SignalLost.Prototypes.Level1Maintenance
             core.StaffOnly(help.gameObject);
             var controls = Panel(root, "Controls", new Vector2(1, 0), new Vector2(-24, 24), new Vector2(300, 60));
             core.StaffOnly(controls.gameObject);
-            Button(controls, "InputSettings", "输入设置", new Vector2(10, -10), new Vector2(136, 40), () => { settingsOpen = !settingsOpen; connectionOpen = false; });
-            Button(controls, "Connect", "连接终端", new Vector2(154, -10), new Vector2(136, 40), () => { connectionOpen = !connectionOpen; settingsOpen = false; });
+            Button(controls, "InputSettings", Local("输入设置"), new Vector2(10, -10), new Vector2(136, 40), () => { settingsOpen = !settingsOpen; connectionOpen = false; });
+            Button(controls, "Connect", Local("连接终端"), new Vector2(154, -10), new Vector2(136, 40), () => { connectionOpen = !connectionOpen; settingsOpen = false; });
             settings = Panel(root, "Settings", new Vector2(1, 0), new Vector2(-24, 94), new Vector2(370, 342));
-            Text(settings, "Heading", "控制方式", 23, Cyan, new Vector2(18, -14), new Vector2(334, 36));
-            Button(settings, "Hand", "手势机械臂", new Vector2(18, -60), new Vector2(334, 40), () => Choose(ArmInputRouter.InputSource.Hand));
-            Button(settings, "Phone", "手机触摸（降级）", new Vector2(18, -108), new Vector2(334, 40), () => Choose(ArmInputRouter.InputSource.PhoneTouch));
-            Button(settings, "Mouse", "键鼠（开发调试）", new Vector2(18, -156), new Vector2(334, 40), () => Choose(ArmInputRouter.InputSource.KeyboardMouse));
-            Button(settings, "Calibrate", "重新校准", new Vector2(18, -204), new Vector2(160, 40), level.Recalibrate);
-            Button(settings, "Console", "手势控制台", new Vector2(192, -204), new Vector2(160, 40), () => HandTransport.Instance?.OpenConsole(false));
+            Text(settings, "Heading", Local("控制方式"), 23, Cyan, new Vector2(18, -14), new Vector2(334, 36));
+            Button(settings, "Hand", Local("手势机械臂"), new Vector2(18, -60), new Vector2(334, 40), () => Choose(ArmInputRouter.InputSource.Hand));
+            Button(settings, "Phone", Local("手机触摸（降级）"), new Vector2(18, -108), new Vector2(334, 40), () => Choose(ArmInputRouter.InputSource.PhoneTouch));
+            Button(settings, "Mouse", Local("键鼠（开发调试）"), new Vector2(18, -156), new Vector2(334, 40), () => Choose(ArmInputRouter.InputSource.KeyboardMouse));
+            Button(settings, "Calibrate", Local("重新校准"), new Vector2(18, -204), new Vector2(160, 40), level.Recalibrate);
+            Button(settings, "Console", Local("手势控制台"), new Vector2(192, -204), new Vector2(160, 40), () => HandTransport.Instance?.OpenConsole(false));
             var twistButton = Button(settings, "Twist", "", new Vector2(18, -252), new Vector2(334, 40), () => level.Input.TwistEnabled = !level.Input.TwistEnabled);
             twistLabel = twistButton.GetComponentInChildren<UnityEngine.UI.Text>();
-            Text(settings, "Hint", "切换方式需要手动选择", 16, Muted, new Vector2(18, -306), new Vector2(334, 24));
+            Text(settings, "Hint", Local("切换方式需要手动选择"), 16, Muted, new Vector2(18, -306), new Vector2(334, 24));
             connection = Panel(root, "ConnectionInstructions", new Vector2(1, 0), new Vector2(-24, 94), new Vector2(390, 238));
             actionGuide = Panel(root, "ActionGuide", new Vector2(1, 0), new Vector2(-24, 190), new Vector2(300, 210));
-            Text(actionGuide, "GuideTitle", "动作示意", 19, Cyan, new Vector2(16, -12), new Vector2(268, 30), TextAnchor.UpperCenter);
+            Text(actionGuide, "GuideTitle", Local("动作示意"), 19, Cyan, new Vector2(16, -12), new Vector2(268, 30), TextAnchor.UpperCenter);
             actionGraphic = GuideGraphic(actionGuide, "GestureDiagram", new Vector2(0.5f, 0.5f), new Vector2(0, 8), new Vector2(120, 120));
             actionCaption = Text(actionGuide, "GuideCaption", "", 20, Orange, new Vector2(16, -162), new Vector2(268, 40), TextAnchor.MiddleCenter);
             var socketNode = new GameObject("SocketRotationGuide", typeof(RectTransform));
@@ -117,16 +118,16 @@ namespace SignalLost.Prototypes.Level1Maintenance
             if (level.Input == null) return;
             var handCalibration = !level.Input.Ready && level.Input.Source == ArmInputRouter.InputSource.Hand;
             taskBanner.Present(handCalibration, level.Current.ToString(), level.Objective(), level.Paused ? 0 : Time.unscaledDeltaTime);
-            var inputName = level.Input.Source switch { ArmInputRouter.InputSource.Hand => "手势", ArmInputRouter.InputSource.PhoneTouch => "手机触摸", _ => "键鼠调试" };
-            source.text = inputName + " · " + (!level.Input.Ready ? "待校准" : level.Input.WeakSignal ? "信号弱" : "已就绪");
+            var inputName = level.Input.Source switch { ArmInputRouter.InputSource.Hand => Local("手势"), ArmInputRouter.InputSource.PhoneTouch => Local("手机触摸"), _ => Local("键鼠调试") };
+            source.text = inputName + " · " + (!level.Input.Ready ? Local("待校准") : level.Input.WeakSignal ? Local("信号弱") : Local("已就绪"));
             source.color = level.Input.WeakSignal ? Orange : Cyan;
-            phone.text = Terminal.IsOnline ? "手机终端 · 已接入" : "手机终端 · 待接入";
+            phone.text = Terminal.IsOnline ? Local("手机终端 · 已接入") : Local("手机终端 · 待接入");
             phone.color = Terminal.IsOnline ? Good : Muted;
             centerCard.gameObject.SetActive(level.Current != MaintenanceLevel.Stage.Complete &&
                 (level.Paused || (!level.Input.Ready && !handCalibration)));
-            center.text = level.Paused ? "终端信号暂停\n回到 App 或重新接入后继续" : "请在 Signal Lost App 中接入终端";
-            help.text = level.Input.Source == ArmInputRouter.InputSource.KeyboardMouse ? "左键抓取 · 滚轮 / Q E 扭转 · 松手回位后可继续拧 · C 校准 · Shift+K 跳步 · F8 跳关 · F10 待机" : "Tab 切换输入 · C 校准 · Shift+K 跳步 · F8 跳关 · F10 待机";
-            twistLabel.text = level.Input.TwistEnabled ? "手腕扭转：开启" : "抓取辅助：自动旋出 / 对齐";
+            center.text = level.Paused ? Local("终端信号暂停\n回到 App 或重新接入后继续") : Local("请在 Signal Lost App 中接入终端");
+            help.text = level.Input.Source == ArmInputRouter.InputSource.KeyboardMouse ? Local("左键抓取 · 滚轮 / Q E 扭转 · 松手回位后可继续拧 · C 校准 · Shift+K 跳步 · F8 跳关 · F10 待机") : Local("Tab 切换输入 · C 校准 · Shift+K 跳步 · F8 跳关 · F10 待机");
+            twistLabel.text = level.Input.TwistEnabled ? Local("手腕扭转：开启") : Local("抓取辅助：自动旋出 / 对齐");
             if (!core.StaffVisible) settingsOpen = connectionOpen = false;
             settings.gameObject.SetActive(settingsOpen);
             if (connectionOpen != connection.gameObject.activeSelf)
@@ -145,13 +146,13 @@ namespace SignalLost.Prototypes.Level1Maintenance
                     var phase = Mathf.FloorToInt(Time.unscaledTime / 1.2f) % 3;
                     actionGraphic.open = phase == 1;
                     actionGraphic.clockwise = phase == 1;
-                    actionCaption.text = phase == 0 ? "① 握拳 · 逆时针拧松" : phase == 1 ? "② 张开 · 手腕回位" : "③ 再握拳 · 继续拧";
+                    actionCaption.text = phase == 0 ? Local("① 握拳 · 逆时针拧松") : phase == 1 ? Local("② 张开 · 手腕回位") : Local("③ 再握拳 · 继续拧");
                 }
                 else
                 {
                     actionGraphic.open = false;
                     actionGraphic.clockwise = level.Held == null || level.Held.Roll > 0;
-                    actionCaption.text = level.Held == null ? "取备件，对照插槽虚影" : Mathf.Abs(level.AngleError) <= level.insertionTolerance + .001f ? "已经对齐 · 靠近空槽" : (actionGraphic.clockwise ? "顺时针旋转 " : "逆时针旋转 ") + Mathf.Abs(level.AngleError).ToString("0") + "°";
+                    actionCaption.text = level.Held == null ? Local("取备件，对照插槽虚影") : Mathf.Abs(level.AngleError) <= level.insertionTolerance + .001f ? Local("已经对齐 · 靠近空槽") : (actionGraphic.clockwise ? Local("顺时针旋转 ") : Local("逆时针旋转 ")) + Mathf.Abs(level.AngleError).ToString("0") + "°";
                 }
                 actionGraphic.SetVerticesDirty();
             }
@@ -176,8 +177,8 @@ namespace SignalLost.Prototypes.Level1Maintenance
                 socketGraphic.SetVerticesDirty();
                 socketCaption.color = baseColor;
                 socketCaption.text = aligned
-                    ? "✓ 已对齐 · 推入空槽"
-                    : cw ? "↻ 顺时针对齐" : "↺ 逆时针对齐";
+                    ? Local("✓ 已对齐 · 推入空槽")
+                    : cw ? Local("↻ 顺时针对齐") : Local("↺ 逆时针对齐");
             }
             var screen = level.viewCamera.WorldToScreenPoint(level.gripper.position);
             var scale = root.GetComponent<Canvas>().scaleFactor;
@@ -266,16 +267,16 @@ namespace SignalLost.Prototypes.Level1Maintenance
             {
                 mode = MaintenanceArcIndicator.ReadoutMode.Calibration;
                 left = right = calibrating ? level.CalibrationProgress * 100f : 100f;
-                leftReadoutLabel.text = rightReadoutLabel.text = "校准 / %";
-                readoutTarget.text = left >= 100 ? "校准完成" : left > 0 ? "保持不动 · 校准中" : "举起右手 · 在手势控制台启动摄像头";
+                leftReadoutLabel.text = rightReadoutLabel.text = Local("校准 / %");
+                readoutTarget.text = left >= 100 ? Local("校准完成") : left > 0 ? Local("保持不动 · 校准中") : Local("举起右手 · 在手势控制台启动摄像头");
             }
             else if (showBolt)
             {
                 mode = MaintenanceArcIndicator.ReadoutMode.Bolt;
                 left = indicatedBolt.BoltAngle; right = level.boltRequiredAngle;
-                leftReadoutLabel.text = "已旋转 / DEG";
-                rightReadoutLabel.text = "解锁 / DEG";
-                readoutTarget.text = indicatedBolt.displayName;
+                leftReadoutLabel.text = Local("已旋转 / DEG");
+                rightReadoutLabel.text = Local("解锁 / DEG");
+                readoutTarget.text = indicatedBolt.DisplayName;
             }
             else if (part != null && part.kind != MaintenancePart.PartKind.Bolt &&
                      (level.Held != null || !part.Installed))
@@ -283,18 +284,18 @@ namespace SignalLost.Prototypes.Level1Maintenance
                 mode = MaintenanceArcIndicator.ReadoutMode.Alignment;
                 left = Mathf.Abs(Mathf.DeltaAngle(part.Roll, 0));
                 right = level.insertionTolerance;
-                leftReadoutLabel.text = "角度差 / DEG";
-                rightReadoutLabel.text = "容差 ± / DEG";
-                readoutTarget.text = left <= right + 0.001f ? part.displayName + " · 已对齐，靠近插槽" :
-                    part.displayName + (part.Roll > 0 ? " · ↻ 顺时针对齐" : " · ↺ 逆时针对齐");
+                leftReadoutLabel.text = Local("角度差 / DEG");
+                rightReadoutLabel.text = Local("容差 ± / DEG");
+                readoutTarget.text = left <= right + 0.001f ? part.DisplayName + Local(" · 已对齐，靠近插槽") :
+                    part.DisplayName + (part.Roll > 0 ? Local(" · ↻ 顺时针对齐") : Local(" · ↺ 逆时针对齐"));
             }
             else if (part != null && part.kind != MaintenancePart.PartKind.Bolt && part.Installed && level.Held == null)
             {
                 mode = MaintenanceArcIndicator.ReadoutMode.Voltage;
                 (left, right) = level.Readings(part);
-                leftReadoutLabel.text = "输入 / V";
-                rightReadoutLabel.text = "输出 / V";
-                readoutTarget.text = part.displayName;
+                leftReadoutLabel.text = Local("输入 / V");
+                rightReadoutLabel.text = Local("输出 / V");
+                readoutTarget.text = part.DisplayName;
             }
             else if (indicatedBolt != null) indicatedBolt = null;
             indicator.Present(part != null, level.Held != null, mode, left, right, Time.unscaledDeltaTime);
@@ -309,7 +310,7 @@ namespace SignalLost.Prototypes.Level1Maintenance
             var text = connection.GetComponentInChildren<UnityEngine.UI.Text>();
             if (text == null) text = Text(connection, "Instructions", "", 21, White, new Vector2(20, -18), new Vector2(350, 200));
             var terminal = Terminal.Instance;
-            text.text = terminal == null ? "终端服务正在启动" : $"<color=#73ebff>手机终端接入</color>\n同一网络中打开 Signal Lost App\n\nIP  {terminal.Host ?? "未找到局域网地址"}\n端口  {terminal.Port}\n配对码  <b>{terminal.Code}</b>";
+            text.text = terminal == null ? Local("终端服务正在启动") : string.Format(Local("<color=#73ebff>手机终端接入</color>\n同一网络中打开 Signal Lost App\n\nIP  {0}\n端口  {1}\n配对码  <b>{2}</b>"), terminal.Host ?? Local("未找到局域网地址"), terminal.Port, terminal.Code);
         }
         private RectTransform Panel(RectTransform parent, string name, Vector2 anchor, Vector2 at, Vector2 size)
         {

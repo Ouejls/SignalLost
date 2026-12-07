@@ -1,9 +1,10 @@
-import { useSyncExternalStore } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useLinkState } from '../net/hooks';
 import type { Widget } from '../net/protocol';
+import { selectPhoneLanguage, usePhoneLanguage } from '../ui/phone-language';
 import { colors, mono } from '../theme';
 import { getDashboard, subscribeDashboard } from './dashboard-store';
 import { isScrollLocked, subscribeScrollLock } from './scroll-lock';
@@ -69,6 +70,12 @@ export function Dashboard() {
   const scrollLocked = useSyncExternalStore(subscribeScrollLock, isScrollLocked);
   const insets = useSafeAreaInsets();
   const { screen } = state;
+  const { t } = usePhoneLanguage();
+  useEffect(() => {
+    if (screen?.id !== 'ark-standby') return;
+    if (state.widgets['language-zh']) selectPhoneLanguage(true);
+    if (state.widgets['language-en']) selectPhoneLanguage(false);
+  }, [screen, state.widgets]);
   const sides = { paddingLeft: insets.left + 10, paddingRight: insets.right + 10 };
 
   return (
@@ -78,11 +85,11 @@ export function Dashboard() {
       </View>
       {!screen ? (
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-          <Text style={{ color: colors.dim, fontFamily: mono }}>等待 PC 下发界面…</Text>
+          <Text style={{ color: colors.dim, fontFamily: mono }}>{t('等待 PC 下发界面…')}</Text>
         </View>
       ) : screen.touch ? (
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-          <Text style={{ color: colors.dim, fontFamily: mono }}>全屏触摸区（暂未实现）</Text>
+          <Text style={{ color: colors.dim, fontFamily: mono }}>{t('全屏触摸区（暂未实现）')}</Text>
         </View>
       ) : (
         <ScrollView

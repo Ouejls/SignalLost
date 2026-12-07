@@ -1,3 +1,4 @@
+using static SignalLost.Core.UI.ExhibitLanguage;
 using SignalLost.Core.UI;
 using UnityEngine;
 using UnityEngine.UI;
@@ -43,11 +44,11 @@ namespace SignalLost.Prototypes.Level4Eva
             var angle = 28 * Mathf.Sin(t * Mathf.PI * 2);
             phone.tilt = Phase == 0 ? new Vector2(0, angle) : Phase == 1 ? new Vector2(angle, 0) : Vector2.zero;
             phone.spin = Phase == 2 ? angle : 0;
-            caption.text = Phase == 0 ? angle >= 0 ? "① 前倾手机 · 向上平移" : "① 后倾手机 · 向下平移"
-                : Phase == 1 ? angle >= 0 ? "② 右倾手机 · 向右平移" : "② 左倾手机 · 向左平移"
-                : angle >= 0 ? "③ 顺时针转动 · 向右翻滚" : "③ 逆时针转动 · 向左翻滚";
-            note.text = Phase == 0 ? angle >= 0 ? "远离身体的一侧向下倾 · 回到中立姿态悬停" : "靠近身体的一侧向下倾 · 回到中立姿态悬停"
-                : Phase == 2 ? "像转方向盘一样转动 · 摆正面板" : "绕手机中心倾斜 · 回到中立姿态即可悬停";
+            caption.text = Phase == 0 ? angle >= 0 ? Local("① 前倾手机 · 向上平移") : Local("① 后倾手机 · 向下平移")
+                : Phase == 1 ? angle >= 0 ? Local("② 右倾手机 · 向右平移") : Local("② 左倾手机 · 向左平移")
+                : angle >= 0 ? Local("③ 顺时针转动 · 向右翻滚") : Local("③ 逆时针转动 · 向左翻滚");
+            note.text = Phase == 0 ? angle >= 0 ? Local("远离身体的一侧向下倾 · 回到中立姿态悬停") : Local("靠近身体的一侧向下倾 · 回到中立姿态悬停")
+                : Phase == 2 ? Local("像转方向盘一样转动 · 摆正面板") : Local("绕手机中心倾斜 · 回到中立姿态即可悬停");
             phone.SetVerticesDirty();
         }
     }

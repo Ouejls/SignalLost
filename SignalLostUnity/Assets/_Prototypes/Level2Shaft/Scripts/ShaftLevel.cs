@@ -1,3 +1,4 @@
+using static SignalLost.Core.UI.ExhibitLanguage;
 // 关卡 2「小规模撞击：竖井接线」的流程（依据 docs/关卡设计.md 0、2.3–2.6）。
 //
 //   等待接入：手机连上并取得中立姿态（或按 WASD 用键盘调试）后开始
@@ -265,7 +266,7 @@ namespace SignalLost.Prototypes.Level2Shaft
             orbitWideFor = pendulum.Current == CablePendulum.Mode.Free && recentMaxAngle > target + orbitWideMargin ? orbitWideFor + dt : 0f;
             if (orbitWideFor < orbitWideTime) return;
             orbitWideFor = -orbitWideTime;
-            hud.Toast("绕得太大了：倾斜小一点，让插头的圈和雷达上插座 2 的圈对上", ShaftHud.Warn);
+            hud.Toast(Local("绕得太大了：倾斜小一点，让插头的圈和雷达上插座 2 的圈对上"), ShaftHud.Warn);
         }
 
         private void HandleKeys()
@@ -276,10 +277,10 @@ namespace SignalLost.Prototypes.Level2Shaft
             {
                 KeyboardTakeover = !KeyboardTakeover;
                 TakeoverChanged?.Invoke(KeyboardTakeover);
-                hud.Toast(KeyboardTakeover ? "键盘已接管 · 方向键倾斜" : "手机倾斜已接管", ShaftHud.Info);
+                hud.Toast(KeyboardTakeover ? Local("键盘已接管 · 方向键倾斜") : Local("手机倾斜已接管"), ShaftHud.Info);
             }
             if (k.rKey.wasPressedThisFrame) ResetLevel();
-            if (k.cKey.wasPressedThisFrame) Recalibrate("键盘 C");
+            if (k.cKey.wasPressedThisFrame) Recalibrate(Local("键盘 C"));
             if (k.kKey.wasPressedThisFrame && (HintLevel >= 3 || k.shiftKey.isPressed)) SkipStep();
         }
 
@@ -295,7 +296,7 @@ namespace SignalLost.Prototypes.Level2Shaft
             if (Terminal.IsOnline) StationAudio.Play(pause ? StationCue.Cut : StationCue.Calibrate, .30f, cooldown: .45f);
             Time.timeScale = pause ? 0f : 1f;
             hud.SetCenter(pause
-                ? (Terminal.IsOnline ? "终端切到了后台\n回到 App 继续" : "终端信号丢失\n等待重新接入…")
+                ? (Terminal.IsOnline ? Local("终端切到了后台\n回到 App 继续") : Local("终端信号丢失\n等待重新接入…"))
                 : null);
             Debug.Log(pause ? "[L2] 终端离线，暂停" : "[L2] 终端恢复，继续");
         }
@@ -322,38 +323,38 @@ namespace SignalLost.Prototypes.Level2Shaft
             {
                 case Step.Waiting:
                     pendulum.ActiveTarget = null;
-                    hud.SetStep(step, "等待手机终端接入");
-                    hud.SetCenter(Terminal.IsOnline ? "保持手机不动，正在校准…" : "打开手机终端，输入电脑地址和配对码");
+                    hud.SetStep(step, Local("等待手机终端接入"));
+                    hud.SetCenter(Terminal.IsOnline ? Local("保持手机不动，正在校准…") : Local("打开手机终端，输入电脑地址和配对码"));
                     break;
                 case Step.Discover:
                     discoveredAt = -1f;
                     pendulum.ActiveTarget = null;
                     hud.SetCenter(null);
-                    hud.SetStep(step, KeyboardTakeover ? "方向键倾斜 · 改变竖井重力方向" : "倾斜手机 · 改变竖井重力方向");
+                    hud.SetStep(step, KeyboardTakeover ? Local("方向键倾斜 · 改变竖井重力方向") : Local("倾斜手机 · 改变竖井重力方向"));
                     break;
                 case Step.Swing:
                     pendulum.ActiveTarget = socket1;
                     socket1.SetState(ShaftSocket.State.Target);
                     hud.SetCenter(null);
-                    hud.SetStep(step, "将插头送入正前方插座 1");
+                    hud.SetStep(step, Local("将插头送入正前方插座 1"));
                     break;
                 case Step.Switch:
                     pendulum.ActiveTarget = null;
-                    hud.SetStep(step, "插座 1 已接通 · 切换第二线路");
+                    hud.SetStep(step, Local("插座 1 已接通 · 切换第二线路"));
                     break;
                 case Step.Circle:
                     pendulum.ActiveTarget = socket2;
                     socket2.SetState(ShaftSocket.State.Target);
-                    hud.SetStep(step, "将插头送入管道后方插座 2");
+                    hud.SetStep(step, Local("将插头送入管道后方插座 2"));
                     break;
                 case Step.PowerUp:
                     pendulum.ActiveTarget = null;
-                    hud.SetStep(step, "插座 2 已接通 · 竖井供电恢复中");
+                    hud.SetStep(step, Local("插座 2 已接通 · 竖井供电恢复中"));
                     if (lights != null) lights.PowerUp();
                     if (sounds != null) sounds.Hum();
                     break;
                 case Step.Done:
-                    hud.SetStep(step, Completed == null ? "竖井供电已恢复 · 按 R 重新开始" : "竖井供电已恢复 · 前往舱外维修");
+                    hud.SetStep(step, Completed == null ? Local("竖井供电已恢复 · 按 R 重新开始") : Local("竖井供电已恢复 · 前往舱外维修"));
                     hud.SetCenter(null);
                     break;
             }
@@ -375,19 +376,19 @@ namespace SignalLost.Prototypes.Level2Shaft
             {
                 case Step.Discover:
                     hud.SetHint(level >= 2
-                        ? "前后、左右倾斜手机：竖井的人造重力跟着偏转（雷达底色亮的一侧就是重力方向）"
-                        : "前后、左右倾斜手机试试");
+                        ? Local("前后、左右倾斜手机：竖井的人造重力跟着偏转（雷达底色亮的一侧就是重力方向）")
+                        : Local("前后、左右倾斜手机试试"));
                     break;
                 case Step.Swing:
                     hud.SetHint(level >= 2
-                        ? "跟着手机的节拍来回倾斜：每震一下换一次方向"
-                        : "倾斜一次够不到。朝插座方向来回倾斜，像荡秋千一样把摆幅荡大");
+                        ? Local("跟着手机的节拍来回倾斜：每震一下换一次方向")
+                        : Local("倾斜一次够不到。朝插座方向来回倾斜，像荡秋千一样把摆幅荡大"));
                     if (level == 2) StartMetronome();
                     break;
                 case Step.Circle:
                     hud.SetHint(level >= 2
-                        ? "让倾斜方向画圈，像晃红酒杯一样，方向见雷达上的箭头"
-                        : "直线摆会撞上管道。让电缆绕着竖井转圈");
+                        ? Local("让倾斜方向画圈，像晃红酒杯一样，方向见雷达上的箭头")
+                        : Local("直线摆会撞上管道。让电缆绕着竖井转圈"));
                     if (level == 2) hud.ShowOrbitHint(true);
                     break;
             }
@@ -423,9 +424,9 @@ namespace SignalLost.Prototypes.Level2Shaft
             if (metronome) metronomeResendAt = Time.unscaledTime + 1.2f;
             var what = hit.Obstacle switch
             {
-                ShaftPipe => "插头撞上管道",
-                ShaftSocket s => $"插头撞上{s.DisplayName}，被弹开",
-                _ => "插头撞上舱壁",
+                ShaftPipe => Local("插头撞上管道"),
+                ShaftSocket s => string.Format(Local("插头撞上{0}，被弹开"), s.DisplayName),
+                _ => Local("插头撞上舱壁"),
             };
             hud.NotifyAlert(what, ShaftHud.Bad, flashArcs: true);
             Debug.Log($"[L2] {what}（法向速度 {hit.Speed:F0} m/s，摆角 {pendulum.SwingAngle:F0}°）");
@@ -448,8 +449,8 @@ namespace SignalLost.Prototypes.Level2Shaft
             if (Time.unscaledTime - lastRejectToast < 1.5f) return;
             lastRejectToast = Time.unscaledTime;
             hud.NotifyAlert(verdict == ShaftSocket.Verdict.TooFast
-                ? "太快了：摆幅刚好够到时最容易接上"
-                : "角度不对：要顺着插座开口的方向扫进去", ShaftHud.Warn, flashArcs: true);
+                ? Local("太快了：摆幅刚好够到时最容易接上")
+                : Local("角度不对：要顺着插座开口的方向扫进去"), ShaftHud.Warn, flashArcs: true);
         }
 
         private float CablePan(Vector3 point)
@@ -477,21 +478,21 @@ namespace SignalLost.Prototypes.Level2Shaft
             tilt.Calibrate();
             SendScreen();
             if (metronome) SendMetronome();
-            if (Current == Step.Waiting) hud.SetCenter("保持手机不动，正在校准…");
+            if (Current == Step.Waiting) hud.SetCenter(Local("保持手机不动，正在校准…"));
         }
 
         private void OnDisconnected(string reason) => metronomeResendAt = -1f;
 
         private void OnInput(InputData input)
         {
-            if (input.Widget == CalibrateWidget && input.IsPress) Recalibrate("手机按钮");
+            if (input.Widget == CalibrateWidget && input.IsPress) Recalibrate(Local("手机按钮"));
         }
 
         private void OnCalibrated()
         {
             if (calibratedOnce)
             {
-                hud.Toast("已重新校准：现在的姿势就是「不倾斜」", ShaftHud.Info);
+                hud.Toast(Local("已重新校准：现在的姿势就是「不倾斜」"), ShaftHud.Info);
                 StationAudio.Play(StationCue.Calibrate, .41f, cooldown: .65f);
             }
             calibratedOnce = true;
@@ -511,11 +512,11 @@ namespace SignalLost.Prototypes.Level2Shaft
                 Theme = Current < Step.PowerUp ? Theme.Alert : Theme.Normal,
                 Widgets = new List<Widget>
                 {
-                    Widget.Text("status", "状态", PhoneStatus(), span: 3),
-                    Widget.Button(CalibrateWidget, "重新校准"),
-                    Widget.Led("s1", "插座 1", Socket1Led()),
-                    Widget.Led("s2", "插座 2", Socket2Led()),
-                    Widget.Led("power", "竖井供电", PowerLed(), span: 2),
+                    Widget.Text("status", Local("状态"), PhoneStatus(), span: 3),
+                    Widget.Button(CalibrateWidget, Local("重新校准")),
+                    Widget.Led("s1", Local("插座 1"), Socket1Led()),
+                    Widget.Led("s2", Local("插座 2"), Socket2Led()),
+                    Widget.Led("power", Local("竖井供电"), PowerLed(), span: 2),
                 },
             });
         }
@@ -530,11 +531,11 @@ namespace SignalLost.Prototypes.Level2Shaft
 
         private string PhoneStatus() => Current switch
         {
-            Step.Waiting => "保持手机不动",
-            Step.Switch => "插座 1 已接通",
-            Step.PowerUp => "插座 2 已接通",
-            Step.Done => "供电恢复",
-            _ => "调整重力",
+            Step.Waiting => Local("保持手机不动"),
+            Step.Switch => Local("插座 1 已接通"),
+            Step.PowerUp => Local("插座 2 已接通"),
+            Step.Done => Local("供电恢复"),
+            _ => Local("调整重力"),
         };
 
         private string Socket1Led() => Current switch
@@ -585,14 +586,14 @@ namespace SignalLost.Prototypes.Level2Shaft
         {
             var source = tilt.ActiveSource switch
             {
-                ShaftTilt.Source.Phone => tilt.Calibrating ? "手机（校准中）" : "手机",
-                ShaftTilt.Source.Keyboard => "键盘",
-                ShaftTilt.Source.Autopilot => "自动测试",
-                _ => Terminal.IsOnline ? "手机（等待读数）" : "无",
+                ShaftTilt.Source.Phone => tilt.Calibrating ? Local("手机（校准中）") : Local("手机"),
+                ShaftTilt.Source.Keyboard => Local("键盘"),
+                ShaftTilt.Source.Autopilot => Local("自动测试"),
+                _ => Terminal.IsOnline ? Local("手机（等待读数）") : Local("无"),
             };
             var d = tilt.Deflection;
-            return $"输入 {source}   重力偏转 {d.magnitude,4:0}°（右 {d.x,4:0}° 前 {d.y,4:0}°）\n" +
-                   $"摆角 {pendulum.SwingAngle,4:0}°   速度 {pendulum.Velocity.magnitude,5:0.0} m/s   步骤 {StepTime,4:0} 秒";
+            return string.Format(Local("输入 {0}   重力偏转 {1,4:0}°（右 {2,4:0}° 前 {3,4:0}°）\n"), source, d.magnitude, d.x, d.y) +
+                   string.Format(Local("摆角 {0,4:0}°   速度 {1,5:0.0} m/s   步骤 {2,4:0} 秒"), pendulum.SwingAngle, pendulum.Velocity.magnitude, StepTime);
         }
     }
 }

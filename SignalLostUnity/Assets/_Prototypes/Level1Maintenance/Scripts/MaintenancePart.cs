@@ -1,3 +1,4 @@
+using static SignalLost.Core.UI.ExhibitLanguage;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -10,6 +11,7 @@ namespace SignalLost.Prototypes.Level1Maintenance
         public PartKind kind;
         public int index;
         public string displayName;
+        public string DisplayName => Local(displayName);
         public MaintenanceLevel level;
         public Vector3 homePosition;
         public float initialRoll;

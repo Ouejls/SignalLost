@@ -1,3 +1,4 @@
+using static SignalLost.Core.UI.ExhibitLanguage;
 // 关卡 3「舱外维修：手动启用备用天线」的流程（依据 docs/关卡设计.md 第 3 节）。
 //
 //   等待接入：手机连上并取得中立姿态（或按 WASD 用键盘调试）
@@ -326,7 +327,7 @@ namespace SignalLost.Prototypes.Level4Eva
             Haptic(VibratePreset.Tick);
             sounds.Clack(0.6f);
             evaSounds.Lock();
-            Say("对位完成 · 手机放平，机器人就悬停在原地", EvaPalette.Good);
+            Say(Local("对位完成 · 手机放平，机器人就悬停在原地"), EvaPalette.Good);
             Debug.Log($"[L3] 对位完成（偏 {robot.ToLocal(Vector2.zero).magnitude:0.00} m，翻滚 {robot.RollWrapped:0.0}°）");
             Enter(Step.ArmCalibrate);
         }
@@ -551,11 +552,11 @@ namespace SignalLost.Prototypes.Level4Eva
             if (Strain < 0.35f || Time.unscaledTime - lastStrainToast < 5f) return;
             lastStrainToast = Time.unscaledTime;
             NoteMiss();
-            var what = s == module ? "模块纹丝不动 · 被推开的是机器人自己"
-                : s == baffle ? "手推不动挡板 · 被推开的是机器人自己"
-                : s == ring ? "锁定环拧不动 · 机器人反而被拧歪了"
-                : s == shaftTwist ? "卡口拧不动 · 机器人反而被拧歪了"
-                : "结构没动 · 机器人被推开了";
+            var what = s == module ? Local("模块纹丝不动 · 被推开的是机器人自己")
+                : s == baffle ? Local("手推不动挡板 · 被推开的是机器人自己")
+                : s == ring ? Local("锁定环拧不动 · 机器人反而被拧歪了")
+                : s == shaftTwist ? Local("卡口拧不动 · 机器人反而被拧歪了")
+                : Local("结构没动 · 机器人被推开了");
             Say(what, EvaPalette.Warn);
         }
 
@@ -577,7 +578,7 @@ namespace SignalLost.Prototypes.Level4Eva
             {
                 s.SpringBack(0.35f);
                 evaSounds.Boing();
-                Say("一松手，挡板就弹回去了", EvaPalette.Warn);
+                Say(Local("一松手，挡板就弹回去了"), EvaPalette.Warn);
             }
         }
 
@@ -608,38 +609,38 @@ namespace SignalLost.Prototypes.Level4Eva
                     if (left > 0)
                     {
                         Haptic(VibratePreset.Tick);
-                        Say($"{s.displayName} 已拧开 · 还剩 {left} 颗", EvaPalette.Info);
+                        Say(string.Format(Local("{0} 已拧开 · 还剩 {1} 颗"), s.DisplayName, left), EvaPalette.Info);
                     }
                     else
                     {
                         Haptic(VibratePreset.Confirm);
-                        Say("快拆旋钮都拧开了 · 盖板解锁", EvaPalette.Good);
+                        Say(Local("快拆旋钮都拧开了 · 盖板解锁"), EvaPalette.Good);
                         Enter(Step.Cover);
                     }
                     break;
                 case Step.Cover:
                     Haptic(VibratePreset.Confirm);
-                    Say("盖板已拉开 · 露出被撞歪的模块", EvaPalette.Good);
+                    Say(Local("盖板已拉开 · 露出被撞歪的模块"), EvaPalette.Good);
                     Enter(Step.Module);
                     break;
                 case Step.Module:
                     Haptic(VibratePreset.Confirm);
-                    Say("备用区域电源接通 · 工作灯正在启动", EvaPalette.Good);
+                    Say(Local("备用区域电源接通 · 工作灯正在启动"), EvaPalette.Good);
                     Enter(Step.Baffle);
                     break;
                 case Step.Baffle:
                     Haptic(VibratePreset.Confirm);
-                    Say("收纳舱释放锁定 · 备用天线伸出", EvaPalette.Good);
+                    Say(Local("收纳舱释放锁定 · 备用天线伸出"), EvaPalette.Good);
                     Enter(Step.Ring);
                     break;
                 case Step.Ring:
                     Haptic(VibratePreset.Confirm);
-                    Say("备用反射面已展开 · 固定天线卡口", EvaPalette.Good);
+                    Say(Local("备用反射面已展开 · 固定天线卡口"), EvaPalette.Good);
                     Enter(Step.Antenna);
                     break;
                 case Step.Antenna when s == shaftSlide:
                     Haptic(VibratePreset.Tick);
-                    Say("天线主轴已进卡口 · 逆时针拧转锁死", EvaPalette.Info);
+                    Say(Local("天线主轴已进卡口 · 逆时针拧转锁死"), EvaPalette.Info);
                     StepTime = 0f;
                     ResetAssistance();
                     HintLevel = 0;
@@ -647,7 +648,7 @@ namespace SignalLost.Prototypes.Level4Eva
                     break;
                 case Step.Antenna:
                     Haptic(VibratePreset.Confirm);
-                    Say("卡口锁死 · 天线主轴固定", EvaPalette.Good);
+                    Say(Local("卡口锁死 · 天线主轴固定"), EvaPalette.Good);
                     Enter(Step.Link);
                     break;
             }
@@ -680,13 +681,13 @@ namespace SignalLost.Prototypes.Level4Eva
                     Haptic(VibratePreset.Confirm);
                     Flash = 0.25f;
                     FlashColor = EvaPalette.Info;
-                    Say("备用天线正在转动校准 · 等待链路锁定", EvaPalette.Info);
+                    Say(Local("备用天线正在转动校准 · 等待链路锁定"), EvaPalette.Info);
                     break;
                 case Step.Complete:
                     sounds.Hum();
                     evaSounds.Chime();
                     if (RestartPlaytest == null && Completed == null)
-                        Say(Application.CanStreamedLevelBeLoaded("Level4Docking") ? "舱外维修完成 · Enter 前往对接舱" : "舱外维修完成 · 按 R 重新开始", EvaPalette.Good);
+                        Say(Application.CanStreamedLevelBeLoaded("Level4Docking") ? Local("舱外维修完成 · Enter 前往对接舱") : Local("舱外维修完成 · 按 R 重新开始"), EvaPalette.Good);
                     break;
             }
             SignalBars = step switch
@@ -763,32 +764,32 @@ namespace SignalLost.Prototypes.Level4Eva
 
         public string StageTitle() => Current switch
         {
-            Step.Waiting => "舱外维修 · 等待终端接入",
-            Step.Align => "1 · 出舱与对位",
-            Step.ArmCalibrate => "机械臂接入",
-            Step.Knobs => "2 · 快拆旋钮",
-            Step.Cover => "3 · 检修盖板",
-            Step.Module => "4 · 卡歪的模块",
-            Step.Baffle => "5 · 弹性挡板",
-            Step.Ring => "6 · 展开备用天线",
-            Step.Antenna => "7 · 天线主轴卡口",
-            Step.Link => "8 · 转动校准与链路锁定",
-            _ => "备用天线 · 链路恢复",
+            Step.Waiting => Local("舱外维修 · 等待终端接入"),
+            Step.Align => Local("1 · 出舱与对位"),
+            Step.ArmCalibrate => Local("机械臂接入"),
+            Step.Knobs => Local("2 · 快拆旋钮"),
+            Step.Cover => Local("3 · 检修盖板"),
+            Step.Module => Local("4 · 卡歪的模块"),
+            Step.Baffle => Local("5 · 弹性挡板"),
+            Step.Ring => Local("6 · 展开备用天线"),
+            Step.Antenna => Local("7 · 天线主轴卡口"),
+            Step.Link => Local("8 · 转动校准与链路锁定"),
+            _ => Local("备用天线 · 链路恢复"),
         };
 
         public string Objective() => Current switch
         {
-            Step.Waiting => "打开手机终端，接入后拿稳手机",
-            Step.Align => "把面板移进画面中央的对位框，并把面板文字转正",
-            Step.ArmCalibrate => Input.Source == ArmInputRouter.InputSource.Hand ? "举起右手，保持不动 1 秒" : "机械臂接入中",
-            Step.Knobs => $"拧开盖板上的两颗快拆旋钮 · {knobs.Count(k => k.Done)}/{knobs.Length}",
-            Step.Cover => "抓住把手，把检修盖板沿导轨拉到底",
-            Step.Module => "把电源滑块推回卡槽，为备用天线区域上电",
-            Step.Baffle => "沿弯导轨推住释放挡板，锁定后天线将从舱内伸出",
-            Step.Ring => "逆时针转锁定环一整圈，逐步展开备用天线",
-            Step.Antenna => AntennaTwisting ? "逆时针拧转卡口 60°，锁死天线主轴" : "把天线主轴沿导轨往左推进卡口",
-            Step.Link => "备用天线转动校准 · 信号锁定后恢复清晰画面",
-            _ => "与地面的链路已恢复",
+            Step.Waiting => Local("打开手机终端，接入后拿稳手机"),
+            Step.Align => Local("把面板移进画面中央的对位框，并把面板文字转正"),
+            Step.ArmCalibrate => Input.Source == ArmInputRouter.InputSource.Hand ? Local("举起右手，保持不动 1 秒") : Local("机械臂接入中"),
+            Step.Knobs => string.Format(Local("拧开盖板上的两颗快拆旋钮 · {0}/{1}"), knobs.Count(k => k.Done), knobs.Length),
+            Step.Cover => Local("抓住把手，把检修盖板沿导轨拉到底"),
+            Step.Module => Local("把电源滑块推回卡槽，为备用天线区域上电"),
+            Step.Baffle => Local("沿弯导轨推住释放挡板，锁定后天线将从舱内伸出"),
+            Step.Ring => Local("逆时针转锁定环一整圈，逐步展开备用天线"),
+            Step.Antenna => AntennaTwisting ? Local("逆时针拧转卡口 60°，锁死天线主轴") : Local("把天线主轴沿导轨往左推进卡口"),
+            Step.Link => Local("备用天线转动校准 · 信号锁定后恢复清晰画面"),
+            _ => Local("与地面的链路已恢复"),
         };
 
         public string Hint()
@@ -797,16 +798,16 @@ namespace SignalLost.Prototypes.Level4Eva
             var action = HintLevel >= 2;
             var text = Current switch
             {
-                Step.Align => action ? "照着姿态球里的手机虚像摆手机：往哪边倾就往哪边飞，像转方向盘一样转就会翻滚" : "倾斜手机平移、绕屏幕转动手机翻滚：把面板移进对位框，再把文字转正",
-                Step.Knobs when Input.Source == ArmInputRouter.InputSource.PhoneTouch => "在触摸区按住旋钮，逆时针转手机；松手回位后继续",
-                Step.Knobs when Input.Source == ArmInputRouter.InputSource.KeyboardMouse => "用鼠标对准旋钮，按住左键，用滚轮或 Q 拧松",
-                Step.Knobs => action ? "握拳逆时针拧 → 张开回位 → 再握拳拧；松手会保留已拧的角度" : "张开手对准旋钮，握拳抓住，逆时针拧 90°",
-                Step.Cover => action ? "盖板导轨上的箭头就是滑动方向：握住把手往下拉" : "对准盖板下沿的把手，握拳往下拉",
-                Step.Module => action ? "握住模块、手别动，把手机往左倾：推进器带着机器人和模块一起走" : "推不动时，看看被推开的是谁",
-                Step.Baffle => action ? "握住挡板、手别动，用推进器带着它沿弯导轨走：先前倾，过弯时慢慢转成左倾，到头后一直顶住（锁扣和终点已高亮）" : "挡板会把机器人往回弹：一路都要用推进器顶着，推到头还要保持",
-                Step.Ring => action ? "握住锁定环、手别动，逆时针转手机：机器人带着锁定环一起翻滚，转满一圈" : "手腕拧不动它，反而把机器人拧歪了",
-                Step.Antenna when !AntennaTwisting => "抓住天线主轴的轴套，沿导轨往左推进卡口",
-                Step.Antenna => action ? "握住卡口、手别动，逆时针转手机：机器人带着卡口一起转" : "手腕拧不动卡口，反而把机器人拧歪了",
+                Step.Align => action ? Local("照着姿态球里的手机虚像摆手机：往哪边倾就往哪边飞，像转方向盘一样转就会翻滚") : Local("倾斜手机平移、绕屏幕转动手机翻滚：把面板移进对位框，再把文字转正"),
+                Step.Knobs when Input.Source == ArmInputRouter.InputSource.PhoneTouch => Local("在触摸区按住旋钮，逆时针转手机；松手回位后继续"),
+                Step.Knobs when Input.Source == ArmInputRouter.InputSource.KeyboardMouse => Local("用鼠标对准旋钮，按住左键，用滚轮或 Q 拧松"),
+                Step.Knobs => action ? Local("握拳逆时针拧 → 张开回位 → 再握拳拧；松手会保留已拧的角度") : Local("张开手对准旋钮，握拳抓住，逆时针拧 90°"),
+                Step.Cover => action ? Local("盖板导轨上的箭头就是滑动方向：握住把手往下拉") : Local("对准盖板下沿的把手，握拳往下拉"),
+                Step.Module => action ? Local("握住模块、手别动，把手机往左倾：推进器带着机器人和模块一起走") : Local("推不动时，看看被推开的是谁"),
+                Step.Baffle => action ? Local("握住挡板、手别动，用推进器带着它沿弯导轨走：先前倾，过弯时慢慢转成左倾，到头后一直顶住（锁扣和终点已高亮）") : Local("挡板会把机器人往回弹：一路都要用推进器顶着，推到头还要保持"),
+                Step.Ring => action ? Local("握住锁定环、手别动，逆时针转手机：机器人带着锁定环一起翻滚，转满一圈") : Local("手腕拧不动它，反而把机器人拧歪了"),
+                Step.Antenna when !AntennaTwisting => Local("抓住天线主轴的轴套，沿导轨往左推进卡口"),
+                Step.Antenna => action ? Local("握住卡口、手别动，逆时针转手机：机器人带着卡口一起转") : Local("手腕拧不动卡口，反而把机器人拧歪了"),
                 _ => "",
             };
             return text;
@@ -981,7 +982,7 @@ namespace SignalLost.Prototypes.Level4Eva
             if (k.cKey.wasPressedThisFrame)
             {
                 if (k.shiftKey.isPressed) RecalibrateArm();
-                else Recalibrate("键盘 C");
+                else Recalibrate(Local("键盘 C"));
             }
             if (k.kKey.wasPressedThisFrame && (HintLevel >= 3 || k.shiftKey.isPressed)) SkipStep();
         }
@@ -997,7 +998,7 @@ namespace SignalLost.Prototypes.Level4Eva
             if (Held != null) Release();
             Input.Recalibrate();
             resync = true;
-            Say("机械臂重新校准：举起右手保持不动", EvaPalette.Info);
+            Say(Local("机械臂重新校准：举起右手保持不动"), EvaPalette.Info);
         }
 
         public void SelectArmSource(ArmInputRouter.InputSource source) => Input.SelectSource(source);
@@ -1020,13 +1021,13 @@ namespace SignalLost.Prototypes.Level4Eva
 
         private void OnThrustersCalibrated()
         {
-            if (calibratedOnce) Say("推进器已重新校准：现在的握持姿势就是「不推进」", EvaPalette.Info);
+            if (calibratedOnce) Say(Local("推进器已重新校准：现在的握持姿势就是「不推进」"), EvaPalette.Info);
             calibratedOnce = true;
         }
 
         private void OnPhoneInput(InputData input)
         {
-            if (input.Widget == CalibrateWidget && input.IsPress) Recalibrate("手机按钮");
+            if (input.Widget == CalibrateWidget && input.IsPress) Recalibrate(Local("手机按钮"));
         }
 
         private void SendScreen()
@@ -1035,12 +1036,12 @@ namespace SignalLost.Prototypes.Level4Eva
             sentLed = ThrustLed();
             var widgets = new List<Widget>
             {
-                Widget.Text("status", "状态", sentStatus, span: 3),
-                Widget.Button(CalibrateWidget, "重新校准"),
-                Widget.Led("thrust", "姿态推进器", sentLed, span: 4),
+                Widget.Text("status", Local("状态"), sentStatus, span: 3),
+                Widget.Button(CalibrateWidget, Local("重新校准")),
+                Widget.Led("thrust", Local("姿态推进器"), sentLed, span: 4),
             };
             var touch = Input.Source == ArmInputRouter.InputSource.PhoneTouch;
-            if (touch) widgets.Add(new Widget { Id = "arm-pad", Type = "pad", Label = "按住抓取 · 滑动定位", Span = 4 });
+            if (touch) widgets.Add(new Widget { Id = "arm-pad", Type = "pad", Label = Local("按住抓取 · 滑动定位"), Span = 4 });
             Terminal.Screen(new ScreenData
             {
                 Id = "eva",
@@ -1065,14 +1066,14 @@ namespace SignalLost.Prototypes.Level4Eva
 
         private string PhoneStatus()
         {
-            if (Current == Step.Waiting) return "保持手机不动";
-            if (Current >= Step.Complete) return "备用天线链路已恢复";
-            if (Current == Step.Link) return "备用天线转动校准中";
+            if (Current == Step.Waiting) return Local("保持手机不动");
+            if (Current >= Step.Complete) return Local("备用天线链路已恢复");
+            if (Current == Step.Link) return Local("备用天线转动校准中");
             return Current switch
             {
-                Step.Align => "倾斜平移 · 转动翻滚",
-                Step.ArmCalibrate => "举起右手校准机械臂",
-                _ => "推进器在线",
+                Step.Align => Local("倾斜平移 · 转动翻滚"),
+                Step.ArmCalibrate => Local("举起右手校准机械臂"),
+                _ => Local("推进器在线"),
             };
         }
 

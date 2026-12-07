@@ -1,3 +1,4 @@
+using static SignalLost.Core.UI.ExhibitLanguage;
 using SignalLost.Core.UI;
 using UnityEngine;
 using UnityEngine.UI;
@@ -85,8 +86,8 @@ namespace SignalLost.Prototypes.Level2Shaft
                     phone3D.PitchDeg = pitchPhase ? 24f * wave : 0f;
                     phone3D.RollDeg = pitchPhase ? 0f : 24f * wave;
                     phone3D.WaveSign = wave >= 0f ? 1f : -1f;
-                    title.text = "操作演示 · 空间倾斜手机";
-                    caption.text = pitchPhase ? "前后倾斜手机 · 改变前后重力方向" : "左右倾斜手机 · 改变左右重力方向";
+                    title.text = Local("操作演示 · 空间倾斜手机");
+                    caption.text = pitchPhase ? Local("前后倾斜手机 · 改变前后重力方向") : Local("左右倾斜手机 · 改变左右重力方向");
                     break;
                 }
                 case DemoMode.Swing:
@@ -97,8 +98,8 @@ namespace SignalLost.Prototypes.Level2Shaft
                     phone3D.PitchDeg = 24f * wave;
                     phone3D.RollDeg = 0f;
                     phone3D.WaveSign = wave >= 0f ? 1f : -1f;
-                    title.text = "节拍演示 · 直线泵摆";
-                    caption.text = "随节拍前后倾斜\n像荡秋千一样蓄大摆幅";
+                    title.text = Local("节拍演示 · 直线泵摆");
+                    caption.text = Local("随节拍前后倾斜\n像荡秋千一样蓄大摆幅");
                     break;
                 }
                 case DemoMode.Circle:
@@ -109,8 +110,8 @@ namespace SignalLost.Prototypes.Level2Shaft
                     phone3D.PitchDeg = 22f * Mathf.Sin(theta);
                     phone3D.RollDeg = 22f * Mathf.Cos(theta);
                     phone3D.WaveSign = 1f;
-                    title.text = "操作演示 · 圆周画圈";
-                    caption.text = "倾斜方向连续画圈\n绕开管道扫入插座 2";
+                    title.text = Local("操作演示 · 圆周画圈");
+                    caption.text = Local("倾斜方向连续画圈\n绕开管道扫入插座 2");
                     break;
                 }
             }

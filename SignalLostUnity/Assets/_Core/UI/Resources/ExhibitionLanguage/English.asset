@@ -1,0 +1,2033 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e9620f8c34305754d8cc9a7e49e852d9, type: 3}
+  m_Name: English
+  m_EditorClassIdentifier: Unity.Localization::UnityEngine.Localization.Tables.StringTable
+  m_LocaleId:
+    m_Code: en
+  m_SharedData: {fileID: 11400000, guid: 89590e7c6f56337428810b316e5053b4, type: 2}
+  m_Metadata:
+    m_Items: []
+  m_TableData:
+  - m_Id: 1
+    m_Localized: Start mission
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2
+    m_Localized: Terminal connected. Ready to begin.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3
+    m_Localized: "Starting terminal\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4
+    m_Localized: Phone connected. Ready to begin.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5
+    m_Localized: Open Signal Lost on your phone and scan the code.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6
+    m_Localized: Connect the phone and PC to the same network.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7
+    m_Localized: Manual pairing    {0}     {1}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8
+    m_Localized: Input settings
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9
+    m_Localized: Pair phone
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10
+    m_Localized: Controls
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11
+    m_Localized: Camera hand tracking
+    m_Metadata:
+      m_Items: []
+  - m_Id: 12
+    m_Localized: Phone touch controls
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13
+    m_Localized: Mouse and keyboard
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14
+    m_Localized: Recalibrate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15
+    m_Localized: Hand camera
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16
+    m_Localized: Select a control mode
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17
+    m_Localized: How to move
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18
+    m_Localized: Hand tracking
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19
+    m_Localized: Phone touch
+    m_Metadata:
+      m_Items: []
+  - m_Id: 20
+    m_Localized: Mouse + keys
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21
+    m_Localized: Calibrate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 22
+    m_Localized: Weak signal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23
+    m_Localized: Ready
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24
+    m_Localized: Phone online
+    m_Metadata:
+      m_Items: []
+  - m_Id: 25
+    m_Localized: Waiting for phone
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26
+    m_Localized: 'Terminal paused
+
+      Return to the app or reconnect to continue.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 27
+    m_Localized: Connect from the Signal Lost phone app.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28
+    m_Localized: Click to grip. Wheel / Q / E to turn. Release to reset your wrist.
+      C calibrates. Shift+K skips a step. F8 skips a room. F10 returns to standby.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 29
+    m_Localized: Tab changes controls. C calibrates. Shift+K skips a step. F8 skips
+      a room. F10 returns to standby.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30
+    m_Localized: Wrist rotation on
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31
+    m_Localized: Assisted turning and alignment
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32
+    m_Localized: 1. Grip and twist counterclockwise
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33
+    m_Localized: 2. Open your hand and turn back
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34
+    m_Localized: 3. Grip again and keep turning
+    m_Metadata:
+      m_Items: []
+  - m_Id: 35
+    m_Localized: Pick up the spare. Match its outline.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 36
+    m_Localized: Aligned. Move to the empty slot.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37
+    m_Localized: 'Turn clockwise '
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38
+    m_Localized: 'Turn counterclockwise '
+    m_Metadata:
+      m_Items: []
+  - m_Id: 39
+    m_Localized: Aligned. Push into the slot.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 40
+    m_Localized: Turn clockwise
+    m_Metadata:
+      m_Items: []
+  - m_Id: 41
+    m_Localized: Turn counterclockwise
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42
+    m_Localized: Calibration / %
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43
+    m_Localized: Calibration complete
+    m_Metadata:
+      m_Items: []
+  - m_Id: 44
+    m_Localized: Hold still to calibrate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 45
+    m_Localized: Start the hand camera and raise your right hand.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 46
+    m_Localized: Turned / DEG
+    m_Metadata:
+      m_Items: []
+  - m_Id: 47
+    m_Localized: Unlock at / DEG
+    m_Metadata:
+      m_Items: []
+  - m_Id: 48
+    m_Localized: Angle error / DEG
+    m_Metadata:
+      m_Items: []
+  - m_Id: 49
+    m_Localized: "Tolerance \xB1 / DEG"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 50
+    m_Localized: " \xB7 Aligned. Move to the slot."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 51
+    m_Localized: " \xB7 Turn clockwise."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 52
+    m_Localized: " \xB7 Turn counterclockwise."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 53
+    m_Localized: Input / V
+    m_Metadata:
+      m_Items: []
+  - m_Id: 54
+    m_Localized: Output / V
+    m_Metadata:
+      m_Items: []
+  - m_Id: 55
+    m_Localized: Starting terminal service
+    m_Metadata:
+      m_Items: []
+  - m_Id: 56
+    m_Localized: '<color=#73ebff>Pair phone</color>
+
+      Open Signal Lost on the
+      same network.
+
+
+      IP  {0}
+
+      Port  {1}
+
+      Code  <b>{2}</b>'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 57
+    m_Localized: No LAN address
+    m_Metadata:
+      m_Items: []
+  - m_Id: 58
+    m_Localized: "Bolt {0} free  \xB7  {1}/3"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59
+    m_Localized: Module B removed. Take a spare from the rack on the right.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 60
+    m_Localized: '{0} was working. Return it to its slot.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 61
+    m_Localized: The module fell onto the bench. Pick it up again.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 62
+    m_Localized: "Connector misaligned. Turn {0} by {1:0}\xB0."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 63
+    m_Localized: clockwise
+    m_Metadata:
+      m_Items: []
+  - m_Id: 64
+    m_Localized: counterclockwise
+    m_Metadata:
+      m_Items: []
+  - m_Id: 65
+    m_Localized: New module locked in.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 66
+    m_Localized: Replace the faulty module.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 67
+    m_Localized: '{0} back in place.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 68
+    m_Localized: Power restored. Maintenance complete.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 69
+    m_Localized: Hold your palm still to recalibrate.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 70
+    m_Localized: "SL-1 \xB7 Routine maintenance"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 71
+    m_Localized: Power panel PWR-01
+    m_Metadata:
+      m_Items: []
+  - m_Id: 72
+    m_Localized: Status
+    m_Metadata:
+      m_Items: []
+  - m_Id: 73
+    m_Localized: Hold to grip. Slide to aim. Rotate the phone to turn.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 74
+    m_Localized: Connect the phone terminal.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 75
+    m_Localized: Raise your right hand. Hold still for one second.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 76
+    m_Localized: Loosen all three bolts counterclockwise. {0}/3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 77
+    m_Localized: Service panel unlocked.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 78
+    m_Localized: Check each module's input and output. Find the fault.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 79
+    m_Localized: New module installed. Return the working modules.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 80
+    m_Localized: Return the working modules and fit a new module B.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 81
+    m_Localized: Take the spare on the right. Rotate it to match the empty slot.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82
+    m_Localized: Check the power circuit and restore the lights.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 83
+    m_Localized: Power restored. Proceed to the shaft.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 84
+    m_Localized: Hold the touchpad to aim at a cyan bolt. Turn the phone counterclockwise.
+      Release to reset your wrist.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 85
+    m_Localized: Aim at a cyan bolt. Hold the left mouse button and use the wheel
+      or Q to loosen it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 86
+    m_Localized: Grip and turn counterclockwise. Open your hand to turn back. Grip
+      again to keep loosening.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 87
+    m_Localized: Grip the flashing cyan bolt and turn your wrist counterclockwise.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 88
+    m_Localized: Find flashing module B. Green input and red output mark the fault.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 89
+    m_Localized: Aim the claw at a module. Input is on the left, output on the right.
+      Green means live. Red means no voltage.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 90
+    m_Localized: Follow the arrow. Turn your wrist until the module matches the cyan
+      outline, then push it in.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 91
+    m_Localized: Grab the flashing spare. Follow the slot arrow to line it up, then
+      push it in.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 92
+    m_Localized: Shaft scene unavailable in this build.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 93
+    m_Localized: "Room 1 \xB7 Routine maintenance"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 94
+    m_Localized: PWR-01 / Arm calibration
+    m_Metadata:
+      m_Items: []
+  - m_Id: 95
+    m_Localized: "Room 2 \xB7 Shaft wiring"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 96
+    m_Localized: GRV-02 / Gravity calibration
+    m_Metadata:
+      m_Items: []
+  - m_Id: 97
+    m_Localized: "Top view \xB7 \u2191 Forward"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 98
+    m_Localized: "H staff view \xB7 Tab controls \xB7 Arrows tilt \xB7 C calibrate
+      \xB7 R reset \xB7 Shift+K skip step \xB7 F8 next room \xB7 F10 lobby"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 99
+    m_Localized: '{0} connected'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 100
+    m_Localized: GRV-02 / Waiting for phone
+    m_Metadata:
+      m_Items: []
+  - m_Id: 101
+    m_Localized: Shaft wiring
+    m_Metadata:
+      m_Items: []
+  - m_Id: 102
+    m_Localized: Terminal service unavailable
+    m_Metadata:
+      m_Items: []
+  - m_Id: 103
+    m_Localized: "Terminal {0} \xB7 IP {1}:{2} \xB7 Code {3}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 104
+    m_Localized: Online
+    m_Metadata:
+      m_Items: []
+  - m_Id: 105
+    m_Localized: Waiting
+    m_Metadata:
+      m_Items: []
+  - m_Id: 106
+    m_Localized: None
+    m_Metadata:
+      m_Items: []
+  - m_Id: 107
+    m_Localized: Neutral gravity locked.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 108
+    m_Localized: Hold the phone still to set neutral gravity.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 109
+    m_Localized: Swing angle / DEG
+    m_Metadata:
+      m_Items: []
+  - m_Id: 110
+    m_Localized: Target angle / DEG
+    m_Metadata:
+      m_Items: []
+  - m_Id: 111
+    m_Localized: Gravity tilt / DEG
+    m_Metadata:
+      m_Items: []
+  - m_Id: 112
+    m_Localized: Trigger angle / DEG
+    m_Metadata:
+      m_Items: []
+  - m_Id: 113
+    m_Localized: Orbit too wide. Tilt less to match socket 2's ring on the radar.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 114
+    m_Localized: Keyboard control. Use the arrow keys to tilt.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 115
+    m_Localized: Phone tilt active.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 116
+    m_Localized: C key
+    m_Metadata:
+      m_Items: []
+  - m_Id: 117
+    m_Localized: 'Terminal in background
+
+      Return to the app to continue.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 118
+    m_Localized: "Terminal disconnected\nWaiting for the phone to reconnect\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 119
+    m_Localized: Waiting for the phone terminal.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 120
+    m_Localized: "Hold the phone still to calibrate\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 121
+    m_Localized: Open Signal Lost on your phone. Enter the PC address and pairing
+      code.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 122
+    m_Localized: Use the arrow keys to tilt gravity in the shaft.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123
+    m_Localized: Tilt the phone to change gravity in the shaft.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 124
+    m_Localized: Guide the plug into socket 1 straight ahead.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 125
+    m_Localized: Socket 1 connected. Switching circuits.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 126
+    m_Localized: Guide the plug into socket 2 behind the pipe.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 127
+    m_Localized: Socket 2 connected. Restoring shaft power.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 128
+    m_Localized: Shaft power restored. Press R to restart.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 129
+    m_Localized: Shaft power restored. Proceed to the exterior.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 130
+    m_Localized: Tilt forward, back or sideways. The bright side of the radar shows
+      which way gravity pulls.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 131
+    m_Localized: Try tilting forward, back and sideways.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 132
+    m_Localized: Rock the phone back and forth. Reverse direction with each vibration.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 133
+    m_Localized: Rock the phone toward and away from the socket. Build up the swing.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 134
+    m_Localized: Roll the tilt direction in a circle. Follow the arrow on the radar.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 135
+    m_Localized: A straight swing hits the pipe. Swing the cable around it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 136
+    m_Localized: The plug hit the pipe.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 137
+    m_Localized: The plug bounced off {0}.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 138
+    m_Localized: The plug hit the shaft wall.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 139
+    m_Localized: Too fast. Let the plug just reach the socket at the top of its swing.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 140
+    m_Localized: Wrong angle. Sweep in along the socket opening.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141
+    m_Localized: Phone button
+    m_Metadata:
+      m_Items: []
+  - m_Id: 142
+    m_Localized: Recalibrated. Hold this angle for neutral gravity.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 143
+    m_Localized: Status
+    m_Metadata:
+      m_Items: []
+  - m_Id: 144
+    m_Localized: Socket 1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145
+    m_Localized: Socket 2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 146
+    m_Localized: Shaft power
+    m_Metadata:
+      m_Items: []
+  - m_Id: 147
+    m_Localized: Hold the phone still.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 148
+    m_Localized: Socket 1 connected
+    m_Metadata:
+      m_Items: []
+  - m_Id: 149
+    m_Localized: Socket 2 connected
+    m_Metadata:
+      m_Items: []
+  - m_Id: 150
+    m_Localized: Power restored
+    m_Metadata:
+      m_Items: []
+  - m_Id: 151
+    m_Localized: Adjust gravity
+    m_Metadata:
+      m_Items: []
+  - m_Id: 152
+    m_Localized: Phone (calibrating)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 153
+    m_Localized: Phone
+    m_Metadata:
+      m_Items: []
+  - m_Id: 154
+    m_Localized: Keyboard
+    m_Metadata:
+      m_Items: []
+  - m_Id: 155
+    m_Localized: Auto test
+    m_Metadata:
+      m_Items: []
+  - m_Id: 156
+    m_Localized: Phone (waiting for data)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 157
+    m_Localized: "Input {0}   Tilt {1,4:0}\xB0 (right {2,4:0}\xB0 / forward {3,4:0}\xB0)\n"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 158
+    m_Localized: "Swing {0,4:0}\xB0   Speed {1,5:0.0} m/s   Step {2,4:0} s"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 159
+    m_Localized: Tilt the phone
+    m_Metadata:
+      m_Items: []
+  - m_Id: 160
+    m_Localized: Tilt forward or back to pull gravity along the shaft.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 161
+    m_Localized: Tilt left or right to pull gravity sideways.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 162
+    m_Localized: Build a straight swing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 163
+    m_Localized: 'Tilt back and forth with the pulse.
+
+      Each swing should reach
+      farther.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 164
+    m_Localized: Swing in a circle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 165
+    m_Localized: 'Circle the tilt direction.
+
+      Sweep around the pipe into socket
+      2.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 166
+    m_Localized: socket
+    m_Metadata:
+      m_Items: []
+  - m_Id: 167
+    m_Localized: 1. Tilt forward to move up
+    m_Metadata:
+      m_Items: []
+  - m_Id: 168
+    m_Localized: 1. Tilt back to move down
+    m_Metadata:
+      m_Items: []
+  - m_Id: 169
+    m_Localized: 2. Tilt right to move right
+    m_Metadata:
+      m_Items: []
+  - m_Id: 170
+    m_Localized: 2. Tilt left to move left
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171
+    m_Localized: 3. Turn clockwise to roll right
+    m_Metadata:
+      m_Items: []
+  - m_Id: 172
+    m_Localized: 3. Turn counterclockwise to roll left
+    m_Metadata:
+      m_Items: []
+  - m_Id: 173
+    m_Localized: Lower the far edge. Return to neutral to hover.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 174
+    m_Localized: Lower the near edge. Return to neutral to hover.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 175
+    m_Localized: Turn the phone like a steering wheel to level the panel.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 176
+    m_Localized: Tilt around the center of the phone. Return to neutral to hover.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 177
+    m_Localized: "Room 3 \xB7 Exterior repair"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178
+    m_Localized: EVA / Arm calibration
+    m_Metadata:
+      m_Items: []
+  - m_Id: 179
+    m_Localized: Ground link
+    m_Metadata:
+      m_Items: []
+  - m_Id: 180
+    m_Localized: Arm controls
+    m_Metadata:
+      m_Items: []
+  - m_Id: 181
+    m_Localized: Recalibrate hand
+    m_Metadata:
+      m_Items: []
+  - m_Id: 182
+    m_Localized: Set neutral thrusters
+    m_Metadata:
+      m_Items: []
+  - m_Id: 183
+    m_Localized: HUD button
+    m_Metadata:
+      m_Items: []
+  - m_Id: 184
+    m_Localized: Touchscreen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 185
+    m_Localized: "Arm \xB7 "
+    m_Metadata:
+      m_Items: []
+  - m_Id: 186
+    m_Localized: Phone in background
+    m_Metadata:
+      m_Items: []
+  - m_Id: 187
+    m_Localized: ' (keyboard)'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 188
+    m_Localized: Thrusters online
+    m_Metadata:
+      m_Items: []
+  - m_Id: 189
+    m_Localized: Calibrating thrusters
+    m_Metadata:
+      m_Items: []
+  - m_Id: 190
+    m_Localized: Thrusters offline
+    m_Metadata:
+      m_Items: []
+  - m_Id: 191
+    m_Localized: "Roll {0:+0;-0;0}\xB0   Offset {1:0.00} m"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 192
+    m_Localized: 'Tilt to move. Turn to roll.
+
+'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 193
+    m_Localized: Match the cyan silhouette. Level the phone to hover.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 194
+    m_Localized: White shows your current angle.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 195
+    m_Localized: Ground link restored
+    m_Metadata:
+      m_Items: []
+  - m_Id: 196
+    m_Localized: "Mouse aims \xB7 Click grips \xB7 Wheel / Q / E turn \xB7 WASD +
+      Z / X thrust \xB7 C calibrate \xB7 Shift+K skip step \xB7 F8 next room \xB7
+      F10 lobby"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 197
+    m_Localized: "Tab controls \xB7 C calibrate thrusters \xB7 Shift+C calibrate
+      hand \xB7 Shift+K skip step \xB7 F8 next room \xB7 F10 lobby"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 198
+    m_Localized: 'Grip assist: hold to turn'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 199
+    m_Localized: Hold the phone still to calibrate thrusters.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 200
+    m_Localized: Connect the phone before going outside.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 201
+    m_Localized: Tilt to line up. Turn the phone to level the panel.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 202
+    m_Localized: Raise your right hand to connect the arm.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 203
+    m_Localized: Grip the cover. Pull it down the rail.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 204
+    m_Localized: Grip the power slider. Tilt the phone left to reset it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 205
+    m_Localized: Grip the release plate. Push along the curved rail and hold.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 206
+    m_Localized: Grip the locking ring. Turn the phone counterclockwise to deploy
+      the antenna.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 207
+    m_Localized: Grip the bayonet. Turn the phone counterclockwise to lock it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 208
+    m_Localized: Grip the antenna shaft. Push it left along the rail.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 209
+    m_Localized: Backup antenna calibrating. Hold for signal lock.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 210
+    m_Localized: Backup antenna active. Ground link restored.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 211
+    m_Localized: Playtest complete. Press Enter to return to room 1.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 212
+    m_Localized: " \xB7 Locked"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 213
+    m_Localized: Raise your right hand. Hold still.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 214
+    m_Localized: Position error / cm
+    m_Metadata:
+      m_Items: []
+  - m_Id: 215
+    m_Localized: "Roll error / \xB0"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 216
+    m_Localized: Hold latch / s
+    m_Metadata:
+      m_Items: []
+  - m_Id: 217
+    m_Localized: Travel / cm
+    m_Metadata:
+      m_Items: []
+  - m_Id: 218
+    m_Localized: "Rotation / \xB0"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 219
+    m_Localized: 'Lock target / '
+    m_Metadata:
+      m_Items: []
+  - m_Id: 220
+    m_Localized: Weak hand signal. Hold position.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221
+    m_Localized: Arm at full reach. Adjust your thrust.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 222
+    m_Localized: Hold the left mouse button to grip.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 223
+    m_Localized: Hold the touchpad to grip.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 224
+    m_Localized: Make a fist to grip.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 225
+    m_Localized: Push against the spring until the latch catches.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 226
+    m_Localized: Sliding back. Add thrust along the rail.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 227
+    m_Localized: Keep your hand still. Turn the phone counterclockwise.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228
+    m_Localized: Keep your hand still. Tilt the phone along the rail.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 229
+    m_Localized: Turn clockwise
+    m_Metadata:
+      m_Items: []
+  - m_Id: 230
+    m_Localized: Turn counterclockwise
+    m_Metadata:
+      m_Items: []
+  - m_Id: 231
+    m_Localized: "Push right \u2192"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 232
+    m_Localized: "\u2190 Push left"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233
+    m_Localized: "Push up \u2191"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 234
+    m_Localized: "Push down \u2193"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 235
+    m_Localized: "Hold the phone still.\nSetting neutral thrusters\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 236
+    m_Localized: 'Connect with the Signal Lost app.
+
+      <size=22>{0}</size>'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 237
+    m_Localized: Connecting arm
+    m_Metadata:
+      m_Items: []
+  - m_Id: 238
+    m_Localized: IP {0}   Port {1}   Code <b>{2}</b>
+    m_Metadata:
+      m_Items: []
+  - m_Id: 239
+    m_Localized: No LAN address
+    m_Metadata:
+      m_Items: []
+  - m_Id: 240
+    m_Localized: Aligned. Level the phone to hover here.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 241
+    m_Localized: The module stayed put. Your robot drifted back.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 242
+    m_Localized: The plate held. Your robot drifted back.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 243
+    m_Localized: The ring held. Your robot rolled instead.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 244
+    m_Localized: The bayonet held. Your robot rolled instead.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 245
+    m_Localized: The structure held. Your robot drifted back.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 246
+    m_Localized: The plate sprang back when you let go.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 247
+    m_Localized: '{0} released. {1} left.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 248
+    m_Localized: Both knobs released. Cover unlocked.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 249
+    m_Localized: Cover open. The damaged module is exposed.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 250
+    m_Localized: Backup circuit online. Work lights starting.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 251
+    m_Localized: Release latched. Backup antenna extending.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 252
+    m_Localized: Reflector deployed. Secure the antenna bayonet.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 253
+    m_Localized: Shaft seated. Turn counterclockwise to lock.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 254
+    m_Localized: Bayonet locked. Antenna shaft secure.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 255
+    m_Localized: Antenna rotating to calibrate. Hold for signal lock.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 256
+    m_Localized: Exterior repair complete. Press Enter for the docking bay.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 257
+    m_Localized: Exterior repair complete. Press R to restart.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 258
+    m_Localized: "Exterior repair \xB7 Waiting for phone"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 259
+    m_Localized: "1 \xB7 Exit and align"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 260
+    m_Localized: Connect the arm
+    m_Metadata:
+      m_Items: []
+  - m_Id: 261
+    m_Localized: "2 \xB7 Release knobs"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 262
+    m_Localized: "3 \xB7 Service cover"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 263
+    m_Localized: "4 \xB7 Jammed module"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 264
+    m_Localized: "5 \xB7 Spring plate"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 265
+    m_Localized: "6 \xB7 Deploy backup antenna"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 266
+    m_Localized: "7 \xB7 Antenna bayonet"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 267
+    m_Localized: "8 \xB7 Calibrate and lock signal"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 268
+    m_Localized: "Backup antenna \xB7 Link restored"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 269
+    m_Localized: Connect the phone, then hold it still.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 270
+    m_Localized: Move the panel into the center frame. Roll until the lettering is
+      upright.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 271
+    m_Localized: Undo both cover knobs. {0}/{1}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 272
+    m_Localized: Grip the handle and pull the cover to the end of its rail.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 273
+    m_Localized: Slide the power module back into its slot to power the backup antenna.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 274
+    m_Localized: Push the plate along the curved rail. Hold until it latches and
+      releases the antenna.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 275
+    m_Localized: Turn the locking ring one full turn counterclockwise to deploy the
+      antenna.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 276
+    m_Localized: "Turn the bayonet 60\xB0 counterclockwise to lock the shaft."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 277
+    m_Localized: Push the antenna shaft left along its rail and into the bayonet.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 278
+    m_Localized: The antenna is calibrating. Signal lock will clear the picture.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 279
+    m_Localized: Ground link restored.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 280
+    m_Localized: Match the phone on the attitude ball. Tilt to move. Turn it like
+      a steering wheel to roll.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 281
+    m_Localized: Tilt to move the panel into the frame. Turn the phone to make the
+      lettering upright.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 282
+    m_Localized: Hold the knob on the touchpad. Turn the phone counterclockwise.
+      Release to reset your wrist.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 283
+    m_Localized: Aim at the knob, hold the left mouse button and use the wheel or
+      Q to loosen it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 284
+    m_Localized: Grip and turn counterclockwise. Open your hand to turn back. Grip
+      again to keep going.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 285
+    m_Localized: "Aim with an open hand. Make a fist and turn 90\xB0 counterclockwise."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 286
+    m_Localized: Follow the rail arrow. Grip the handle and pull down.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 287
+    m_Localized: Aim at the lower handle. Make a fist and pull down.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 288
+    m_Localized: Hold the module and keep your hand still. Tilt the phone left to
+      move the robot and module together.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 289
+    m_Localized: Watch what moves when you push.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 290
+    m_Localized: Hold the plate. Tilt forward along the rail, then ease left at the
+      bend. Keep pushing at the highlighted latch.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 291
+    m_Localized: The spring pushes back. Keep thrust on along the rail and hold at
+      the end.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 292
+    m_Localized: Hold the ring and keep your hand still. Turn the phone counterclockwise
+      to roll the robot one full turn.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 293
+    m_Localized: Your wrist turned the robot. What else can turn the ring?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 294
+    m_Localized: Grip the shaft collar and push it left along the rail into the bayonet.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 295
+    m_Localized: Hold the bayonet and keep your hand still. Turn the phone counterclockwise
+      to roll the robot and bayonet together.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 296
+    m_Localized: The bayonet held while the robot rolled. Try turning with the phone.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 297
+    m_Localized: Arm calibration. Raise your right hand and hold still.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 298
+    m_Localized: Thrusters calibrated. This phone angle is now neutral.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 299
+    m_Localized: Attitude thrusters
+    m_Metadata:
+      m_Items: []
+  - m_Id: 300
+    m_Localized: Hold to grip. Slide to aim.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 301
+    m_Localized: Backup antenna link restored
+    m_Metadata:
+      m_Items: []
+  - m_Id: 302
+    m_Localized: Antenna calibrating
+    m_Metadata:
+      m_Items: []
+  - m_Id: 303
+    m_Localized: Tilt to move. Turn to roll.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304
+    m_Localized: Raise your right hand to calibrate.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305
+    m_Localized: Thrusters online
+    m_Metadata:
+      m_Items: []
+  - m_Id: 306
+    m_Localized: Steering the Ark
+    m_Metadata:
+      m_Items: []
+  - m_Id: 307
+    m_Localized: Trimming during ignition
+    m_Metadata:
+      m_Items: []
+  - m_Id: 308
+    m_Localized: 'Tilt gently right to accelerate right.
+
+      Sideways tilt steers
+      the station.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309
+    m_Localized: 'Level the phone to coast.
+
+      The station keeps drifting.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310
+    m_Localized: 'Tilt left early to brake.
+
+      Hold in the target window to lock.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311
+    m_Localized: 'Tilt forward or back to steer vertically.
+
+      Add sideways tilt
+      to line up.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312
+    m_Localized: "Tilt right to accelerate \u2192"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313
+    m_Localized: "Neutral \xB7 Coasting \u2192"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 314
+    m_Localized: "\u2190 Counterthrust to brake"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 315
+    m_Localized: Align vertically and hold
+    m_Metadata:
+      m_Items: []
+  - m_Id: 316
+    m_Localized: 'Keep the phone flat for full throttle.
+
+      If you drift right,
+      tilt left into the green.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 317
+    m_Localized: 'Keep the phone flat for full throttle.
+
+      If you drift left,
+      tilt right into the green.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 318
+    m_Localized: "\u2190 Tilt left to correct"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 319
+    m_Localized: "Tilt right \u2192 \xB7 Reverses at 80%"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 320
+    m_Localized: "Room 4 \xB7 Ark ignition"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 321
+    m_Localized: ARK-04 / Arm calibration
+    m_Metadata:
+      m_Items: []
+  - m_Id: 322
+    m_Localized: "R reset \xB7 C calibrate phone \xB7 Shift+C calibrate hand \xB7
+      Shift+K skip step \xB7 Tab controls \xB7 W/S throttle \xB7 A/D trim \xB7 F8
+      next \xB7 F10 lobby"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 323
+    m_Localized: Mouse + keys
+    m_Metadata:
+      m_Items: []
+  - m_Id: 324
+    m_Localized: Recalibrate phone tilt
+    m_Metadata:
+      m_Items: []
+  - m_Id: 325
+    m_Localized: Open hand camera
+    m_Metadata:
+      m_Items: []
+  - m_Id: 326
+    m_Localized: Hydraulic thrust / %
+    m_Metadata:
+      m_Items: []
+  - m_Id: 327
+    m_Localized: Phone command / %
+    m_Metadata:
+      m_Items: []
+  - m_Id: 328
+    m_Localized: Throttle locked. Main engine ignition.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 329
+    m_Localized: Crank the wheel in one direction to jettison the damaged section.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 330
+    m_Localized: Section released. Move to the propulsion console.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 331
+    m_Localized: Tilt the phone to align the Ark with its target heading.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 332
+    m_Localized: Pull the main ignition safety lever down.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 333
+    m_Localized: Raise the phone upright to engage the throttle.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 334
+    m_Localized: Press the phone forward to the 60% stop.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 335
+    m_Localized: Pull the red stop pin to the right.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 336
+    m_Localized: Hold full throttle. Tilt sideways to trim.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 337
+    m_Localized: Flywheel speed / %
+    m_Metadata:
+      m_Items: []
+  - m_Id: 338
+    m_Localized: Release speed / %
+    m_Metadata:
+      m_Items: []
+  - m_Id: 339
+    m_Localized: Release speed reached. Section away.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 340
+    m_Localized: Heading locked
+    m_Metadata:
+      m_Items: []
+  - m_Id: 341
+    m_Localized: "Heading error / \xB0"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 342
+    m_Localized: "Angular speed / \xB0/s"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 343
+    m_Localized: Thrusters cooling. Coasting.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 344
+    m_Localized: "Hold steady \xB7 Lock {0:000}%"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 345
+    m_Localized: "Safety lever \xB7 Pull down \u2193"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 346
+    m_Localized: "Red stop pin \xB7 Pull right \u2192"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 347
+    m_Localized: "Phone pitch / \xB0"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 348
+    m_Localized: "Engage at / \xB0"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 349
+    m_Localized: Raise the phone upright to engage.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 350
+    m_Localized: Hold full throttle and stay trimmed.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 351
+    m_Localized: Press the phone forward. The throttle is following.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 352
+    m_Localized: "Handwheel \xB7 Crank in one direction"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 353
+    m_Localized: Safety lever
+    m_Metadata:
+      m_Items: []
+  - m_Id: 354
+    m_Localized: Prepare for Ark ignition
+    m_Metadata:
+      m_Items: []
+  - m_Id: 355
+    m_Localized: Trim steady. Hold full thrust.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 356
+    m_Localized: "\u2190 Tilt left to trim. Thrust falling."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 357
+    m_Localized: "Tilt right to trim \u2192 Thrust falling."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 358
+    m_Localized: Keyboard mode
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359
+    m_Localized: Phone connected
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360
+    m_Localized: Waiting for phone
+    m_Metadata:
+      m_Items: []
+  - m_Id: 361
+    m_Localized: 'Arm: {0}
+
+      Terminal: {1}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 362
+    m_Localized: Terminal component unavailable
+    m_Metadata:
+      m_Items: []
+  - m_Id: 363
+    m_Localized: 'Status {0}
+
+      Address {1}:{2}
+
+      Code {3}
+
+      Press
+      F1 to show the pairing code.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 364
+    m_Localized: Waiting for scan
+    m_Metadata:
+      m_Items: []
+  - m_Id: 365
+    m_Localized: Camera hand tracking
+    m_Metadata:
+      m_Items: []
+  - m_Id: 366
+    m_Localized: 'Arm control: '
+    m_Metadata:
+      m_Items: []
+  - m_Id: 367
+    m_Localized: Hand calibrated.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 368
+    m_Localized: Neutral phone angle set.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 369
+    m_Localized: "1 \xB7 Grip the handwheel in the center and crank in one direction
+      to jettison the damaged section."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 370
+    m_Localized: Section away. Move to the main propulsion console.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 371
+    m_Localized: "2 \xB7 Steer the Ark. Tilt gently to accelerate and apply counterthrust
+      early. Bring Earth behind you."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372
+    m_Localized: "3 \xB7 Grip the flashing safety lever to the right of center and
+      pull it all the way down."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 373
+    m_Localized: "3 \xB7 Raise the phone upright to engage the red hydraulic throttle.
+      Allow for its lag."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 374
+    m_Localized: "3 \xB7 Press the phone forward until the throttle reaches its 60%
+      stop."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 375
+    m_Localized: "3 \xB7 Throttle held at 60%. Grip the red pin with your right hand
+      and pull it to the right."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 376
+    m_Localized: "3 \xB7 Full-load burn. Hold full throttle and tilt sideways to
+      counter the uneven thrust."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 377
+    m_Localized: Release speed reached. Damaged truss away!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 378
+    m_Localized: Bring your right hand back into view and grip the wheel. The flywheel
+      is still spinning.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 379
+    m_Localized: Raise your right hand in front of the camera. Hold still for one
+      second.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 380
+    m_Localized: Make a fist at the wheel and crank in one direction. Regrip if you
+      lose contact.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 381
+    m_Localized: handwheel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 382
+    m_Localized: "Flywheel at release speed. Clamps disengaging\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 383
+    m_Localized: Structural overload. Thrusters cooling. The Ark is coasting.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 384
+    m_Localized: "Tilt gently below the stress redline. Start counterthrust about
+      30\xB0 before the target."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 385
+    m_Localized: Waiting for phone motion. Hold the phone steady to regain steering.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 386
+    m_Localized: Heading locked. Prepare to release the ignition safety.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 387
+    m_Localized: Grip the flashing safety lever and pull it all the way down.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 388
+    m_Localized: Guard open. Raise the phone upright to engage the red throttle.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 389
+    m_Localized: Hold S to bring the throttle back to the detent.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 390
+    m_Localized: Raise the phone upright toward you to re-engage the throttle.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 391
+    m_Localized: Throttle engaged. Press the phone forward to the 60% stop.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 392
+    m_Localized: Hold W to advance to 60%.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 393
+    m_Localized: Continue pressing the phone forward until the throttle reaches 60%.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 394
+    m_Localized: Throttle at the 60% safety stop. Pull the red pin with your right
+      hand.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 395
+    m_Localized: red stop pin
+    m_Metadata:
+      m_Items: []
+  - m_Id: 396
+    m_Localized: Relax your left hand. Grip the flashing red pin on the right of
+      the throttle and pull it right.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 397
+    m_Localized: Pin released. Go to full throttle and trim against uneven thrust.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 398
+    m_Localized: Starboard nozzle pressure lost. Thrust reversed. Tilt right now!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 399
+    m_Localized: Hold W for full thrust.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 400
+    m_Localized: Press the phone all the way forward. Hold full thrust.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401
+    m_Localized: Drifting right. Keep full throttle and tilt left to correct.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 402
+    m_Localized: Drifting left. Keep full throttle and tilt right to correct.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 403
+    m_Localized: Press Enter to return to the lobby for the next player.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 404
+    m_Localized: Press R to replay the finale.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 405
+    m_Localized: Raise the phone upright to regain control. Thrust held.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 406
+    m_Localized: Waiting for the phone. Thrust held.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 407
+    m_Localized: Press forward to the current throttle setting, then continue.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 408
+    m_Localized: "Emergency launch \xB7 1/3"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 409
+    m_Localized: Crank the handwheel to spin up the flywheel.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 410
+    m_Localized: Release lock
+    m_Metadata:
+      m_Items: []
+  - m_Id: 411
+    m_Localized: "Steer the Ark \xB7 2/3"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 412
+    m_Localized: Tilt gently to accelerate. Countersteer early to brake.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 413
+    m_Localized: Stress
+    m_Metadata:
+      m_Items: []
+  - m_Id: 414
+    m_Localized: "Release ignition \xB7 3/3"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 415
+    m_Localized: Pull the safety lever down with your right hand.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 416
+    m_Localized: Safety
+    m_Metadata:
+      m_Items: []
+  - m_Id: 417
+    m_Localized: Main engine hydraulics
+    m_Metadata:
+      m_Items: []
+  - m_Id: 418
+    m_Localized: Take the throttle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 419
+    m_Localized: Raise the phone upright to engage.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 420
+    m_Localized: Engaged
+    m_Metadata:
+      m_Items: []
+  - m_Id: 421
+    m_Localized: Raise the phone upright to regain control.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 422
+    m_Localized: Press forward to the current setting.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 423
+    m_Localized: Press forward to the 60% stop.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 424
+    m_Localized: Locked at 60%
+    m_Metadata:
+      m_Items: []
+  - m_Id: 425
+    m_Localized: Safety stop
+    m_Metadata:
+      m_Items: []
+  - m_Id: 426
+    m_Localized: Pull the red pin with your right hand.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 427
+    m_Localized: Full-load thrust
+    m_Metadata:
+      m_Items: []
+  - m_Id: 428
+    m_Localized: Trim under load
+    m_Metadata:
+      m_Items: []
+  - m_Id: 429
+    m_Localized: Hold full throttle. Tilt sideways to stay on course.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 430
+    m_Localized: Main engine thrust
+    m_Metadata:
+      m_Items: []
+  - m_Id: 431
+    m_Localized: Port {0} is in use. Close the other game or simulator.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 432
+    m_Localized: 'Server startup failed: {0}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 433
+    m_Localized: Incompatible protocol. PC {0}, phone {1}.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 434
+    m_Localized: Incorrect pairing code
+    m_Metadata:
+      m_Items: []
+  - m_Id: 435
+    m_Localized: Another terminal took over the connection.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 436
+    m_Localized: "<b>Terminal online</b>  {0} \xB7 {1}{2}\n"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 437
+    m_Localized: '  <color=#c0392b>(phone in background)</color>'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 438
+    m_Localized: 'Motion {0}/s   Pairing code {1}
+
+
+'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 439
+    m_Localized: '
+
+      Other adapters: {0}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 440
+    m_Localized: '<b>Waiting for phone</b>
+
+'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 441
+    m_Localized: (no LAN IPv4)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 442
+    m_Localized: 'Port  <b>{0}</b>
+
+'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 443
+    m_Localized: 'Code  <b>{0}</b>{1}
+
+'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 444
+    m_Localized: 'Connect both devices to the same network. Enter the IP and code
+      in the app.
+
+'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 445
+    m_Localized: For USB, run adb reverse tcp:{0} tcp:{1} and enter IP 127.0.0.1.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 446
+    m_Localized: '
+
+
+      <size=12>F1 to hide</size>'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447
+    m_Localized: "Left hand \xB7 phone"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 448
+    m_Localized: Tilt the phone to change the direction of gravity.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 449
+    m_Localized: "Right hand \xB7 robotic arm"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 450
+    m_Localized: Move your hand in front of the PC camera. Make a fist to grip. Open
+      your hand to release.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451
+    m_Localized: Scan the code on this screen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 452
+    m_Localized: Open Signal Lost on the phone.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 453
+    m_Localized: Connect the phone and PC to the same network.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 454
+    m_Localized: Follow the instructions on the PC screen.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 455
+    m_Localized: Structure
+    m_Metadata:
+      m_Items: []
+  - m_Id: 456
+    m_Localized: Antenna latch
+    m_Metadata:
+      m_Items: []
+  - m_Id: 457
+    m_Localized: Jammed module
+    m_Metadata:
+      m_Items: []
+  - m_Id: 458
+    m_Localized: Spring-loaded guard
+    m_Metadata:
+      m_Items: []
+  - m_Id: 459
+    m_Localized: Locking ring
+    m_Metadata:
+      m_Items: []
+  - m_Id: 460
+    m_Localized: Service cover
+    m_Metadata:
+      m_Items: []
+  - m_Id: 461
+    m_Localized: Antenna shaft
+    m_Metadata:
+      m_Items: []
+  - m_Id: 462
+    m_Localized: Spare B
+    m_Metadata:
+      m_Items: []
+  - m_Id: 463
+    m_Localized: Waiting for hand console
+    m_Metadata:
+      m_Items: []
+  - m_Id: 464
+    m_Localized: Hand camera offline
+    m_Metadata:
+      m_Items: []
+  - m_Id: 465
+    m_Localized: Hand camera connected
+    m_Metadata:
+      m_Items: []
+  - m_Id: 466
+    m_Localized: No hand in view
+    m_Metadata:
+      m_Items: []
+  - m_Id: 467
+    m_Localized: Tracking hand
+    m_Metadata:
+      m_Items: []
+  - m_Id: 468
+    m_Localized: Bolt 1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 469
+    m_Localized: Quick-release knob 1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 470
+    m_Localized: Bolt 2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 471
+    m_Localized: Quick-release knob 2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 472
+    m_Localized: Bolt 3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 473
+    m_Localized: Module A
+    m_Metadata:
+      m_Items: []
+  - m_Id: 474
+    m_Localized: Module B
+    m_Metadata:
+      m_Items: []
+  - m_Id: 475
+    m_Localized: Module C
+    m_Metadata:
+      m_Items: []
+  references:
+    version: 2
+    RefIds: []
