@@ -44,8 +44,9 @@ namespace SignalLost.Prototypes.Level6ArkBurn
         {
             bool slew = stage == ArkBurnLevel.Stage.Slew;
             bool trim = stage == ArkBurnLevel.Stage.ThrottleMaxQ;
-            gameObject.SetActive(slew || trim);
-            if (!slew && !trim) return;
+            bool visible = (slew || trim) && elapsed >= 0f;
+            gameObject.SetActive(visible);
+            if (!visible) return;
             title.text = slew ? Local("操作演示 · 整站转向") : Local("操作演示 · 点火配平");
             var phase = Mathf.Repeat(elapsed, slew ? 12f : 8f);
             float roll, pitch, marker;

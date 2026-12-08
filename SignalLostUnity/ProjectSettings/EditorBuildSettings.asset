@@ -38,6 +38,9 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/_Prototypes/protoBplayTesting/ArkExhibition.unity
     guid: 23e0ddfbfb31d4543a3481e63623f698
+  - enabled: 1
+    path: Assets/_Prototypes/Corridor/Corridor.unity
+    guid: f71b92fce307e05478651de514740a99
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   m_UseUCBPForAssetBundles: 0

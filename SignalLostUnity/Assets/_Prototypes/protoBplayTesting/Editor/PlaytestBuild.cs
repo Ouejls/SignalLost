@@ -46,12 +46,45 @@ namespace SignalLost.Editor.ProtoB
                 EditorBuildSettings.scenes = EditorBuildSettings.scenes.Append(new EditorBuildSettingsScene(PlaytestRun.Exhibition, true)).ToArray();
         }
 
+        [MenuItem("SignalLost/展演/同步展演场景构建列表")]
+        public static void EnsureExhibitionBuildSettings()
+        {
+            string[] required =
+            {
+                PlaytestRun.Exhibition, PlaytestRun.Maintenance, PlaytestRun.Shaft,
+                PlaytestRun.Corridor, PlaytestRun.Eva, PlaytestRun.Finale
+            };
+            var list = EditorBuildSettings.scenes.ToList();
+            bool changed = false;
+            foreach (var path in required)
+            {
+                var idx = list.FindIndex(s => s.path == path);
+                if (idx < 0)
+                {
+                    list.Add(new EditorBuildSettingsScene(path, true));
+                    changed = true;
+                }
+                else if (!list[idx].enabled)
+                {
+                    list[idx].enabled = true;
+                    changed = true;
+                }
+            }
+            if (changed)
+            {
+                EditorBuildSettings.scenes = list.ToArray();
+                AssetDatabase.SaveAssets();
+            }
+            Debug.Log("[Exhibition] BuildSettings 展演场景列表已同步（含 Corridor 过场）");
+        }
+
         [MenuItem("SignalLost/展演/构建 Windows 展演版")]
         public static void BuildExhibition()
         {
+            EnsureExhibitionBuildSettings();
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
-                scenes = new[] { PlaytestRun.Exhibition, PlaytestRun.Maintenance, PlaytestRun.Shaft, PlaytestRun.Eva, PlaytestRun.Finale },
+                scenes = new[] { PlaytestRun.Exhibition, PlaytestRun.Maintenance, PlaytestRun.Shaft, PlaytestRun.Corridor, PlaytestRun.Eva, PlaytestRun.Finale },
                 locationPathName = "Builds/ArkExhibition/SignalLost.exe",
                 target = BuildTarget.StandaloneWindows64
             });

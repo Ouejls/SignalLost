@@ -31,3 +31,6 @@ node_modules/
 
 # Hand page build output (copied into StreamingAssets/hand/)
 /SignalLostHand/dist/
+
+# Local raw TTS download cache (processed .wav assets live in Assets/_Core/Audio/Resources/Voice/)
+SignalLostUnity/Tools/Audio/.tts_cache/

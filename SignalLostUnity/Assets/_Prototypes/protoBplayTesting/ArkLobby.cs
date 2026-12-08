@@ -1,3 +1,4 @@
+using SignalLost.Core.Narrative;
 using SignalLost.Core.UI;
 using SignalLost.Prototypes.PhoneTerminal;
 using UnityEngine;
@@ -17,12 +18,14 @@ namespace SignalLost.Prototypes.ProtoB
 
         private void OnEnable()
         {
-            Terminal.Connected += SendScreen;
+            Terminal.Connected += OnTerminalConnected;
             Terminal.InputReceived += OnButton;
         }
 
         private void Start()
         {
+            NarrativeDirector.ResetSession();
+            ExhibitionCutscene.Cancel();
             var terminal = Terminal.Instance;
             if (terminal != null && !string.IsNullOrEmpty(terminal.Host)) qr = PairingQr.Create(terminal.ConnectUrl);
             var canvas = CoreHud.CreateCanvas(transform, "StandbyHUD", Camera.main, 10, true);
@@ -94,10 +97,20 @@ namespace SignalLost.Prototypes.ProtoB
 
         private void OnDisable()
         {
-            Terminal.Connected -= SendScreen;
+            Terminal.Connected -= OnTerminalConnected;
             Terminal.InputReceived -= OnButton;
         }
         private void OnDestroy() { if (qr != null) Destroy(qr); }
+
+        private void OnTerminalConnected()
+        {
+            SendScreen();
+            if (!starting && !NarrativeDirector.LinkAnnounced)
+            {
+                NarrativeDirector.MarkLinkAnnounced();
+                NarrativeDirector.Play("SYS_00_LINK");
+            }
+        }
 
         private static void SendScreen() => Terminal.Screen(new ScreenData
         {

@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using SignalLost.Core.Arm;
+using SignalLost.Core.Narrative;
 using SignalLost.Prototypes.Level2Shaft;
 using SignalLost.Prototypes.PhoneTerminal;
 using SignalLost.Core.Audio;
@@ -69,7 +70,7 @@ namespace SignalLost.Prototypes.Level1Maintenance
         private MaintenancePart scanTarget;
         private float scanSince;
         private bool scanPlayed;
-        private bool lastGrip, phoneEverOnline, loading, dockArmed, diagnosedHoverSeen;
+        private bool lastGrip, phoneEverOnline, loading, dockArmed, diagnosedHoverSeen, calAnnounced, l1StartAnnounced;
         private MaterialPropertyBlock lampBlock;
         private Renderer[] socketGhostRenderers;
 
@@ -101,6 +102,9 @@ namespace SignalLost.Prototypes.Level1Maintenance
         public void ResetLevel()
         {
             if (StepTime > 0f) StationAudio.RestartRoom();
+            NarrativeDirector.StopAll();
+            calAnnounced = false;
+            l1StartAnnounced = false;
             scanTarget = null;
             scanPlayed = false;
             Held = Hovered = null;
@@ -164,7 +168,7 @@ namespace SignalLost.Prototypes.Level1Maintenance
                 foreach (var light in workLights) light.intensity = Mathf.Lerp(WorkLightIdleIntensity, WorkLightPoweredIntensity, Mathf.Clamp01(StepTime / 1.6f));
                 if (StepTime >= 2.2f) Enter(Stage.Complete);
             }
-            if (Current == Stage.Complete && autoAdvance && StepTime >= 3f) ContinueToShaft();
+            if (Current == Stage.Complete && autoAdvance && !NarrativeDirector.IsPlayingId("SYS_L1_DONE") && StepTime >= 4.6f) ContinueToShaft();
             if (!Input.Ready)
             {
                 Hovered = null;
@@ -264,6 +268,8 @@ namespace SignalLost.Prototypes.Level1Maintenance
                 Haptic(VibratePreset.Warn);
                 sounds.Hit(StationCue.Arc, .77f);
                 Say(string.Format(Local("模块 {0} 原本正常 · 放回原位即可恢复"), part.DisplayName), MaintenanceHud.Bad);
+                if (Current < Stage.PowerUp && !NarrativeDirector.IsPlayingId("GND_L1_START"))
+                    NarrativeDirector.Play("SYS_L1_FAULT", interrupt: false, cooldown: 3.0f);
             }
         }
         private void Drop()
@@ -420,11 +426,32 @@ namespace SignalLost.Prototypes.Level1Maintenance
         {
             Current = stage;
             StepTime = 0;
+            if (stage == Stage.Calibrate && !Input.Ready && !calAnnounced)
+            {
+                calAnnounced = true;
+                if (!NarrativeDirector.LinkAnnounced)
+                {
+                    NarrativeDirector.MarkLinkAnnounced();
+                    NarrativeDirector.Play("SYS_00_LINK");
+                    NarrativeDirector.Queue("SYS_00_CAL");
+                }
+                else NarrativeDirector.Play("SYS_00_CAL");
+            }
+            if (stage == Stage.Unbolt && !l1StartAnnounced)
+            {
+                l1StartAnnounced = true;
+                NarrativeDirector.Play("GND_L1_START", interrupt: true);
+            }
             if (stage == Stage.Diagnose) diagnosedHoverSeen = false;
             if (stage == Stage.Unbolt) StationAudio.Play(StationCue.Calibrate, .39f);
             if (stage == Stage.OpenPanel) StationAudio.Play(StationCue.Hinge, .63f, -.10f);
             if (stage == Stage.PowerUp) { poweredLamps = 0; sounds.Hum(); Haptic(VibratePreset.Confirm); Flash = 0.18f; }
-            if (stage == Stage.Complete) { Say(Local("配电系统已恢复 · 例行检修完成"), MaintenanceHud.Good); Flash = 0.12f; }
+            if (stage == Stage.Complete)
+            {
+                Say(Local("配电系统已恢复 · 例行检修完成"), MaintenanceHud.Good);
+                Flash = 0.12f;
+                NarrativeDirector.Play("SYS_L1_DONE", interrupt: true);
+            }
             Debug.Log("[L1] 步骤 → " + stage);
             SendScreen();
         }

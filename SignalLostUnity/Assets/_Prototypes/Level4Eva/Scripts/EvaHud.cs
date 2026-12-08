@@ -221,7 +221,7 @@ namespace SignalLost.Prototypes.Level4Eva
 
             UpdateCenter();
             var blocked = centerCard.gameObject.activeSelf;
-            introduction.SetElapsed(!blocked && step == EvaLevel.Step.Align ? level.StepTime : -1);
+            introduction.SetElapsed(!blocked && step == EvaLevel.Step.Align ? level.AlignIntroElapsed : -1);
             var teaching = introduction.gameObject.activeSelf;
             attitude.gameObject.SetActive(!blocked && !teaching && !calibrating && Time.unscaledTime >= calibrationUntil && step is >= EvaLevel.Step.Align and <= EvaLevel.Step.Antenna);
             instrument.gameObject.SetActive(!blocked && !teaching);
