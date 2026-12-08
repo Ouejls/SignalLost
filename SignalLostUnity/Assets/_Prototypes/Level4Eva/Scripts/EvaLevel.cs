@@ -32,6 +32,7 @@ using System.IO;
 using System.Linq;
 using Newtonsoft.Json;
 using SignalLost.Core.Arm;
+using SignalLost.Core.Narrative;
 using SignalLost.Prototypes.Level2Shaft;
 using SignalLost.Prototypes.PhoneTerminal;
 using UnityEngine;
@@ -192,6 +193,9 @@ namespace SignalLost.Prototypes.Level4Eva
         private float lastRoll, gripAngle, fingers, slackTwist, slackRadius, twistSpeed, ratchetSlip;
         private float toastUntil, stateWrittenAt, statusCheckAt, lastStrainToast = -10f, settleUntil, glitchUntil;
         private string sentStatus, sentLed;
+        private bool l3StartAnnounced;
+        public float AlignIntroElapsed { get; private set; } = -1f;
+        private float alignIntroWait;
 
         // ---------------------------------------------------------------------
         // 生命周期
@@ -231,6 +235,10 @@ namespace SignalLost.Prototypes.Level4Eva
         /// <summary>重置整关（开发版快捷键 R）</summary>
         public void ResetLevel()
         {
+            NarrativeDirector.StopAll();
+            l3StartAnnounced = false;
+            AlignIntroElapsed = -1f;
+            alignIntroWait = 0f;
             Held = Hovered = null;
             lastGrip = false;
             resync = true;
@@ -319,6 +327,11 @@ namespace SignalLost.Prototypes.Level4Eva
         private void UpdateAlign(float dt)
         {
             // 平移和翻滚一开始就都能用；面板进了对位框、文字转正就完成，不吸附、不锁定
+            if (!NarrativeDirector.IsPlayingId("GND_L3_START") || StepTime >= 5.2f)
+            {
+                if (alignIntroWait < 1.8f) alignIntroWait += dt;
+                else AlignIntroElapsed = (AlignIntroElapsed < 0f ? 0f : AlignIntroElapsed) + dt;
+            }
             robot.Fly(thrusters.Translate, thrusters.Roll, dt, assistance: Assistance);
             var centered = PanelCentered;
             if (wasCentered && !centered) NoteMiss();
@@ -671,6 +684,15 @@ namespace SignalLost.Prototypes.Level4Eva
                 case Step.Waiting:
                     robot.SetPose(StartPosition(), startRoll);
                     break;
+                case Step.Align:
+                    AlignIntroElapsed = -1f;
+                    alignIntroWait = 0f;
+                    if (!l3StartAnnounced)
+                    {
+                        l3StartAnnounced = true;
+                        NarrativeDirector.Play("GND_L3_START");
+                    }
+                    break;
                 case Step.ArmCalibrate:
                     // 在这里才校准手势：之前玩家的右手可能不在摄像头前，提前校准的活动框会偏
                     Input.Recalibrate();
@@ -686,6 +708,7 @@ namespace SignalLost.Prototypes.Level4Eva
                 case Step.Complete:
                     sounds.Hum();
                     evaSounds.Chime();
+                    NarrativeDirector.Play("SYS_L3_DONE", interrupt: true);
                     if (RestartPlaytest == null && Completed == null)
                         Say(Application.CanStreamedLevelBeLoaded("Level4Docking") ? Local("舱外维修完成 · Enter 前往对接舱") : Local("舱外维修完成 · 按 R 重新开始"), EvaPalette.Good);
                     break;

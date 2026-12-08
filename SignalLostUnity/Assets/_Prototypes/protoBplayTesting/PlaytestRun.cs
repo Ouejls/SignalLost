@@ -1,4 +1,6 @@
+using System.Collections;
 using SignalLost.Core.Arm;
+using SignalLost.Core.Narrative;
 using SignalLost.Prototypes.Level1Maintenance;
 using SignalLost.Prototypes.Level6ArkBurn;
 using SignalLost.Prototypes.Level2Shaft;
@@ -15,12 +17,14 @@ namespace SignalLost.Prototypes.ProtoB
         public const string Entry = "Assets/_Prototypes/protoBplayTesting/protoBplayTesting.unity";
         public const string Maintenance = "Assets/_Prototypes/Level1Maintenance/Level1Maintenance.unity";
         public const string Shaft = "Assets/_Prototypes/Level2Shaft/Level2Shaft.unity";
+        public const string Corridor = ExhibitionCutscene.CorridorScenePath;
         public const string Eva = "Assets/_Prototypes/Level4Eva/Level4Eva.unity";
         public const string Exhibition = "Assets/_Prototypes/protoBplayTesting/ArkExhibition.unity";
         public const string Finale = "Assets/_Prototypes/Level6ArkBurn/Level6ArkBurn.unity";
         private bool exhibition, changingScene;
         private ArmInputRouter currentArm;
         private ArmInputRouter.InputSource armSource, lastMobileArm;
+        private Coroutine pendingTransition;
 
         public void BeginExhibition() => exhibition = true;
 
@@ -42,13 +46,21 @@ namespace SignalLost.Prototypes.ProtoB
             {
                 case Maintenance:
                     var maintenance = FindFirstObjectByType<MaintenanceLevel>();
-                    maintenance.Completed += () => Load(Shaft);
+                    maintenance.Completed += () =>
+                    {
+                        if (exhibition) PlayCutscene(CutsceneId.CorridorImpact, Shaft);
+                        else Load(Shaft);
+                    };
                     currentArm = maintenance.Input;
                     if (exhibition) currentArm.SourceChanged += RememberArm;
                     break;
                 case Shaft:
                     var shaft = FindFirstObjectByType<ShaftLevel>();
-                    shaft.Completed += StartEva;
+                    shaft.Completed += () =>
+                    {
+                        if (exhibition) StartTransitionAfterVoice("SYS_L2_DONE", 2.2f, 6.0f, () => PlayCutscene(CutsceneId.AirlockDepressurize, Eva));
+                        else StartEva();
+                    };
                     if (exhibition)
                     {
                         shaft.KeyboardTakeover = armSource == ArmInputRouter.InputSource.KeyboardMouse;
@@ -63,9 +75,11 @@ namespace SignalLost.Prototypes.ProtoB
                         currentArm = eva.Input;
                         currentArm.SelectSource(armSource);
                         currentArm.SourceChanged += RememberArm;
-                        eva.Completed += StartFinale;
+                        eva.Completed += () => StartTransitionAfterVoice("SYS_L3_DONE", 2.4f, 6.0f, () => PlayCutscene(CutsceneId.RedAlertDeparture, Finale));
                     }
                     else eva.RestartPlaytest = StartRound;
+                    break;
+                case Corridor when exhibition && ExhibitionCutscene.IsActive:
                     break;
                 case Finale when exhibition:
                     var finale = FindFirstObjectByType<ArkBurnLevel>();
@@ -89,7 +103,47 @@ namespace SignalLost.Prototypes.ProtoB
 
         private void StartFinale() => Load(Finale);
 
-        private void ReturnToLobby() => Load(Exhibition);
+        private void ReturnToLobby()
+        {
+            CancelPendingTransition();
+            ExhibitionCutscene.Cancel();
+            NarrativeDirector.StopAll();
+            Load(Exhibition);
+        }
+
+        private void PlayCutscene(CutsceneId id, string nextScenePath)
+        {
+            if (changingScene) return;
+            CancelPendingTransition();
+            changingScene = true;
+            ExhibitionCutscene.Start(id, () => Load(nextScenePath));
+        }
+
+        private void StartTransitionAfterVoice(string voiceId, float postDelay, float maxWait, System.Action next)
+        {
+            CancelPendingTransition();
+            pendingTransition = StartCoroutine(WaitVoiceThenRun(voiceId, postDelay, maxWait, next));
+        }
+
+        private IEnumerator WaitVoiceThenRun(string voiceId, float postDelay, float maxWait, System.Action next)
+        {
+            float waited = 0f;
+            while (NarrativeDirector.IsPlayingId(voiceId) && waited < maxWait)
+            {
+                waited += Time.unscaledDeltaTime;
+                yield return null;
+            }
+            if (postDelay > 0f) yield return new WaitForSecondsRealtime(postDelay);
+            pendingTransition = null;
+            next?.Invoke();
+        }
+
+        private void CancelPendingTransition()
+        {
+            if (pendingTransition == null) return;
+            StopCoroutine(pendingTransition);
+            pendingTransition = null;
+        }
 
         private void Update()
         {
@@ -99,9 +153,12 @@ namespace SignalLost.Prototypes.ProtoB
             if (keyboard.f10Key.wasPressedThisFrame) ReturnToLobby();
             else if (keyboard.f8Key.wasPressedThisFrame)
             {
-                if (path == Maintenance) Load(Shaft);
-                else if (path == Shaft) StartEva();
-                else if (path == Eva) StartFinale();
+                CancelPendingTransition();
+                NarrativeDirector.StopAll();
+                if (path == Corridor && ExhibitionCutscene.IsActive) ExhibitionCutscene.SkipCurrent();
+                else if (path == Maintenance) PlayCutscene(CutsceneId.CorridorImpact, Shaft);
+                else if (path == Shaft) PlayCutscene(CutsceneId.AirlockDepressurize, Eva);
+                else if (path == Eva) PlayCutscene(CutsceneId.RedAlertDeparture, Finale);
                 else if (path == Finale) FindFirstObjectByType<ArkBurnLevel>().SkipToEnding();
             }
         }

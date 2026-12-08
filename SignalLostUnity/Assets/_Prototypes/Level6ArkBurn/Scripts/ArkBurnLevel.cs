@@ -13,6 +13,7 @@ using SignalLost.Core.Arm;
 using SignalLost.Prototypes.Level4Eva;
 using SignalLost.Prototypes.PhoneTerminal;
 using SignalLost.Core.Audio;
+using SignalLost.Core.Narrative;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -141,6 +142,8 @@ namespace SignalLost.Prototypes.Level6ArkBurn
 
         private float endingTimer;
         private bool prevGrab;
+        private bool l4StartAnnounced, slewVoicePlayed, finalVoicePlayed, ignitionAnnouncePending, igniteVoiceStarted;
+        private float ignitionAnnounceTimer, igniteReadyDelay, slewDemoWait, slewDemoElapsed = -1f;
 
         private void Awake()
         {
@@ -196,6 +199,16 @@ namespace SignalLost.Prototypes.Level6ArkBurn
 
         public void Restart()
         {
+            NarrativeDirector.StopAll();
+            l4StartAnnounced = false;
+            slewVoicePlayed = false;
+            finalVoicePlayed = false;
+            ignitionAnnouncePending = false;
+            igniteVoiceStarted = false;
+            ignitionAnnounceTimer = 0f;
+            igniteReadyDelay = 0f;
+            slewDemoWait = 0f;
+            slewDemoElapsed = -1f;
             crankHeld = false;
             crankInput.Reset();
             smallWheelAngle = 0f;
@@ -264,12 +277,18 @@ namespace SignalLost.Prototypes.Level6ArkBurn
                     visuals?.SetCameraAnglesOffset(0f, 0f);
                     visuals?.SetCabinAlert(0.28f, 0f);
                     visuals?.SetEarthScarIntensity(0.3f);
+                    if (!l4StartAnnounced)
+                    {
+                        l4StartAnnounced = true;
+                        NarrativeDirector.Play("GND_L4_START");
+                    }
                     break;
 
                 case Stage.JettisonDeparture:
                     hud?.SetHeader(Local("舱段已脱离｜确认巨型结构离站，前往主推进操作台"), 0);
                     hud?.SetFlywheelHud(false, 0f, 0f);
                     visuals?.UpdateGripper(false, Vector3.zero, false);
+                    NarrativeDirector.Play("SYS_L4_TRUSS");
                     break;
 
                 case Stage.Slew:
@@ -279,6 +298,9 @@ namespace SignalLost.Prototypes.Level6ArkBurn
                     visuals?.SetCameraAnglesOffset(-3f, 0f);
                     visuals?.SetCabinAlert(0.55f, 0f);
                     visuals?.SetEarthScarIntensity(0.55f);
+                    slewVoicePlayed = false;
+                    slewDemoWait = 0f;
+                    slewDemoElapsed = -1f;
                     break;
 
                 case Stage.SafetyLatch:
@@ -287,6 +309,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
                     visuals?.SetCameraAnglesOffset(9f, 0f);
                     visuals?.SetCabinAlert(0.75f, 0.25f);
                     visuals?.SetEarthScarIntensity(0.72f);
+                    NarrativeDirector.Play("SYS_L4_VECTOR");
                     break;
 
                 case Stage.ThrottleDetent:
@@ -295,6 +318,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
                     hud?.SetHeader(Local("阶段 3｜立起手机啮合红色液压推杆（推杆带重型滞后）"), 2);
                     visuals?.SetCameraAnglesOffset(13f, 0f);
                     visuals?.SetCabinAlert(0.85f, 0.42f);
+                    NarrativeDirector.Play("SYS_L4_BREAKER");
                     break;
 
                 case Stage.ThrottlePreheat:
@@ -313,6 +337,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
                     hud?.SetHeader(Local("阶段 3｜推杆撞停在 60% 安全锁！右手抓住红色限位销向右拔出"), 2);
                     visuals?.SetCameraAnglesOffset(12f, 0f);
                     visuals?.SetCabinAlert(1.0f, 0.8f);
+                    NarrativeDirector.Play("SYS_L4_LIMIT");
                     break;
 
                 case Stage.ThrottleMaxQ:
@@ -328,6 +353,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
                     break;
 
                 case Stage.SilenceBeat:
+                    NarrativeDirector.StopAll();
                     hud?.SetGameplayVisible(false);
                     sounds?.EnterDeadSilence();
                     Terminal.StopVibration();
@@ -346,11 +372,13 @@ namespace SignalLost.Prototypes.Level6ArkBurn
                     break;
 
                 case Stage.EndingExterior:
+                    NarrativeDirector.StopAll();
                     endingTimer = 0f;
                     visuals?.SetEndingActive(true);
                     break;
 
                 case Stage.EndingTitle:
+                    NarrativeDirector.StopAll();
                     StationAudio.EndTexture(StationCue.Lost, .28f);
                     endingTimer = 0f;
                     Terminal.Fx("blackout", 0);
@@ -390,7 +418,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
                 case Stage.EndingTitle: UpdateEndingTitle(dt); break;
             }
 
-            hud?.SetFlightDemo(CurrentStage, stageAge);
+            hud?.SetFlightDemo(CurrentStage, CurrentStage == Stage.Slew ? slewDemoElapsed : stageAge);
             hud?.SetShotFade(CurrentStage == Stage.JettisonDeparture
                 ? Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(2.8f, 3.8f, stageAge))
                 : CurrentStage == Stage.Slew ? 1f - Mathf.Clamp01(stageAge / .75f) : 0f);
@@ -428,6 +456,8 @@ namespace SignalLost.Prototypes.Level6ArkBurn
         {
             if (CurrentStage < Stage.SilenceBeat)
             {
+                NarrativeDirector.StopAll();
+                ignitionAnnouncePending = false;
                 visuals?.DetachTruss();
                 stationAngles = escapeTargetAngles;
                 heavyLever01 = commandLever01 = 1f;
@@ -598,6 +628,16 @@ namespace SignalLost.Prototypes.Level6ArkBurn
 
         private void UpdateSlew(float dt)
         {
+            if (!slewVoicePlayed && stageAge >= 0.45f)
+            {
+                slewVoicePlayed = true;
+                NarrativeDirector.Play("SYS_L4_SLEW");
+            }
+            if (slewVoicePlayed && (!NarrativeDirector.IsPlayingId("SYS_L4_SLEW") || stageAge >= 7.0f))
+            {
+                if (slewDemoWait < 1.0f) slewDemoWait += dt;
+                else slewDemoElapsed = (slewDemoElapsed < 0f ? 0f : slewDemoElapsed) + dt;
+            }
             hud?.SetReticle(false, Vector2.zero, false, false);
             hud?.SetFlywheelHud(false, 0f, 0f);
             hud?.SetThrottleHud(false, false, false, false, 0f, 0f, 0f, false, false, 0f, 1f);
@@ -657,6 +697,8 @@ namespace SignalLost.Prototypes.Level6ArkBurn
                     Terminal.Vibrate(VibratePreset.Impact, prio: 2);
                     // 推进器离线只停止施力，不改变空间站已拥有的角速度。
                     ShowToast(Local("⚠ 结构过载泄压！推进器强制冷却，空间站保持惯性滑行！"), EvaPalette.Bad);
+                    if (!NarrativeDirector.IsPlayingId("SYS_L4_SLEW"))
+                        NarrativeDirector.Play("SYS_L4_OVERLOAD", interrupt: false, cooldown: 4.0f);
                 }
             }
 
@@ -927,6 +969,40 @@ namespace SignalLost.Prototypes.Level6ArkBurn
 
         private void UpdateThrottleMaxQ(float dt)
         {
+            if (ignitionAnnouncePending)
+            {
+                ignitionAnnounceTimer += dt;
+                visuals?.UpdateCameraRig(dt, 0.068f);
+                visuals?.SetThrottleLever(1f, 1f, true, true, true, true);
+                visuals?.SetArcProgress(1f, true);
+                visuals?.SetCabinAlert(1f, 1f);
+                visuals?.SetEarthScarIntensity(1f);
+                sounds?.SetLoops(0.15f, 0f, 1f, 0.85f);
+                SyncPhoneThrust(1f);
+                hud?.SetThrottleHud(true, false, true, false, 1f, 1f, phoneInput != null ? phoneInput.UprightPitchDeg : 10f, false, true, 0f, trimZoneHalfWidth);
+                hud?.SetScreenFx(0.42f, 0f, 0f);
+                hud?.SetHint(null);
+                if (!igniteVoiceStarted)
+                {
+                    bool waitingPre = (NarrativeDirector.IsPlayingOrQueued("GND_L4_FINAL") || NarrativeDirector.IsPlayingId("SYS_L4_GIMBAL")) && ignitionAnnounceTimer < 6.5f;
+                    if (!waitingPre)
+                    {
+                        igniteReadyDelay += dt;
+                        if (igniteReadyDelay >= 0.45f)
+                        {
+                            igniteVoiceStarted = true;
+                            ignitionAnnounceTimer = 0f;
+                            NarrativeDirector.Play("SYS_L4_IGNITE", interrupt: true);
+                        }
+                    }
+                }
+                else if (!NarrativeDirector.IsPlayingId("SYS_L4_IGNITE") || ignitionAnnounceTimer >= 2.5f)
+                {
+                    ignitionAnnouncePending = false;
+                    EnterStage(Stage.SilenceBeat);
+                }
+                return;
+            }
             if (!ThrottleAvailable()) return;
             hud?.SetReticle(false, Vector2.zero, false, false);
             visuals?.UpdateGripper(false, Vector3.zero, false);
@@ -948,6 +1024,13 @@ namespace SignalLost.Prototypes.Level6ArkBurn
                 visuals?.TriggerMechanicalShake(0.13f, 24f);
                 Terminal.Vibrate(VibratePreset.Impact, prio: 2);
                 ShowToast(Local("⚠ 右舷喷口过载失压！偏心推力反向突变 —— 立刻向右掰回航向！"), EvaPalette.Bad);
+                NarrativeDirector.Play("SYS_L4_GIMBAL");
+            }
+
+            if (!finalVoicePlayed && heavyLever01 >= 0.85f)
+            {
+                finalVoicePlayed = true;
+                NarrativeDirector.Queue("GND_L4_FINAL");
             }
 
             // 后台隐性保底：挣扎超过 18 秒后逐步减轻偏矩并放大绿区
@@ -1026,7 +1109,12 @@ namespace SignalLost.Prototypes.Level6ArkBurn
 
             if (heavyLever01 >= 0.996f)
             {
-                EnterStage(Stage.SilenceBeat);
+                ignitionAnnouncePending = true;
+                ignitionAnnounceTimer = 0f;
+                igniteVoiceStarted = false;
+                igniteReadyDelay = 0f;
+                heavyLever01 = 1f;
+                commandLever01 = 1f;
             }
         }
 

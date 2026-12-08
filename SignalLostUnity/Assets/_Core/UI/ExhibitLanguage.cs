@@ -10,6 +10,7 @@ namespace SignalLost.Core.UI
         private static readonly Dictionary<bool, Dictionary<string, string>> tables = new();
         private static Dictionary<string, string> selected;
         public static bool IsEnglish { get; private set; }
+        public static event Action LanguageChanged;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void Reset()
@@ -17,6 +18,7 @@ namespace SignalLost.Core.UI
             tables.Clear();
             selected = null;
             IsEnglish = false;
+            LanguageChanged = null;
         }
 
         public static void Select(bool english)
@@ -37,6 +39,7 @@ namespace SignalLost.Core.UI
             }
             selected = strings;
             IsEnglish = english;
+            LanguageChanged?.Invoke();
         }
 
         public static string Local(string source)

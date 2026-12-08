@@ -9,7 +9,8 @@ namespace SignalLost.Editor.Audio
 
         private void OnPreprocessAudio()
         {
-            if (!assetPath.StartsWith("Assets/_Core/Audio/Resources/StationAudio/", System.StringComparison.Ordinal)) return;
+            if (!assetPath.StartsWith("Assets/_Core/Audio/Resources/StationAudio/", System.StringComparison.Ordinal) &&
+                !assetPath.StartsWith("Assets/_Core/Audio/Resources/Voice/", System.StringComparison.Ordinal)) return;
             var importer = (AudioImporter)assetImporter;
             var settings = importer.defaultSampleSettings;
             settings.loadType = UnityEngine.AudioClipLoadType.DecompressOnLoad;

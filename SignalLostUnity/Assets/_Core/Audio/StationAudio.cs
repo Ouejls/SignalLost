@@ -155,6 +155,12 @@ namespace SignalLost.Core.Audio
             if (active != null) active.ResetMix();
         }
 
+        public static void DuckForVoice(double untilDspTime)
+        {
+            if (active != null && !active.quietEnding)
+                active.duckUntil = Math.Max(active.duckUntil, untilDspTime);
+        }
+
         public static void Play(StationCue cue, float gain = .65f, float pan = 0f, float pitch = 1f,
             int priority = 1, float cooldown = 0f)
         {

@@ -14,6 +14,7 @@ using static SignalLost.Core.UI.ExhibitLanguage;
 
 using System.Collections.Generic;
 using SignalLost.Core.Audio;
+using SignalLost.Core.Narrative;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using SignalLost.Prototypes.PhoneTerminal;
@@ -108,6 +109,9 @@ namespace SignalLost.Prototypes.Level2Shaft
         private bool calibratedOnce;
         private float recentMaxAngle;
         private float orbitWideFor;
+        private bool l2StartAnnounced;
+        private float discoverDemoWait;
+        private float discoverDemoElapsed = -1f;
 
         private void OnEnable()
         {
@@ -148,6 +152,8 @@ namespace SignalLost.Prototypes.Level2Shaft
         public void ResetLevel()
         {
             if (StepTime > 0f) StationAudio.RestartRoom();
+            NarrativeDirector.StopAll();
+            l2StartAnnounced = false;
             lastSocketContact = -10f;
             StopMetronome();
             pendulum.ResetToRest();
@@ -203,7 +209,12 @@ namespace SignalLost.Prototypes.Level2Shaft
                 else if (Current == Step.Swing && HintLevel >= 2) demoMode = ShaftTiltDemo.DemoMode.Swing;
                 else if (Current == Step.Circle && HintLevel >= 2) demoMode = ShaftTiltDemo.DemoMode.Circle;
             }
-            hud.SetTutorial(demoMode, StepTime, pendulum.TargetPeriod);
+            if (!Paused && Current == Step.Discover && (!NarrativeDirector.IsPlayingId("GND_L2_START") || StepTime >= 5.2f))
+            {
+                if (discoverDemoWait < 1.2f) discoverDemoWait += Time.deltaTime;
+                else discoverDemoElapsed = (discoverDemoElapsed < 0f ? 0f : discoverDemoElapsed) + Time.deltaTime;
+            }
+            hud.SetTutorial(demoMode, demoMode == ShaftTiltDemo.DemoMode.Discover ? discoverDemoElapsed : StepTime, pendulum.TargetPeriod);
             var practice = Current is Step.Swing or Step.Circle;
             trajectory.Show(!Paused && practice && (impacts >= 3 || StepTime >= TrajectoryDelay), Time.deltaTime);
             if (Paused) return;
@@ -228,7 +239,7 @@ namespace SignalLost.Prototypes.Level2Shaft
                         discoveredAt = StepTime;
                         StationAudio.Play(StationCue.GravityCatch, .47f, CablePan(pendulum.Position));
                     }
-                    if (discoveredAt >= 0f && StepTime >= ShaftTiltDemo.Duration && StepTime - discoveredAt >= discoverDelay) Enter(Step.Swing);
+                    if (discoveredAt >= 0f && discoverDemoElapsed >= ShaftTiltDemo.Duration && StepTime - discoveredAt >= discoverDelay) Enter(Step.Swing);
                     break;
                 case Step.Switch:
                     if (pendulum.Current == CablePendulum.Mode.Locked && StepTime >= ejectDelay)
@@ -328,9 +339,16 @@ namespace SignalLost.Prototypes.Level2Shaft
                     break;
                 case Step.Discover:
                     discoveredAt = -1f;
+                    discoverDemoWait = 0f;
+                    discoverDemoElapsed = -1f;
                     pendulum.ActiveTarget = null;
                     hud.SetCenter(null);
                     hud.SetStep(step, KeyboardTakeover ? Local("方向键倾斜 · 改变竖井重力方向") : Local("倾斜手机 · 改变竖井重力方向"));
+                    if (!l2StartAnnounced)
+                    {
+                        l2StartAnnounced = true;
+                        NarrativeDirector.Play("GND_L2_START");
+                    }
                     break;
                 case Step.Swing:
                     pendulum.ActiveTarget = socket1;
@@ -341,6 +359,7 @@ namespace SignalLost.Prototypes.Level2Shaft
                 case Step.Switch:
                     pendulum.ActiveTarget = null;
                     hud.SetStep(step, Local("插座 1 已接通 · 切换第二线路"));
+                    NarrativeDirector.Play("SYS_L2_LINE1");
                     break;
                 case Step.Circle:
                     pendulum.ActiveTarget = socket2;
@@ -356,6 +375,7 @@ namespace SignalLost.Prototypes.Level2Shaft
                 case Step.Done:
                     hud.SetStep(step, Completed == null ? Local("竖井供电已恢复 · 按 R 重新开始") : Local("竖井供电已恢复 · 前往舱外维修"));
                     hud.SetCenter(null);
+                    NarrativeDirector.Play("SYS_L2_DONE", interrupt: true);
                     break;
             }
             Debug.Log($"[L2] 步骤 {from} → {step}");
