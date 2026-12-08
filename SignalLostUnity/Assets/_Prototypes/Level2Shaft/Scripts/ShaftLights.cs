@@ -1,6 +1,7 @@
 // 竖井灯光：断电时只有橙色应急灯；恢复供电时灯带自下而上逐层亮起，照明灯跟着各自的高度亮起，
 // 环境光变亮，应急灯熄灭。
 
+using SignalLost.Core.Audio;
 using UnityEngine;
 
 namespace SignalLost.Prototypes.Level2Shaft
@@ -32,6 +33,7 @@ namespace SignalLost.Prototypes.Level2Shaft
         private float[] emergencyIntensity;
         private float elapsed;
         private bool powering;
+        private int lastRelayBank;
 
         private void Awake()
         {
@@ -49,6 +51,7 @@ namespace SignalLost.Prototypes.Level2Shaft
         public void PowerUp()
         {
             powering = true;
+            lastRelayBank = -1;
             Finished = false;
             elapsed = 0f;
         }
@@ -58,6 +61,16 @@ namespace SignalLost.Prototypes.Level2Shaft
             if (!powering) return;
             elapsed += Time.deltaTime;
             Apply(elapsed);
+            if (rings.Length > 0)
+            {
+                int layer = Mathf.Clamp(Mathf.FloorToInt(elapsed / interval), 0, rings.Length - 1);
+                int bank = layer * 3 / rings.Length;
+                if (bank != lastRelayBank)
+                {
+                    lastRelayBank = bank;
+                    StationAudio.Play(StationCue.BusRelay, .42f, (bank - 1) * .29f, .79f + .16f * bank);
+                }
+            }
             if (elapsed >= Duration)
             {
                 powering = false;

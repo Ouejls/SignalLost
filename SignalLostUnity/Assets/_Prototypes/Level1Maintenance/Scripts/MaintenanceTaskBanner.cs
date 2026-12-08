@@ -87,7 +87,7 @@ namespace SignalLost.Prototypes.Level1Maintenance
                 started = false;
                 displayedKey = null;
                 Phase = Motion.Calibration;
-                SetText(CalibrationTitle);
+                SetText(SignalLost.Core.UI.ExhibitLanguage.Local(CalibrationTitle));
                 rotation = 0;
                 Apply(1, 0, 1);
                 return;
@@ -96,7 +96,7 @@ namespace SignalLost.Prototypes.Level1Maintenance
             {
                 started = true;
                 displayedKey = "intro";
-                SetText(LevelTitle);
+                SetText(SignalLost.Core.UI.ExhibitLanguage.Local(LevelTitle));
                 elapsed = rotation = 0;
                 Phase = Motion.Appear;
                 Apply(0, 0, 0);

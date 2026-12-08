@@ -1,3 +1,4 @@
+using static SignalLost.Core.UI.ExhibitLanguage;
 // 手机终端：WebSocket 服务器 + 协议处理。场景里放一个，关卡代码通过静态方法和事件使用：
 //
 //   Terminal.Connected += () => { Terminal.Screen(...); Terminal.Set(...); };   // 握手成功（含重连）后发完整状态
@@ -165,8 +166,8 @@ namespace SignalLost.Prototypes.PhoneTerminal
             catch (SocketException e)
             {
                 ServerError = e.SocketErrorCode == SocketError.AddressAlreadyInUse
-                    ? $"端口 {port} 已被占用（是不是 mock-pc 还开着？）"
-                    : $"服务器启动失败：{e.Message}";
+                    ? string.Format(Local("端口 {0} 已被占用（是不是 mock-pc 还开着？）"), port)
+                    : string.Format(Local("服务器启动失败：{0}"), e.Message);
                 Debug.LogError($"[PC] {ServerError}");
                 return;
             }
@@ -386,18 +387,18 @@ namespace SignalLost.Prototypes.PhoneTerminal
             var hello = d.ToObject<HelloData>(Protocol.Serializer);
             if (hello.Proto != Protocol.Version)
             {
-                Reject(session, ErrorCode.BadProto, $"协议版本不兼容：PC 为 {Protocol.Version}，终端为 {d["proto"]}");
+                Reject(session, ErrorCode.BadProto, string.Format(Local("协议版本不兼容：PC 为 {0}，终端为 {1}"), Protocol.Version, d["proto"]));
                 return;
             }
             if (!string.Equals(hello.Code?.Trim(), Code, StringComparison.OrdinalIgnoreCase))
             {
-                Reject(session, ErrorCode.BadCode, "配对码错误");
+                Reject(session, ErrorCode.BadCode, Local("配对码错误"));
                 return;
             }
             if (active != null)
             {
                 Debug.Log($"[PC] #{active.Id} 被 #{session.Id} 顶替");
-                SendTo(active, MsgType.Error, new ErrorData { Code = ErrorCode.Replaced, Msg = "已被新的终端连接顶替" });
+                SendTo(active, MsgType.Error, new ErrorData { Code = ErrorCode.Replaced, Msg = Local("已被新的终端连接顶替") });
                 server.Close(active.Id, WebSocketCloseStatus.NormalClosure, ErrorCode.Replaced);
                 active.Ready = false;
             }

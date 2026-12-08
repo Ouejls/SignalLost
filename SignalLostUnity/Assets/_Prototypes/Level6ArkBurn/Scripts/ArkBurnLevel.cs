@@ -1,3 +1,4 @@
+using static SignalLost.Core.UI.ExhibitLanguage;
 // 终局关「方舟转向与点火（SLEW & BURN）」重型物理升级版主控制器：
 //   1. Jettison：同向摇小手轮加速重飞轮，达到临界转速后延迟 0.25 秒抛离桁架。
 //   2. Slew：倾斜手机施加力矩，反打刹停。应力蓄满后推进器冷却 1.8 秒，船体靠惯性滑行。
@@ -11,6 +12,7 @@ using System.Text;
 using SignalLost.Core.Arm;
 using SignalLost.Prototypes.Level4Eva;
 using SignalLost.Prototypes.PhoneTerminal;
+using SignalLost.Core.Audio;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -172,9 +174,9 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             if (arm == null) return;
             arm.SelectSource(src);
             crankInput.Reset();
-            string source = src == ArmInputRouter.InputSource.Hand ? "摄像头手势" :
-                src == ArmInputRouter.InputSource.PhoneTouch ? "手机触屏" : "键鼠调试";
-            ShowToast("机械臂已切换至" + source, EvaPalette.Info);
+            string source = src == ArmInputRouter.InputSource.Hand ? Local("摄像头手势") :
+                src == ArmInputRouter.InputSource.PhoneTouch ? Local("手机触屏") : Local("键鼠调试");
+            ShowToast(Local("机械臂已切换至") + source, EvaPalette.Info);
             arm.RequireRelease();
             PushPhoneScreen();
         }
@@ -183,13 +185,13 @@ namespace SignalLost.Prototypes.Level6ArkBurn
         {
             arm?.Recalibrate();
             crankInput.Reset();
-            ShowToast("机械臂手势已重新校准", EvaPalette.Info);
+            ShowToast(Local("机械臂手势已重新校准"), EvaPalette.Info);
         }
 
         public void RecalibratePhone()
         {
             phoneInput?.CalibrateSlew();
-            ShowToast("手机倾斜中立姿态已重新校准", EvaPalette.Info);
+            ShowToast(Local("手机倾斜中立姿态已重新校准"), EvaPalette.Info);
         }
 
         public void Restart()
@@ -258,14 +260,14 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             {
                 case Stage.Jettison:
                     visuals?.SetJettisonShot(true);
-                    hud?.SetHeader("阶段 1｜握住画面中央小手轮，持续同向画圈，抛离受损舱段", 0);
+                    hud?.SetHeader(Local("阶段 1｜握住画面中央小手轮，持续同向画圈，抛离受损舱段"), 0);
                     visuals?.SetCameraAnglesOffset(0f, 0f);
                     visuals?.SetCabinAlert(0.28f, 0f);
                     visuals?.SetEarthScarIntensity(0.3f);
                     break;
 
                 case Stage.JettisonDeparture:
-                    hud?.SetHeader("舱段已脱离｜确认巨型结构离站，前往主推进操作台", 0);
+                    hud?.SetHeader(Local("舱段已脱离｜确认巨型结构离站，前往主推进操作台"), 0);
                     hud?.SetFlywheelHud(false, 0f, 0f);
                     visuals?.UpdateGripper(false, Vector3.zero, false);
                     break;
@@ -273,7 +275,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
                 case Stage.Slew:
                     visuals?.SetJettisonShot(false);
                     phoneInput?.CalibrateSlew();
-                    hud?.SetHeader("阶段 2｜真空大惯量转向：轻推加速、提前反打刹停，亲手把地球转到身后", 1);
+                    hud?.SetHeader(Local("阶段 2｜真空大惯量转向：轻推加速、提前反打刹停，亲手把地球转到身后"), 1);
                     visuals?.SetCameraAnglesOffset(-3f, 0f);
                     visuals?.SetCabinAlert(0.55f, 0f);
                     visuals?.SetEarthScarIntensity(0.55f);
@@ -281,7 +283,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
 
                 case Stage.SafetyLatch:
                     arm?.RequireRelease();
-                    hud?.SetHeader("阶段 3｜右手抓住中右侧主点火安全总闸，向下拉到底", 2);
+                    hud?.SetHeader(Local("阶段 3｜右手抓住中右侧主点火安全总闸，向下拉到底"), 2);
                     visuals?.SetCameraAnglesOffset(9f, 0f);
                     visuals?.SetCabinAlert(0.75f, 0.25f);
                     visuals?.SetEarthScarIntensity(0.72f);
@@ -290,7 +292,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
                 case Stage.ThrottleDetent:
                     phoneInput?.ResetKeyboardThrottle(28f);
                     heavyLever01 = 0.45f;
-                    hud?.SetHeader("阶段 3｜立起手机啮合红色液压推杆（推杆带重型滞后）", 2);
+                    hud?.SetHeader(Local("阶段 3｜立起手机啮合红色液压推杆（推杆带重型滞后）"), 2);
                     visuals?.SetCameraAnglesOffset(13f, 0f);
                     visuals?.SetCabinAlert(0.85f, 0.42f);
                     break;
@@ -299,7 +301,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
                     leftDetent = false;
                     heavyLever01 = 0f;
                     commandLever01 = 0f;
-                    hud?.SetHeader("阶段 3｜向前压平手机，将沉重的液压推杆推至 60% 机械限位锁", 2);
+                    hud?.SetHeader(Local("阶段 3｜向前压平手机，将沉重的液压推杆推至 60% 机械限位锁"), 2);
                     visuals?.SetCameraAnglesOffset(12f, 0f);
                     visuals?.SetCabinAlert(0.95f, 0.58f);
                     break;
@@ -308,7 +310,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
                     arm?.RequireRelease();
                     heavyLever01 = 0.60f;
                     redlinePinPull01 = 0f;
-                    hud?.SetHeader("阶段 3｜推杆撞停在 60% 安全锁！右手抓住红色限位销向右拔出", 2);
+                    hud?.SetHeader(Local("阶段 3｜推杆撞停在 60% 安全锁！右手抓住红色限位销向右拔出"), 2);
                     visuals?.SetCameraAnglesOffset(12f, 0f);
                     visuals?.SetCabinAlert(1.0f, 0.8f);
                     break;
@@ -320,7 +322,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
                     trimOffCenterTime = 0f;
                     recoilSign = 1f;
                     recoilFlipped = false;
-                    hud?.SetHeader("阶段 3｜最大结构载荷 全功率过载！压满油门并用左右倾角对抗狂暴偏心推力", 2);
+                    hud?.SetHeader(Local("阶段 3｜最大结构载荷 全功率过载！压满油门并用左右倾角对抗狂暴偏心推力"), 2);
                     visuals?.SetCameraAnglesOffset(9f, 0f);
                     visuals?.SetCabinAlert(1.0f, 0.92f);
                     break;
@@ -338,7 +340,6 @@ namespace SignalLost.Prototypes.Level6ArkBurn
                     break;
 
                 case Stage.IgnitionFlash:
-                    sounds?.IgnitionBlast();
                     visuals?.TriggerMechanicalShake(0.18f, 32f);
                     SendIgnitionShockwave();
                     Terminal.Fx("flash", 900);
@@ -350,6 +351,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
                     break;
 
                 case Stage.EndingTitle:
+                    StationAudio.EndTexture(StationCue.Lost, .28f);
                     endingTimer = 0f;
                     Terminal.Fx("blackout", 0);
                     break;
@@ -497,7 +499,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
                     visuals?.DetachTruss();
                     sounds?.JettisonBoom();
                     Terminal.Vibrate(VibratePreset.Impact, prio: 2);
-                    ShowToast("临界转速达成，外挂巨型桁架已脱离！", EvaPalette.Good);
+                    ShowToast(Local("临界转速达成，外挂巨型桁架已脱离！"), EvaPalette.Good);
                     EnterStage(Stage.JettisonDeparture);
                 }
                 return;
@@ -517,8 +519,8 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             smallWheelAngle += wheelDelta;
             var instSmallSpeed = wheelDelta / Mathf.Max(.008f, Time.unscaledDeltaTime);
             hud?.SetCenterMessage(handReady || crankHeld ? null : arm != null && arm.Ready
-                ? "将右手移回摄像头中央，握住手轮继续 · 飞轮惯性已保留"
-                : "将右手举到摄像头前，保持 1 秒校准机械臂");
+                ? Local("将右手移回摄像头中央，握住手轮继续 · 飞轮惯性已保留")
+                : Local("将右手举到摄像头前，保持 1 秒校准机械臂"));
 
             // 平滑有符号手轮速度（松手后快速衰减）
             smallWheelSignedSpeed = Mathf.Lerp(smallWheelSignedSpeed, instSmallSpeed, 1f - Mathf.Exp(-dt * (crankHeld ? 7.5f : 4.5f)));
@@ -547,23 +549,23 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             if (crankTickAccum >= 48f)
             {
                 crankTickAccum -= 48f;
-                sounds?.CrankTick(heavySpeed01);
+                if (crankHeld && smallInput01 > .05f) sounds?.CrankTick(heavySpeed01);
                 Terminal.Vibrate(VibratePreset.Tick, prio: 0);
             }
 
             visuals?.UpdateCameraRig(dt, heavySpeed01 * heavySpeed01 * 0.022f);
-            sounds?.SetLoops(0f, 0f, heavySpeed01 * 0.48f, crankHeld && smallInput01 > 0.25f ? 0.55f : 0f);
+            sounds?.SetFlywheel(heavySpeed01, crankHeld ? smallInput01 : 0f);
             visuals?.SetFlywheelTransmission(smallWheelAngle, heavyFlywheelAngle, heavySpeed01, true, hovering, crankHeld);
             visuals?.SetSafetyLatch(0f, false, false, false, false);
             visuals?.SetThrottleLever(0.55f, 0.55f, false, false, false, false);
             visuals?.UpdateGripper(handReady || crankHeld, crankHeld && visuals.crankHandle != null ? visuals.crankHandle.position : handWorld, crankHeld);
 
             if (stageAge >= 14f)
-                hud?.SetHint("在画面中央握拳，持续同向画圈；短暂丢手会自动续接，松手后握住手轮可继续蓄速");
+                hud?.SetHint(Local("在画面中央握拳，持续同向画圈；短暂丢手会自动续接，松手后握住手轮可继续蓄速"));
             var ghostAlpha = stageAge >= 22f ? Mathf.Clamp01((stageAge - 22f) / 3f) : 0f;
             visuals?.SetCrankGhostAlpha(ghostAlpha);
 
-            hud?.SetReticle(handReady, vp, hovering, crankHeld, "小手轮");
+            hud?.SetReticle(handReady, vp, hovering, crankHeld, Local("小手轮"));
             hud?.SetFlywheelHud(true, heavySpeed01, smallInput01);
 
             if (heavySpeed01 >= 1f)
@@ -575,7 +577,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
                 visuals?.UpdateGripper(false, Vector3.zero, false);
                 waitingJettisonDelay = true;
                 jettisonDelayTimer = 0f;
-                ShowToast("重型飞轮突破临界转速！离心脱钩触发中…", EvaPalette.Warn);
+                ShowToast(Local("重型飞轮突破临界转速！离心脱钩触发中…"), EvaPalette.Warn);
             }
         }
 
@@ -654,7 +656,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
                     visuals?.TriggerMechanicalShake(0.11f, 20f);
                     Terminal.Vibrate(VibratePreset.Impact, prio: 2);
                     // 推进器离线只停止施力，不改变空间站已拥有的角速度。
-                    ShowToast("⚠ 结构过载泄压！推进器强制冷却，空间站保持惯性滑行！", EvaPalette.Bad);
+                    ShowToast(Local("⚠ 结构过载泄压！推进器强制冷却，空间站保持惯性滑行！"), EvaPalette.Bad);
                 }
             }
 
@@ -689,23 +691,27 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             }
 
             var lock01 = Mathf.Clamp01(slewLockTimer / Mathf.Max(0.4f, slewLockHoldSec));
+            sounds?.SetSlewWindow(lock01);
             var resonance01 = Mathf.Clamp01(1f - errDeg / 24f) * Mathf.Clamp01(1f - speed / 10f);
 
             visuals?.UpdateCameraRig(dt, stressLoad01 * 0.026f + (blowoutCooldownTimer > 0f ? 0.03f : 0f));
             sounds?.SetLoops(stressLoad01, resonance01, 0f, 0f);
+            float thrust = blowoutCooldownTimer > 0f ? 0f : Mathf.Clamp01(tiltNorm.magnitude);
+            StationAudio.Drive(StationCue.Thruster, thrust * .43f, .83f + thrust * .39f, tiltNorm.x * .50f);
+            StationAudio.Drive(StationCue.Flywheel, Mathf.Clamp01(speed / 35f) * .23f, .72f + Mathf.Clamp01(speed / 42f) * .37f);
             hud?.SetSlewHud(true, errVec.normalized, errDeg, speed, lock01, stressLoad01, blowoutCooldownTimer > 0f, effTolerance, effMaxSpeed);
             hud?.SetScreenFx(0.09f + stressLoad01 * 0.12f, 0f, 0f);
 
             if (stageAge >= 14f)
-                hud?.SetHint("纯真空超大惯量！轻倾加速后不要超过应力红线，距目标还剩约 30° 时就提前向反方向反打刹停");
-            hud?.SetCenterMessage(live ? null : "等待终端运动数据 · 握稳手机，恢复转向控制");
+                hud?.SetHint(Local("纯真空超大惯量！轻倾加速后不要超过应力红线，距目标还剩约 30° 时就提前向反方向反打刹停"));
+            hud?.SetCenterMessage(live ? null : Local("等待终端运动数据 · 握稳手机，恢复转向控制"));
 
             if (lock01 >= 1f)
             {
                 stationAngularVel = Vector2.zero;
                 sounds?.LockChime();
                 Terminal.Vibrate(VibratePreset.Confirm, prio: 2);
-                ShowToast("深空航向惯性刹停锁相！准备解除主点火总闸", EvaPalette.Good);
+                ShowToast(Local("深空航向惯性刹停锁相！准备解除主点火总闸"), EvaPalette.Good);
                 EnterStage(Stage.SafetyLatch);
             }
         }
@@ -746,10 +752,10 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             visuals?.SetThrottleLever(0.55f, 0.55f, false, false, false, false);
             visuals?.SetRedlinePin(0f, false, false, false, false);
             visuals?.UpdateGripper(handReady, latchHeld ? visuals.safetyLatchHandle.position : handWorld, latchHeld);
-            hud?.SetReticle(handReady, vp, hovering, latchHeld, "安全总闸");
+            hud?.SetReticle(handReady, vp, hovering, latchHeld, Local("安全总闸"));
 
             if (stageAge >= 12f)
-                hud?.SetHint("握拳抓住中右侧闪烁的安全总闸，直接向下拉到底");
+                hud?.SetHint(Local("握拳抓住中右侧闪烁的安全总闸，直接向下拉到底"));
 
             if (latchPull01 >= 0.98f)
             {
@@ -757,7 +763,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
                 visuals?.TriggerMechanicalShake(0.045f, 22f);
                 sounds?.LatchClunk();
                 Terminal.Vibrate(VibratePreset.Confirm, prio: 2);
-                ShowToast("护罩已弹开！请立起手机啮合红色液压推杆", EvaPalette.Warn);
+                ShowToast(Local("护罩已弹开！请立起手机啮合红色液压推杆"), EvaPalette.Warn);
                 EnterStage(Stage.ThrottleDetent);
             }
         }
@@ -776,7 +782,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             visuals?.SetRedlinePin(0f, true, false, false, false);
 
             var pitch = phoneInput != null ? phoneInput.UprightPitchDeg : 28f;
-            hud?.SetCenterMessage(phoneInput != null && phoneInput.HasSignal ? null : "等待手机终端接入");
+            hud?.SetCenterMessage(phoneInput != null && phoneInput.HasSignal ? null : Local("等待手机终端接入"));
             commandLever01 = Mathf.Clamp01((72f - pitch) / 56f);
             heavyLever01 = Mathf.MoveTowards(heavyLever01, commandLever01, dt * 0.55f);
 
@@ -789,7 +795,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             hud?.SetScreenFx(0.12f, 0f, 0f);
 
             if (stageAge >= 8f)
-                hud?.SetHint(phoneInput.UsingKeyboard ? "按住 S，把推杆拉回啮合位" : "将手机竖立朝向自己，把推杆拉回啮合位");
+                hud?.SetHint(phoneInput.UsingKeyboard ? Local("按住 S，把推杆拉回啮合位") : Local("将手机竖立朝向自己，把推杆拉回啮合位"));
 
             if (ready)
             {
@@ -797,7 +803,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
                 sounds?.EngageClick();
                 visuals?.TriggerMechanicalShake(0.032f, 28f);
                 Terminal.Vibrate(VibratePreset.Tick, prio: 2);
-                ShowToast("咔哒！液压推杆已啮合 —— 向前压平手机推至 60% 限位锁", EvaPalette.Good);
+                ShowToast(Local("咔哒！液压推杆已啮合 —— 向前压平手机推至 60% 限位锁"), EvaPalette.Good);
                 EnterStage(Stage.ThrottlePreheat);
             }
         }
@@ -847,7 +853,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             hud?.SetScreenFx(0.13f + heavyLever01 * 0.1f, 0f, 0f);
 
             if (stageAge >= 9f && heavyLever01 < 0.35f)
-                hud?.SetHint(phoneInput.UsingKeyboard ? "按住 W，把推杆推到 60%" : "继续向前压平手机，把推杆推到 60%");
+                hud?.SetHint(phoneInput.UsingKeyboard ? Local("按住 W，把推杆推到 60%") : Local("继续向前压平手机，把推杆推到 60%"));
 
             if (heavyLever01 >= 0.598f && commandLever01 >= 0.58f)
             {
@@ -855,7 +861,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
                 sounds?.HardStopClunk();
                 visuals?.TriggerMechanicalShake(0.095f, 20f);
                 Terminal.Vibrate(VibratePreset.Impact, prio: 2);
-                ShowToast("哐当！推杆被 60% 物理安全限位销死死卡住 —— 请用右手拔销解锁！", EvaPalette.Bad);
+                ShowToast(Local("哐当！推杆被 60% 物理安全限位销死死卡住 —— 请用右手拔销解锁！"), EvaPalette.Bad);
                 EnterStage(Stage.RedlineOverride);
             }
         }
@@ -897,20 +903,20 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             visuals?.SetRedlinePin(redlinePinPull01, true, true, hovering, pinHeld);
             visuals?.UpdateGripper(handReady, pinHeld ? visuals.redlinePinHandle.position : handWorld, pinHeld);
 
-            hud?.SetReticle(handReady, vp, hovering, pinHeld, "红色限位销");
+            hud?.SetReticle(handReady, vp, hovering, pinHeld, Local("红色限位销"));
             hud?.SetThrottleHud(true, true, true, true, 0.60f, 0.60f, phoneInput != null ? phoneInput.UprightPitchDeg : 20f, false, false, 0f, trimZoneHalfWidth);
             hud?.SetScreenFx(0.18f, 0f, 0f);
 
             if (stageAge >= 8f)
-                hud?.SetHint("左手无需绷紧！右手握拳抓住推杆右侧闪烁的红色限位销，向右一口气拔出");
+                hud?.SetHint(Local("左手无需绷紧！右手握拳抓住推杆右侧闪烁的红色限位销，向右一口气拔出"));
 
             if (redlinePinPull01 >= 0.96f)
             {
                 visuals?.SetRedlinePin(1f, false, false, false, false);
                 visuals?.TriggerMechanicalShake(0.06f, 26f);
-                sounds?.LatchClunk();
+                sounds?.PinSnapBoom();
                 Terminal.Vibrate(VibratePreset.Confirm, prio: 2);
-                ShowToast("过载限位销已拔除！压满油门，迎战 最大结构载荷 偏心推力！", EvaPalette.Bad);
+                ShowToast(Local("过载限位销已拔除！压满油门，迎战 最大结构载荷 偏心推力！"), EvaPalette.Bad);
                 EnterStage(Stage.ThrottleMaxQ);
             }
         }
@@ -938,10 +944,10 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             {
                 recoilFlipped = true;
                 recoilSign = -1f;
-                sounds?.RecoilShiftBang();
+                sounds?.RecoilShiftBang(recoilSign);
                 visuals?.TriggerMechanicalShake(0.13f, 24f);
                 Terminal.Vibrate(VibratePreset.Impact, prio: 2);
-                ShowToast("⚠ 右舷喷口过载失压！偏心推力反向突变 —— 立刻向右掰回航向！", EvaPalette.Bad);
+                ShowToast(Local("⚠ 右舷喷口过载失压！偏心推力反向突变 —— 立刻向右掰回航向！"), EvaPalette.Bad);
             }
 
             // 后台隐性保底：挣扎超过 18 秒后逐步减轻偏矩并放大绿区
@@ -993,7 +999,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             visuals?.SetEarthScarIntensity(Mathf.Lerp(0.78f, 1.0f, burn01));
 
             sounds?.SetLoops(inTrim ? 0.15f : 0.75f, 0f, Mathf.Lerp(0.65f, 1.0f, burn01), hydStrain);
-            sounds?.RedlineWarning(inTrim ? Mathf.Lerp(0.6f, 0.32f, burn01) : 0.25f);
+            sounds?.SetTrim(trimPos, effTrimLimit, burn01);
 
             if (Time.unscaledTime - lastBurnVibAt > 0.30f)
             {
@@ -1012,15 +1018,14 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             hud?.SetScreenFx(0.18f + burn01 * 0.24f + (inTrim ? 0f : 0.1f), 0f, 0f);
 
             if (!pushingHard)
-                hud?.SetHint(phoneInput.UsingKeyboard ? "按住 W，保持满推力" : "把手机向前压到底，保持满推力");
+                hud?.SetHint(phoneInput.UsingKeyboard ? Local("按住 W，保持满推力") : Local("把手机向前压到底，保持满推力"));
             else if (!inTrim)
-                hud?.SetHint(trimPos > 0f ? "船体向右偏歪！保持压平油门，同时用力向左倾斜手机掰回来！" : "船体向左偏歪！保持压平油门，同时用力向右倾斜手机掰回来！");
+                hud?.SetHint(trimPos > 0f ? Local("船体向右偏歪！保持压平油门，同时用力向左倾斜手机掰回来！") : Local("船体向左偏歪！保持压平油门，同时用力向右倾斜手机掰回来！"));
             else
                 hud?.SetHint(null);
 
             if (heavyLever01 >= 0.996f)
             {
-                sounds?.LatchClunk();
                 EnterStage(Stage.SilenceBeat);
             }
         }
@@ -1033,7 +1038,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
         {
             visuals?.UpdateCameraRig(Time.deltaTime, 0f);
             hud?.SetScreenFx(0.05f, 0f, 0f);
-            if (stageAge >= 0.5f) EnterStage(Stage.IgnitionFlash);
+            if (StationAudio.IgnitionDue(stageAge)) EnterStage(Stage.IgnitionFlash);
         }
 
         private void UpdateIgnitionFlash()
@@ -1048,6 +1053,8 @@ namespace SignalLost.Prototypes.Level6ArkBurn
         {
             endingTimer += dt;
             visuals?.UpdateEndingShot(endingTimer);
+            if (visuals != null && visuals.endingCamera != null && visuals.endingStation != null)
+                sounds?.SetExteriorShot(visuals.endingCamera.transform, visuals.endingStation, dt);
 
             var refinedShot=visuals!=null&&visuals.artPresentation!=null;
             var flashFade = Mathf.Clamp01(1f - endingTimer / (refinedShot ? .65f : 1.15f));
@@ -1095,9 +1102,10 @@ namespace SignalLost.Prototypes.Level6ArkBurn
                 if (!finalTitleShown)
                 {
                     finalTitleShown = true;
+                    StationAudio.EndTexture(StationCue.Reply, .40f);
                     Terminal.Set("status", FinalTitle);
                 }
-                hud?.SetEndingTitle(true, FinalTitle, ReturnToLobby != null ? "按 Enter 回到大厅，开始下一轮" : "按 R 重新试玩终局", EvaPalette.Info);
+                hud?.SetEndingTitle(true, FinalTitle, ReturnToLobby != null ? Local("按 Enter 回到大厅，开始下一轮") : Local("按 R 重新试玩终局"), EvaPalette.Info);
             }
         }
 
@@ -1146,14 +1154,14 @@ namespace SignalLost.Prototypes.Level6ArkBurn
                 return true;
             }
             sounds?.SetLoops(0f, 0f, 0f, 0f);
-            string hint = live ? "重新立起手机接管推杆 · 当前推力已保留" : "等待手机恢复 · 当前推力已保留";
+            string hint = live ? Local("重新立起手机接管推杆 · 当前推力已保留") : Local("等待手机恢复 · 当前推力已保留");
             hud?.SetCenterMessage(hint);
             if (!live || phoneInput.UprightPitchDeg < detentMinPitchDeg || phoneInput.UprightPitchDeg > 78f) return false;
             engagedPitchRefDeg = phoneInput.UprightPitchDeg;
             leftDetent = false;
             throttlePickup = false;
             resumeLeverAt = CurrentStage == Stage.ThrottleMaxQ ? .78f : heavyLever01;
-            hud?.SetCenterMessage("向前压回当前档位，继续加推");
+            hud?.SetCenterMessage(Local("向前压回当前档位，继续加推"));
             sounds?.EngageClick();
             PushPhoneScreen();
             return false;
@@ -1184,8 +1192,8 @@ namespace SignalLost.Prototypes.Level6ArkBurn
                         Theme = Theme.Alert,
                         Widgets = new List<Widget>
                         {
-                            Widget.Text("status", "紧急起航 · 阶段 1/3", "快速摇小手轮带动重型飞轮", span: 3),
-                            Widget.Led("led", "抛离锁", "warn"),
+                            Widget.Text("status", Local("紧急起航 · 阶段 1/3"), Local("快速摇小手轮带动重型飞轮"), span: 3),
+                            Widget.Led("led", Local("抛离锁"), "warn"),
                         },
                     });
                     break;
@@ -1196,8 +1204,8 @@ namespace SignalLost.Prototypes.Level6ArkBurn
                         Theme = Theme.Alert,
                         Widgets = new List<Widget>
                         {
-                            Widget.Text("status", "整站真空转向 · 阶段 2/3", "轻推加速 · 提前反打刹停", span: 3),
-                            Widget.Led("led", "应力", "blink"),
+                            Widget.Text("status", Local("整站真空转向 · 阶段 2/3"), Local("轻推加速 · 提前反打刹停"), span: 3),
+                            Widget.Led("led", Local("应力"), "blink"),
                         },
                     });
                     break;
@@ -1209,8 +1217,8 @@ namespace SignalLost.Prototypes.Level6ArkBurn
                         Theme = Theme.Alert,
                         Widgets = new List<Widget>
                         {
-                            Widget.Text("status", "主引擎解锁 · 阶段 3/3", "右手下拉主点火安全总闸", span: 3),
-                            Widget.Led("led", "保险", "crit"),
+                            Widget.Text("status", Local("主引擎解锁 · 阶段 3/3"), Local("右手下拉主点火安全总闸"), span: 3),
+                            Widget.Led("led", Local("保险"), "crit"),
                         },
                     });
                     break;
@@ -1221,8 +1229,8 @@ namespace SignalLost.Prototypes.Level6ArkBurn
                         Theme = Theme.Alert,
                         Widgets = new List<Widget>
                         {
-                            Widget.Gauge("thrust", "主引擎液压", 0f, 100f, 0f, "%", span: 2),
-                            Widget.Text("status", "推力杆接管", "立起手机啮合推杆", span: 2),
+                            Widget.Gauge("thrust", Local("主引擎液压"), 0f, 100f, 0f, "%", span: 2),
+                            Widget.Text("status", Local("推力杆接管"), Local("立起手机啮合推杆"), span: 2),
                         },
                     });
                     break;
@@ -1233,9 +1241,9 @@ namespace SignalLost.Prototypes.Level6ArkBurn
                         Theme = Theme.Alert,
                         Widgets = new List<Widget>
                         {
-                            Widget.Gauge("thrust", "主引擎液压", 0f, 100f, Mathf.RoundToInt(heavyLever01 * 100f), "%", span: 2),
-                            Widget.Text("status", "已啮合", throttlePickup ? "立起手机恢复推力控制" :
-                                resumeLeverAt >= 0 ? "向前压回当前档位" : "向前压平推至 60% 限位", span: 2),
+                            Widget.Gauge("thrust", Local("主引擎液压"), 0f, 100f, Mathf.RoundToInt(heavyLever01 * 100f), "%", span: 2),
+                            Widget.Text("status", Local("已啮合"), throttlePickup ? Local("立起手机恢复推力控制") :
+                                resumeLeverAt >= 0 ? Local("向前压回当前档位") : Local("向前压平推至 60% 限位"), span: 2),
                         },
                     });
                     break;
@@ -1247,8 +1255,8 @@ namespace SignalLost.Prototypes.Level6ArkBurn
                         Theme = Theme.Alert,
                         Widgets = new List<Widget>
                         {
-                            Widget.Gauge("thrust", "锁定在 60%", 0f, 100f, 60f, "%", span: 2),
-                            Widget.Text("status", "机械限位", "右手拔出红色限位销！", span: 2),
+                            Widget.Gauge("thrust", Local("锁定在 60%"), 0f, 100f, 60f, "%", span: 2),
+                            Widget.Text("status", Local("机械限位"), Local("右手拔出红色限位销！"), span: 2),
                         },
                     });
                     break;
@@ -1259,9 +1267,9 @@ namespace SignalLost.Prototypes.Level6ArkBurn
                         Theme = Theme.Alert,
                         Widgets = new List<Widget>
                         {
-                            Widget.Gauge("thrust", "最大结构载荷 推力", 0f, 100f, Mathf.RoundToInt(heavyLever01 * 100f), "%", span: 2),
-                            Widget.Text("status", "过载角力", throttlePickup ? "立起手机恢复推力控制" :
-                                resumeLeverAt >= 0 ? "向前压回当前档位" : "压满油门 + 左右掰回航向", span: 2),
+                            Widget.Gauge("thrust", Local("最大结构载荷 推力"), 0f, 100f, Mathf.RoundToInt(heavyLever01 * 100f), "%", span: 2),
+                            Widget.Text("status", Local("过载角力"), throttlePickup ? Local("立起手机恢复推力控制") :
+                                resumeLeverAt >= 0 ? Local("向前压回当前档位") : Local("压满油门 + 左右掰回航向"), span: 2),
                         },
                     });
                     break;
@@ -1271,7 +1279,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
                     Terminal.Screen(new ScreenData
                     {
                         Id = "ark_ignition", Theme = Theme.Alert,
-                        Widgets = { Widget.Gauge("thrust", "主引擎推力", 0f, 100f, 100f, "%", 4) }
+                        Widgets = { Widget.Gauge("thrust", Local("主引擎推力"), 0f, 100f, 100f, "%", 4) }
                     });
                     break;
                 case Stage.EndingTitle:

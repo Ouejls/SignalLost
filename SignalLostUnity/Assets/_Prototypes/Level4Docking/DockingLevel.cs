@@ -4,6 +4,7 @@ using SignalLost.Prototypes.Departure;
 using SignalLost.Prototypes.Level2Shaft;
 using SignalLost.Prototypes.Level4Eva;
 using SignalLost.Prototypes.PhoneTerminal;
+using SignalLost.Core.Audio;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -24,7 +25,6 @@ namespace SignalLost.Prototypes.Level4Docking
         public DockingHud hud;
         public ArmInputRouter arm;
         public DockingControls controls;
-        private EvaSounds sound;
         private ShaftSounds metal;
         private float age, flash, noticeTime, signalFlash;
         private string notice;
@@ -40,7 +40,6 @@ namespace SignalLost.Prototypes.Level4Docking
 
         private void Start()
         {
-            sound = GetComponent<EvaSounds>();
             metal = GetComponent<ShaftSounds>();
             hud.Initialize(portView);
             Restart();
@@ -70,6 +69,7 @@ namespace SignalLost.Prototypes.Level4Docking
         }
         private void Restart()
         {
+            StationAudio.RestartRoom();
             flight.Reset();
             latch.Reset();
             arm.Recalibrate();
@@ -91,7 +91,7 @@ namespace SignalLost.Prototypes.Level4Docking
             mainView.orthographic = !outside;
             mainView.orthographicSize = 4.8f;
             if (next == Phase.Latch) { arm.RequireRelease(); latch.Release(); }
-            if (next == Phase.Cargo) { frost.Play(); metal.Hum(); }
+            if (next == Phase.Cargo) { frost.Play(); StationAudio.Play(StationCue.Hinge, .73f); }
             else if (next == Phase.Sync) frost.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             if (next == Phase.Latch) air.Play(); else air.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             if (Terminal.IsOnline) PhoneScreen();
@@ -140,9 +140,10 @@ namespace SignalLost.Prototypes.Level4Docking
                 case DockingFlight.Outcome.Acquired:
                     Enter(Phase.Approach);
                     Message("姿控推进器误喷 · 补给舱脱轴", "warn");
-                    sound.Chime();
+                    StationAudio.Play(StationCue.Overload, .73f, .36f, priority: 2);
                     break;
                 case DockingFlight.Outcome.Recovery:
+                    StationAudio.Play(StationCue.GravityCatch, .55f, -.34f, .84f, cooldown: .65f);
                     Message("超出捕获范围 · 备用推进器正在回正", "warn");
                     break;
                 case DockingFlight.Outcome.Impact:
@@ -154,7 +155,7 @@ namespace SignalLost.Prototypes.Level4Docking
                 case DockingFlight.Outcome.Docked:
                     Enter(Phase.Latch);
                     flash = .35f;
-                    metal.Clank(1f);
+                    StationAudio.Play(StationCue.Dock, .88f, priority: 2);
                     Message("硬对接完成 · 放下手机，举起右手", "impact");
                     break;
             }
@@ -168,14 +169,24 @@ namespace SignalLost.Prototypes.Level4Docking
             ship.localRotation = shipIndex.localRotation;
             portView.transform.rotation = Quaternion.Euler(-flight.RingAxis.y, flight.RingAxis.x, 0f);
             plume.SetActive(flight.Fault);
-            sound.SetLoops(flight.Fault ? .25f : 0f, 0f);
+            StationAudio.Drive(StationCue.Thruster, flight.Fault ? .18f : 0f, .91f, .36f);
+            float rate = Mathf.InverseLerp(0f, 50f, Mathf.Abs(flight.RingSpeed));
+            StationAudio.Drive(StationCue.Flywheel, .16f + .21f * rate, .72f + .52f * rate, -.35f);
+            StationAudio.Drive(StationCue.Resonance, .19f, .78f + Mathf.Abs(flight.ShipSpeed) * .010f, .25f);
         }
         private void Operate(float dt)
         {
             Vector3 p = mainView.ViewportToWorldPoint(new Vector3(arm.Position.x, 1f - arm.Position.y, 8f));
             bool closed = latch.ValveClosed;
+            float oldTravel = latch.Pull;
+            float oldAngle = Stage == Phase.Hatch ? latch.Wheel : latch.Twist;
             if (Stage == Phase.Latch || Stage == Phase.Hatch)
                 latch.Advance(p, arm.Grabbing, arm.RollDegrees, arm.Tracking && arm.Ready, age);
+            float angle = Stage == Phase.Hatch ? latch.Wheel : latch.Twist;
+            if (Mathf.FloorToInt(angle / 18f) > Mathf.FloorToInt(oldAngle / 18f))
+                StationAudio.Play(StationCue.EvaClick, .37f, .16f, cooldown: .075f);
+            if (Stage == Phase.Latch && dt > 0f)
+                StationAudio.Drive(StationCue.Rail, .34f * Mathf.Clamp01(Mathf.Abs(latch.Pull - oldTravel) / dt), .86f);
             pointer.SetActive(arm.Tracking && arm.Ready && Stage != Phase.Complete);
             Vector2 cursor = Stage >= Phase.Cargo ? (Vector2)p : latch.Cursor;
             pointer.transform.position = new Vector3(cursor.x, cursor.y, -1.3f);
@@ -186,16 +197,21 @@ namespace SignalLost.Prototypes.Level4Docking
             float leak = Stage == Phase.Latch ? Mathf.Lerp(.55f, 1, Mathf.Clamp01(age / 30f)) * (latch.ValveClosed ? .33f : 1f) : 0f;
             var emission = air.emission;
             emission.rateOverTime = 75f * leak;
-            sound.SetLoops(leak, 0f);
+            StationAudio.Drive(StationCue.Leak, leak * .61f, .90f + .18f * leak, -.52f);
+            if (Stage >= Phase.Cargo) StationAudio.Drive(StationCue.Cooler, .23f, .94f, .27f, true);
             thirdLight.sharedMaterial = Stage >= Phase.Hatch ? sealedLight : warning;
             thirdLight.enabled = Stage >= Phase.Hatch || Mathf.Repeat(age, .65f) < .42f;
             if (Stage == Phase.Latch && !closed && latch.ValveClosed)
-            { sound.Lock(); Message("应急阀已关闭 · 漏气减弱", "tick"); }
+            { StationAudio.Play(StationCue.HissOff, .49f, -.40f); Message("应急阀已关闭 · 漏气减弱", "tick"); }
             if (Stage == Phase.Latch && latch.Locked)
-            { Enter(Phase.Hatch); sound.Lock(); Message("三处锁扣已锁死", "confirm"); }
+            { Enter(Phase.Hatch); StationAudio.Play(StationCue.LargeLatch, .70f, priority: 2); Message("三处锁扣已锁死", "confirm"); }
             if (Stage == Phase.Hatch && latch.Open) Enter(Phase.Cargo);
             hatch.localPosition = Vector3.right * (Stage >= Phase.Cargo ? Mathf.SmoothStep(0f, 4.3f, Stage == Phase.Complete ? 1f : age / 1.4f) : 0f);
-            if (Stage == Phase.Cargo && age >= 8f) Enter(Phase.Complete);
+            if (Stage == Phase.Cargo && age >= 8f)
+            {
+                StationAudio.Play(StationCue.Transfer, .52f, priority: 2);
+                Enter(Phase.Complete);
+            }
         }
         private void Draw()
         {

@@ -1,9 +1,11 @@
+using static SignalLost.Core.UI.ExhibitLanguage;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using SignalLost.Core.Arm;
 using SignalLost.Prototypes.Level2Shaft;
 using SignalLost.Prototypes.PhoneTerminal;
+using SignalLost.Core.Audio;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
@@ -64,6 +66,9 @@ namespace SignalLost.Prototypes.Level1Maintenance
         public int HapticEvents { get; private set; }
         private ShaftSounds sounds;
         private float toastUntil, lastReject = -10f, lastRatchet, lastRoll, phoneEchoAt, fingers;
+        private MaintenancePart scanTarget;
+        private float scanSince;
+        private bool scanPlayed;
         private bool lastGrip, phoneEverOnline, loading, dockArmed, diagnosedHoverSeen;
         private MaterialPropertyBlock lampBlock;
         private Renderer[] socketGhostRenderers;
@@ -95,6 +100,9 @@ namespace SignalLost.Prototypes.Level1Maintenance
         private void Start() => ResetLevel();
         public void ResetLevel()
         {
+            if (StepTime > 0f) StationAudio.RestartRoom();
+            scanTarget = null;
+            scanPlayed = false;
             Held = Hovered = null;
             lastGrip = false;
             Paused = false;
@@ -147,6 +155,12 @@ namespace SignalLost.Prototypes.Level1Maintenance
             if (Current == Stage.PowerUp)
             {
                 for (var i = 0; i < 3; i++) if (StepTime >= i * 0.45f) (i == 1 ? modules[3] : modules[i]).SetLamp(MaintenanceHud.Good);
+                int lit = Mathf.Min(3, 1 + Mathf.FloorToInt(StepTime / .45f));
+                if (lit > poweredLamps)
+                {
+                    poweredLamps = lit;
+                    StationAudio.Play(StationCue.BusRelay, .42f, (lit - 2) * .40f, .87f + lit * .075f);
+                }
                 foreach (var light in workLights) light.intensity = Mathf.Lerp(WorkLightIdleIntensity, WorkLightPoweredIntensity, Mathf.Clamp01(StepTime / 1.6f));
                 if (StepTime >= 2.2f) Enter(Stage.Complete);
             }
@@ -154,6 +168,7 @@ namespace SignalLost.Prototypes.Level1Maintenance
             if (!Input.Ready)
             {
                 Hovered = null;
+                scanTarget = null;
                 UpdateHighlights();
                 UpdateGhost();
                 return;
@@ -161,9 +176,12 @@ namespace SignalLost.Prototypes.Level1Maintenance
 
             var p = WorkPosition(Input.Position, -0.64f);
             Hovered = Held == null ? FindPart(p) : null;
+            UpdateProbeSound();
             if (Current == Stage.Diagnose && StepTime >= 0.4f && Hovered != null && Hovered.kind == MaintenancePart.PartKind.Module)
                 diagnosedHoverSeen = true;
             var grip = Input.Grabbing;
+            if (grip && !lastGrip && Held == null && Hovered == null)
+                StationAudio.Play(StationCue.EmptyJaw, .27f, cooldown: .16f);
             if (grip && (!lastGrip || Input.Source == ArmInputRouter.InputSource.PhoneTouch) && Held == null && Hovered != null) Grab(Hovered);
             if (!grip && lastGrip && Held != null) Drop();
             if (Held != null)
@@ -174,15 +192,15 @@ namespace SignalLost.Prototypes.Level1Maintenance
                     var before = Mathf.FloorToInt(Held.BoltAngle / 15f);
                     Held.TurnBolt(Input.TwistEnabled ? -delta : 90f * Time.deltaTime);
                     if (Mathf.FloorToInt(Held.BoltAngle / 15f) > before && Time.unscaledTime - lastRatchet > 0.035f)
-                    { sounds.Clack(0.16f); lastRatchet = Time.unscaledTime; }
+                    { sounds.Hit(StationCue.Tooth, .25f, cooldown: .035f); lastRatchet = Time.unscaledTime; }
                     if (Held.ReleasedBolt)
                     {
                         var released = Held;
                         Held = null;
                         released.Release(true);
                         Input.RequireRelease();
-                        sounds.Clank(0.2f);
-                        Say($"螺栓 {released.index + 1} 已退出 · {BoltsRemoved}/3", MaintenanceHud.Cyan);
+                        sounds.Hit(StationCue.BoltFree, .58f);
+                        Say(string.Format(Local("螺栓 {0} 已退出 · {1}/3"), released.index + 1, BoltsRemoved), MaintenanceHud.Cyan);
                         if (BoltsRemoved == 3) Enter(Stage.OpenPanel);
                     }
                 }
@@ -232,20 +250,20 @@ namespace SignalLost.Prototypes.Level1Maintenance
             Held = part;
             part.Pick();
             lastRoll = Input.RollDegrees;
-            sounds.Clack(0.28f);
+            sounds.Hit(part.kind != MaintenancePart.PartKind.Bolt && wasInstalled ? StationCue.Extract : StationCue.Grip, .44f);
             if (part.kind != MaintenancePart.PartKind.Module || !wasInstalled) return;
             if (part.index == 1)
             {
                 Enter(Stage.Replace);
-                Say("故障模块 B 已取出 · 从右侧备件架取新模块", MaintenanceHud.Cyan);
+                Say(Local("故障模块 B 已取出 · 从右侧备件架取新模块"), MaintenanceHud.Cyan);
             }
             else
             {
                 Flash = 0.45f;
                 Burst(part.transform.position);
                 Haptic(VibratePreset.Warn);
-                sounds.Clank(0.55f);
-                Say($"模块 {part.displayName} 原本正常 · 放回原位即可恢复", MaintenanceHud.Bad);
+                sounds.Hit(StationCue.Arc, .77f);
+                Say(string.Format(Local("模块 {0} 原本正常 · 放回原位即可恢复"), part.DisplayName), MaintenanceHud.Bad);
             }
         }
         private void Drop()
@@ -253,7 +271,8 @@ namespace SignalLost.Prototypes.Level1Maintenance
             var dropped = Held;
             Held = null;
             dropped.Release();
-            if (dropped.kind != MaintenancePart.PartKind.Bolt) Say("模块落在工作台上，可以重新抓取", MaintenanceHud.Muted);
+            sounds.Hit(StationCue.Release, .22f);
+            if (dropped.kind != MaintenancePart.PartKind.Bolt) Say(Local("模块落在工作台上，可以重新抓取"), MaintenanceHud.Muted);
         }
         private void MovePart(Vector3 p, float delta)
         {
@@ -273,8 +292,8 @@ namespace SignalLost.Prototypes.Level1Maintenance
                 if (!aligned && proximity < insertionRadius && Time.unscaledTime - lastReject > 0.7f)
                 {
                     lastReject = Time.unscaledTime;
-                    sounds.Clack(0.15f);
-                    Say($"接口未对齐 · {(angle > 0 ? "顺时针" : "逆时针")}旋转 {Mathf.Abs(angle):0}°", MaintenanceHud.Orange);
+                    sounds.Hit(StationCue.Reject, .55f, cooldown: .35f);
+                    Say(string.Format(Local("接口未对齐 · {0}旋转 {1:0}°"), (angle > 0 ? Local("顺时针") : Local("逆时针")), Mathf.Abs(angle)), MaintenanceHud.Orange);
                 }
                 if (!aligned) p.z -= 0.12f * Mathf.Sin(Mathf.Clamp01((Time.unscaledTime - lastReject) / 0.25f) * Mathf.PI);
             }
@@ -284,13 +303,13 @@ namespace SignalLost.Prototypes.Level1Maintenance
                 part.Place(slot);
                 Held = null;
                 Input.RequireRelease();
-                sounds.Clack(0.7f);
+                StationAudio.Play(StationCue.Seat, .71f, priority: 2);
                 Haptic(VibratePreset.Confirm);
                 if (part.kind == MaintenancePart.PartKind.Replacement)
-                { Say("新模块已锁定", MaintenanceHud.Good); }
+                { Say(Local("新模块已锁定"), MaintenanceHud.Good); }
                 else if (part.index == 1)
-                { Enter(Stage.Diagnose); Say("故障模块仍需更换", MaintenanceHud.Orange); }
-                else Say($"模块 {part.displayName} 已复位", MaintenanceHud.Good);
+                { Enter(Stage.Diagnose); Say(Local("故障模块仍需更换"), MaintenanceHud.Orange); }
+                else Say(string.Format(Local("模块 {0} 已复位"), part.DisplayName), MaintenanceHud.Good);
                 if (Repaired) Enter(Stage.PowerUp);
             }
         }
@@ -402,43 +421,66 @@ namespace SignalLost.Prototypes.Level1Maintenance
             Current = stage;
             StepTime = 0;
             if (stage == Stage.Diagnose) diagnosedHoverSeen = false;
-            if (stage == Stage.PowerUp) { sounds.Hum(); Haptic(VibratePreset.Confirm); Flash = 0.18f; }
-            if (stage == Stage.Complete) { Say("配电系统已恢复 · 例行检修完成", MaintenanceHud.Good); Flash = 0.12f; }
+            if (stage == Stage.Unbolt) StationAudio.Play(StationCue.Calibrate, .39f);
+            if (stage == Stage.OpenPanel) StationAudio.Play(StationCue.Hinge, .63f, -.10f);
+            if (stage == Stage.PowerUp) { poweredLamps = 0; sounds.Hum(); Haptic(VibratePreset.Confirm); Flash = 0.18f; }
+            if (stage == Stage.Complete) { Say(Local("配电系统已恢复 · 例行检修完成"), MaintenanceHud.Good); Flash = 0.12f; }
             Debug.Log("[L1] 步骤 → " + stage);
             SendScreen();
         }
-        public void Recalibrate() { if (Held != null) Drop(); Input.Recalibrate(); Say("请保持手掌不动，重新校准", MaintenanceHud.Cyan); }
-        private void OnSourceChanged() { if (Held != null) Drop(); lastGrip = false; SendScreen(); }
+        public void Recalibrate() { if (Held != null) Drop(); Input.Recalibrate(); StationAudio.Play(StationCue.Cut, .25f, cooldown: .65f); Say(Local("请保持手掌不动，重新校准"), MaintenanceHud.Cyan); }
+        private void OnSourceChanged() { StationAudio.Play(StationCue.Grip, .24f, cooldown: .25f); if (Held != null) Drop(); lastGrip = false; SendScreen(); }
         private void OnPhoneConnected() { phoneEverOnline = true; SendScreen(); }
         private void OnPhoneInput(InputData input) { if (input.Widget == "calib" && input.IsPress) Recalibrate(); }
         private void SendScreen()
         {
-            var widgets = new List<Widget> { Widget.Text("title", "SL-1 · 例行检修", "配电面板 PWR-01", span: 4), Widget.Text("status", "当前状态", Objective(), span: 3), Widget.Button("calib", "重新校准") };
+            var widgets = new List<Widget> { Widget.Text("title", Local("SL-1 · 例行检修"), Local("配电面板 PWR-01"), span: 4), Widget.Text("status", Local("当前状态"), Objective(), span: 3), Widget.Button("calib", Local("重新校准")) };
             if (Input != null && Input.Source == ArmInputRouter.InputSource.PhoneTouch)
-                widgets.Add(new Widget { Id = "arm-pad", Type = "pad", Label = "按住抓取 · 移动手指定位 · 转动手机拧动", Span = 4 });
+                widgets.Add(new Widget { Id = "arm-pad", Type = "pad", Label = Local("按住抓取 · 移动手指定位 · 转动手机拧动"), Span = 4 });
             Terminal.Screen(new ScreenData { Id = "maintenance", Theme = Theme.Normal, Widgets = widgets });
         }
         private void Haptic(string preset) { HapticEvents++; Terminal.Vibrate(preset); }
-        public void PlayImpact(float strength) { if (sounds != null) sounds.Clank(strength * 0.55f); }
+        public void PlayImpact(float strength, bool bolt = false)
+        {
+            if (sounds != null) sounds.Hit(bolt ? StationCue.DropBolt : StationCue.DropModule, strength * .75f);
+        }
+
+        private int poweredLamps;
+
+        private void UpdateProbeSound()
+        {
+            var target = Current == Stage.Diagnose && Hovered != null && Hovered.Installed ? Hovered : null;
+            if (target != scanTarget)
+            {
+                scanTarget = target;
+                scanSince = Time.unscaledTime;
+                scanPlayed = false;
+            }
+            if (target == null || scanPlayed || Time.unscaledTime - scanSince < .33f) return;
+            scanPlayed = true;
+            var volts = Readings(target);
+            var cue = volts.output > 0 ? StationCue.ReadBoth : volts.input > 0 ? StationCue.ReadInput : StationCue.ReadEmpty;
+            StationAudio.Play(cue, .28f, priority: 0, cooldown: .35f);
+        }
         private void Burst(Vector3 position) { if (sparks == null) return; sparks.transform.position = position; sparks.Emit(18); }
         public void Say(string message, Color color) { Toast = message; ToastColor = color; toastUntil = Time.unscaledTime + 3f; }
         public string Objective() => Current switch
         {
-            Stage.Calibrate => Input != null && Input.Source == ArmInputRouter.InputSource.PhoneTouch ? "接入手机终端" : "举起右手，保持不动 1 秒",
-            Stage.Unbolt => $"逆时针拧开面板上的 3 颗螺栓 · {BoltsRemoved}/3",
-            Stage.OpenPanel => "检修面板已解锁",
-            Stage.Diagnose => "逐个检查模块的输入与输出，找出故障来源",
-            Stage.Replace => WrongModuleOut ? modules[3].Installed ? "新模块已就位，请将正常模块复位" : "请将正常模块复位，并换入新的 B 模块" : "从右侧取备件，旋转对齐后插入空槽",
-            Stage.PowerUp => "检查供电链路，恢复舱段照明",
-            _ => "配电系统恢复 · 准备前往竖井",
+            Stage.Calibrate => Input != null && Input.Source == ArmInputRouter.InputSource.PhoneTouch ? Local("接入手机终端") : Local("举起右手，保持不动 1 秒"),
+            Stage.Unbolt => string.Format(Local("逆时针拧开面板上的 3 颗螺栓 · {0}/3"), BoltsRemoved),
+            Stage.OpenPanel => Local("检修面板已解锁"),
+            Stage.Diagnose => Local("逐个检查模块的输入与输出，找出故障来源"),
+            Stage.Replace => WrongModuleOut ? modules[3].Installed ? Local("新模块已就位，请将正常模块复位") : Local("请将正常模块复位，并换入新的 B 模块") : Local("从右侧取备件，旋转对齐后插入空槽"),
+            Stage.PowerUp => Local("检查供电链路，恢复舱段照明"),
+            _ => Local("配电系统恢复 · 准备前往竖井"),
         };
         public string Hint() => Current switch
         {
-            Stage.Unbolt when Input.Source == ArmInputRouter.InputSource.PhoneTouch => "按住触摸区对准青色螺栓，逆时针转手机；松手回位可继续拧",
-            Stage.Unbolt when Input.Source == ArmInputRouter.InputSource.KeyboardMouse => "对准青色螺栓，按住左键，用滚轮或 Q 拧松",
-            Stage.Unbolt => HintLevel >= 2 ? "握拳逆时针拧 → 张开回位 → 再握拳拧；松手会保留已拧角度" : "抓住青色闪烁的螺栓，逆时针转动手腕",
-            Stage.Diagnose => HintLevel >= 2 ? "比较输入和输出：左绿右红的闪烁模块 B 才是故障点" : "将机械爪移到模块前，中央仪表左侧为输入、右侧为输出；绿为有电压，红为无电压",
-            Stage.Replace => HintLevel >= 2 ? "按空槽上的旋转箭头扭转手腕，使模块与青色轮廓对齐后推入" : "抓起右侧闪烁的备件，对照空槽方向箭头旋转对齐后推入",
+            Stage.Unbolt when Input.Source == ArmInputRouter.InputSource.PhoneTouch => Local("按住触摸区对准青色螺栓，逆时针转手机；松手回位可继续拧"),
+            Stage.Unbolt when Input.Source == ArmInputRouter.InputSource.KeyboardMouse => Local("对准青色螺栓，按住左键，用滚轮或 Q 拧松"),
+            Stage.Unbolt => HintLevel >= 2 ? Local("握拳逆时针拧 → 张开回位 → 再握拳拧；松手会保留已拧角度") : Local("抓住青色闪烁的螺栓，逆时针转动手腕"),
+            Stage.Diagnose => HintLevel >= 2 ? Local("比较输入和输出：左绿右红的闪烁模块 B 才是故障点") : Local("将机械爪移到模块前，中央仪表左侧为输入、右侧为输出；绿为有电压，红为无电压"),
+            Stage.Replace => HintLevel >= 2 ? Local("按空槽上的旋转箭头扭转手腕，使模块与青色轮廓对齐后推入") : Local("抓起右侧闪烁的备件，对照空槽方向箭头旋转对齐后推入"),
             _ => "",
         };
         public (float input, float output) Readings(MaintenancePart part)
@@ -477,7 +519,7 @@ namespace SignalLost.Prototypes.Level1Maintenance
         public void ContinueToShaft()
         {
             if (loading || Current != Stage.Complete) return;
-            if (!Application.CanStreamedLevelBeLoaded(nextScene)) { Say("第二关尚未加入构建列表", MaintenanceHud.Orange); autoAdvance = false; return; }
+            if (!Application.CanStreamedLevelBeLoaded(nextScene)) { Say(Local("第二关尚未加入构建列表"), MaintenanceHud.Orange); autoAdvance = false; return; }
             loading = true;
             if (Completed != null)
             {

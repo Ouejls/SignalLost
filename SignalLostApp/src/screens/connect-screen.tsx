@@ -7,6 +7,7 @@ import { connection, type LinkState } from '../net/connection';
 import { useLinkState } from '../net/hooks';
 import { loadTarget } from '../net/saved-target';
 import { colors, mono } from '../theme';
+import { connectionReason, selectPhoneLanguage, usePhoneLanguage } from '../ui/phone-language';
 import { TextButton } from '../ui/text-button';
 import { useNow } from '../use-now';
 import { QrScanner } from './qr-scanner';
@@ -41,17 +42,21 @@ function Field({ label, ...props }: { label: string } & TextInputProps) {
   );
 }
 
-function connectingText(link: LinkState, now: number): string {
-  if (link.handshaking) return '已连上，正在握手…';
+function connectingText(link: LinkState, now: number, { en, t }: ReturnType<typeof usePhoneLanguage>): string {
+  if (link.handshaking) return t('已连上，正在握手…');
   if (link.retryAt !== null) {
     const seconds = Math.max(0, (link.retryAt - now) / 1000).toFixed(1);
-    return `${link.reason ?? '连接失败'}，${seconds} 秒后重试（已失败 ${link.attempt} 次）`;
+    const reason = connectionReason(link.reason ?? '连接失败', t);
+    return en ? `${reason}. Retrying in ${seconds}s (attempt ${link.attempt}).`
+      : `${reason}，${seconds} 秒后重试（已失败 ${link.attempt} 次）`;
   }
-  return '正在连接…';
+  return t('正在连接…');
 }
 
 /** 连接界面（横屏左右两栏）：扫码，或手动输入 IP 和配对码 */
 export function ConnectScreen() {
+  const language = usePhoneLanguage();
+  const { en, t } = language;
   const link = useLinkState();
   const insets = useSafeAreaInsets();
   const [initial] = useState<Target | null>(() => connection.getState().target ?? loadTarget());
@@ -106,26 +111,27 @@ export function ConnectScreen() {
         <View style={{ flex: 1, justifyContent: 'center', gap: 8 }}>
           <View style={{ width: 40, height: 3, backgroundColor: colors.accent }} />
           <Text style={{ color: colors.text, fontFamily: mono, fontSize: 32, letterSpacing: 6 }}>SIGNAL LOST</Text>
-          <Text style={{ color: colors.dim, fontFamily: mono, fontSize: 13, letterSpacing: 2 }}>终端配对</Text>
+          <Text style={{ color: colors.dim, fontFamily: mono, fontSize: 13, letterSpacing: 2 }}>{t('终端配对')}</Text>
           <Text style={{ color: colors.dim, fontFamily: mono, fontSize: 11, marginTop: 20 }}>
-            模拟器连接本机的 mock-pc：IP 填 10.0.2.2
+            {t('将手机和电脑连到同一网络。')}
           </Text>
+          <TextButton label={en ? '中文' : 'English'} onPress={() => selectPhoneLanguage(!en)} />
         </View>
 
         {/* 右栏：扫码和手动输入 */}
         <View style={{ flex: 1.3, justifyContent: 'center', gap: 12 }}>
-          <TextButton primary label="扫描二维码" onPress={() => setScanning(true)} />
+          <TextButton primary label={t('扫描二维码')} onPress={() => setScanning(true)} />
 
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <View style={{ flex: 1, height: 1, backgroundColor: colors.border }} />
-            <Text style={{ color: colors.dim, fontFamily: mono, fontSize: 12 }}>或手动输入</Text>
+            <Text style={{ color: colors.dim, fontFamily: mono, fontSize: 12 }}>{t('或手动输入')}</Text>
             <View style={{ flex: 1, height: 1, backgroundColor: colors.border }} />
           </View>
 
           <View style={{ flexDirection: 'row', gap: 12 }}>
             <View style={{ flex: 2 }}>
               <Field
-                label="IP 地址"
+                label={t('IP 地址')}
                 value={host}
                 onChangeText={setHost}
                 placeholder="192.168.1.23"
@@ -136,7 +142,7 @@ export function ConnectScreen() {
             </View>
             <View style={{ flex: 1 }}>
               <Field
-                label="配对码"
+                label={t('配对码')}
                 value={code}
                 onChangeText={(text) => setCode(text.toUpperCase())}
                 placeholder="K7QX"
@@ -147,9 +153,9 @@ export function ConnectScreen() {
               />
             </View>
           </View>
-          {formError ? <Text selectable style={{ color: colors.amber, fontFamily: mono, fontSize: 13 }}>{formError}</Text> : null}
+          {formError ? <Text selectable style={{ color: colors.amber, fontFamily: mono, fontSize: 13 }}>{t(formError)}</Text> : null}
 
-          <TextButton label={connecting ? '重新连接' : '连接'} onPress={submit} />
+          <TextButton label={t(connecting ? '重新连接' : '连接')} onPress={submit} />
 
           {connecting && link.target ? (
             <View style={{ gap: 8, borderWidth: 1, borderColor: colors.border, borderRadius: 2, padding: 12, backgroundColor: colors.panel }}>
@@ -157,15 +163,15 @@ export function ConnectScreen() {
                 {wsUrl(link.target)}
               </Text>
               <Text selectable style={{ color: colors.dim, fontFamily: mono, fontSize: 12 }}>
-                {connectingText(link, now)}
+                {connectingText(link, now, language)}
               </Text>
-              <TextButton label="取消" onPress={() => connection.disconnect()} />
+              <TextButton label={t('取消')} onPress={() => connection.disconnect()} />
             </View>
           ) : null}
 
           {link.status === 'failed' && link.error ? (
             <Text selectable style={{ color: colors.red, fontFamily: mono, fontSize: 13 }}>
-              {ERROR_TEXT[link.error.code] ?? '连接被拒绝'}（PC：{link.error.msg}）
+              {t(ERROR_TEXT[link.error.code] ?? '连接被拒绝')}
             </Text>
           ) : null}
         </View>

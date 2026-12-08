@@ -1,3 +1,4 @@
+using static SignalLost.Core.UI.ExhibitLanguage;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -10,6 +11,7 @@ namespace SignalLost.Prototypes.Level1Maintenance
         public PartKind kind;
         public int index;
         public string displayName;
+        public string DisplayName => Local(displayName);
         public MaintenanceLevel level;
         public Vector3 homePosition;
         public float initialRoll;
@@ -319,7 +321,7 @@ namespace SignalLost.Prototypes.Level1Maintenance
         {
             if (level == null || Time.unscaledTime - lastImpact < 0.25f || collision.relativeVelocity.magnitude < 0.5f) return;
             lastImpact = Time.unscaledTime;
-            level.PlayImpact(Mathf.Clamp01(collision.relativeVelocity.magnitude / 5f));
+            level.PlayImpact(Mathf.Clamp01(collision.relativeVelocity.magnitude / 5f), kind == PartKind.Bolt);
         }
     }
 }

@@ -1,3 +1,4 @@
+using SignalLost.Core.Audio;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using SignalLost.Prototypes.PhoneTerminal;
@@ -119,15 +120,20 @@ namespace SignalLost.Prototypes.Departure
         }
         protected override void Tick(float dt)
         {
+            float load = balancing ? .55f + .45f * power : .17f + .13f * controls;
+            StationAudio.Drive(StationCue.Reactor, .27f + .27f * load, .74f + .52f * load, -.10f, true);
             if(finished) return;
+            if (slot >= 0 && cool[slot] > 0f && cool[slot] > elapsed - dt && cool[slot] <= elapsed)
+                StationAudio.Play(StationCue.BusRelay, .34f, -.15f, 1.08f);
             if(balancing)
             {
                 error=Disturbance(age*(1+power*.35f),.4f+power*.28f)+lean;
                 core.localPosition=Vector2.ClampMagnitude(error,1)*.32f;
+                StationAudio.Drive(StationCue.Strain, Mathf.InverseLerp(.26f, .84f, error.magnitude) * .51f, .91f);
                 if(error.magnitude<.33f) power=Mathf.Min(1,power+dt/12);
                 stable=power>=1 && error.magnitude<.33f ? stable+dt : 0;
                 readings=$"核心功率 {power:P0}　保持 {stable:F1}/3 秒";
-                if(stable>=3) { finished=true; Finish("功率稳定","Level6Ignition","进入点火舱"); Report("满载稳定","confirm"); }
+                if(stable>=3) { finished=true; Finish("功率稳定","Level6Ignition","进入点火舱"); Report("满载稳定","confirm", StationCue.PhaseLock); }
                 return;
             }
             if(fixedCount==targetCount)
@@ -145,20 +151,27 @@ namespace SignalLost.Prototypes.Departure
                 {
                     bool held=overrideDown || (arm.Source==SignalLost.Core.Arm.ArmInputRouter.InputSource.KeyboardMouse && Keyboard.current?.spaceKey.isPressed==true);
                     hold=held?hold+dt:0;
-                    if(hold>=2) { authorized=true; Phase("安全规程已覆盖","抓住亮起的控制棒，沿导槽向下拉。"); Report("授权已确认","warn"); }
+                    if (held) StationAudio.Drive(StationCue.Hydraulic, .13f + .15f * Mathf.Clamp01(hold / 2f), .74f + .12f * hold);
+                    if(hold>=2) { authorized=true; Phase("安全规程已覆盖","抓住亮起的控制棒，沿导槽向下拉。"); Report("授权已确认","warn", StationCue.LargeLatch); }
                 }
                 else
                 {
                     Vector2 target=new((controls-1)*.8f,.4f-pull);
                     if(pressed && Near(hand,target)) { pulling=true; lastY=hand.y; }
                     if(!grip) pulling=false;
-                    if(pulling) { pull=Mathf.Clamp(pull+lastY-hand.y,0,1.3f); lastY=hand.y; }
+                    if (pulling)
+                    {
+                        float travel = Mathf.Clamp(pull + lastY - hand.y, 0, 1.3f);
+                        if (dt > 0) StationAudio.Drive(StationCue.Rail, .43f * Mathf.Clamp01(Mathf.Abs(travel - pull) / dt), .77f);
+                        pull = travel;
+                        lastY = hand.y;
+                    }
                     else pull=Mathf.MoveTowards(pull,0,dt*.4f);
                     safetyRods[controls].position=new Vector3(target.x,.4f-pull,-1.65f);
                     if(pull>=1.29f)
                     {
                         safetyRods[controls].gameObject.SetActive(false);
-                        controls++; pull=0; pulling=false; Report($"控制棒已拔出　{controls}/3","alarm");
+                        controls++; pull=0; pulling=false; Report($"控制棒已拔出　{controls}/3","alarm", controls == 3 ? StationCue.Overload : StationCue.PinFree);
                         Tint(core.GetChild(0),Color.Lerp(metal,Color.red,controls*.22f));
                     }
                     if(controls==3) { balancing=true; Phase("05　稳住功率","反向倾斜，把光点稳定在圆圈内。"); }
@@ -186,7 +199,11 @@ namespace SignalLost.Prototypes.Departure
                 nextSample=Time.time+.08f;
                 temperatureHistory[sampleIndex++%temperatureHistory.Length]=spike && rodIsOld(i) ? 1f:.28f;
             }
-            if(hovering && (i!=2 || spike)) diagnosed[i]=true;
+            if (hovering && !diagnosed[i] && (i != 2 || spike))
+            {
+                diagnosed[i] = true;
+                StationAudio.Play(Fault(i) ? StationCue.ReadInput : StationCue.ReadBoth, .34f, cooldown: .35f);
+            }
             var rod=rods[i];
             hint=rod switch
             {
@@ -208,23 +225,28 @@ namespace SignalLost.Prototypes.Departure
             {
                 if(pressed && hovering) turning=true;
                 if(!grip) turning=false;
-                if(turning) angle+=Mathf.Max(0,turn);
+                if(turning)
+                {
+                    var tooth = Mathf.FloorToInt(angle / 15f);
+                    angle += Mathf.Max(0, turn);
+                    if (Mathf.FloorToInt(angle / 15f) > tooth) StationAudio.Play(StationCue.Tooth, .29f, cooldown: .05f);
+                }
                 if(angle>=90)
                 {
                     angle=0; turning=false;
                     if(rod==Rod.Inserted)
                     {
                         rods[i]=Rod.Fixed; fixedCount++; service=-1;
-                        cool[(i+1)%6]=cool[(i+5)%6]=elapsed+15; Report("新棒已锁死","confirm");
+                        cool[(i+1)%6]=cool[(i+5)%6]=elapsed+15; Report("新棒已锁死","confirm", StationCue.Seat);
                         if(fixedCount==targetCount)
                         {
                             latched=false;
                             Phase("05　拔出控制棒","前倾使核心顶部朝向检修口。");
                         }
                     }
-                    else if(cool[i]>elapsed) Report($"过热保护　松手，等 {Mathf.CeilToInt(cool[i]-elapsed)} 秒再试","warn");
-                    else if(!Fault(i)) Report("此棒输出正常，已复位");
-                    else { rods[i]=Rod.CarryOld; service=i; hot=5; Report("五秒内送入右侧废料井"); }
+                    else if(cool[i]>elapsed) Report($"过热保护　松手，等 {Mathf.CeilToInt(cool[i]-elapsed)} 秒再试","warn", StationCue.HissOff);
+                    else if(!Fault(i)) Report("此棒输出正常，已复位", cue: StationCue.Reject);
+                    else { rods[i]=Rod.CarryOld; service=i; hot=5; Report("五秒内送入右侧废料井", cue: StationCue.Extract); }
                 }
             }
             else if(rod==Rod.CarryOld)
@@ -233,7 +255,7 @@ namespace SignalLost.Prototypes.Departure
                 if(!grip || hot<=0)
                 {
                     rods[i]=released && arm.Tracking && Near(hand,well,.8f) && hot>0 ? Rod.Empty:Rod.Tray;
-                    hot=3; Report(rods[i]==Rod.Empty?"从左架取新棒":"掉入接料盘，等待冷却");
+                    hot=3; Report(rods[i]==Rod.Empty?"从左架取新棒":"掉入接料盘，等待冷却", cue: rods[i]==Rod.Empty ? StationCue.Chute : StationCue.RodTray);
                 }
             }
             else if(rod==Rod.Tray)
@@ -248,7 +270,7 @@ namespace SignalLost.Prototypes.Departure
                 DisplayRod(hand,aqua); carried.rotation=Quaternion.Euler(0,0,-roll);
                 readings+=$"　接口角差 {roll:F0}°";
                 if(!grip) rods[i]=Rod.Empty;
-                else if(hovering && Mathf.Abs(roll)<=12) { rods[i]=Rod.Inserted; turning=true; angle=0; Report("已吸入，继续拧 90°"); }
+                else if(hovering && Mathf.Abs(roll)<=12) { rods[i]=Rod.Inserted; turning=true; angle=0; Report("已吸入，继续拧 90°", cue: StationCue.EvaLock); }
             }
             for(int j=0;j<6;j++) Tint(sockets[j],SlotColor(j));
         }

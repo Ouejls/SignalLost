@@ -1,3 +1,4 @@
+using static SignalLost.Core.UI.ExhibitLanguage;
 // 关卡 3 的可操作结构（docs/关卡设计.md 3.3）：轻 / 重 / 弹性 × 滑动 / 旋转。
 //
 // 结构只管自己的进度和外观。手的动作怎么换成进度、机器人怎么被推开，由 EvaLevel 的补偿模型决定。
@@ -17,6 +18,7 @@ namespace SignalLost.Prototypes.Level4Eva
         public enum Kind { Slide, Rotate }
 
         public string displayName = "结构";
+        public string DisplayName => Local(displayName);
         public Weight weight;
         public Kind kind;
         [Tooltip("滑动：起点处的前进方向（面板平面，单位向量）")]

@@ -4,7 +4,7 @@ import { BackHandler, Linking, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { parseConnectUrl, type Target } from '../net/connect-url';
-import { truncate } from '../net/net-log';
+import { usePhoneLanguage } from '../ui/phone-language';
 import { colors, mono } from '../theme';
 import { TextButton } from '../ui/text-button';
 
@@ -13,6 +13,7 @@ const FRAME = 200;
 
 /** 扫描游戏画面上的二维码：signallost://connect?host=…&port=…&code=… */
 export function QrScanner({ onScanned, onCancel }: { onScanned: (target: Target) => void; onCancel: () => void }) {
+  const { t } = usePhoneLanguage();
   const [permission, requestPermission] = useCameraPermissions();
   const insets = useSafeAreaInsets();
   const asked = useRef(false);
@@ -40,7 +41,7 @@ export function QrScanner({ onScanned, onCancel }: { onScanned: (target: Target)
     if (done.current) return;
     const target = parseConnectUrl(result.data);
     if (!target) {
-      const text = `不是 Signal Lost 的二维码：${truncate(result.data, 40)}`;
+      const text = t('扫描游戏大厅的二维码');
       setHint((prev) => (prev === text ? prev : text));
       return;
     }
@@ -54,19 +55,19 @@ export function QrScanner({ onScanned, onCancel }: { onScanned: (target: Target)
     return (
       <View style={{ flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 16 }}>
         <Text style={{ color: colors.text, fontSize: 16, textAlign: 'center' }}>
-          {!permission ? '正在检查相机权限…' : '扫码需要使用相机'}
+          {t(!permission ? '正在检查相机权限…' : '扫码需要使用相机')}
         </Text>
         {denied ? (
           <>
             <Text selectable style={{ color: colors.amber, textAlign: 'center' }}>
-              相机权限已被拒绝，请到系统设置里为 Signal Lost 打开相机权限
+              {t('相机权限已被拒绝，请到系统设置里为 Signal Lost 打开相机权限')}
             </Text>
-            <TextButton primary label="打开系统设置" onPress={() => void Linking.openSettings()} />
+            <TextButton primary label={t('打开系统设置')} onPress={() => void Linking.openSettings()} />
           </>
         ) : permission ? (
-          <TextButton primary label="允许使用相机" onPress={() => void requestPermission()} />
+          <TextButton primary label={t('允许使用相机')} onPress={() => void requestPermission()} />
         ) : null}
-        <TextButton label="返回手动输入" onPress={onCancel} />
+        <TextButton label={t('返回手动输入')} onPress={onCancel} />
       </View>
     );
   }
@@ -91,7 +92,7 @@ export function QrScanner({ onScanned, onCancel }: { onScanned: (target: Target)
           }}
         />
         {/* 相机画面偏暗，提示文字用面板的浅色 */}
-        <Text style={{ color: colors.panel, fontFamily: mono, fontSize: 13 }}>对准电脑屏幕上的二维码</Text>
+        <Text style={{ color: colors.panel, fontFamily: mono, fontSize: 13 }}>{t('对准电脑屏幕上的二维码')}</Text>
         {hint ? (
           <Text selectable style={{ color: colors.amber, fontFamily: mono, fontSize: 12, paddingHorizontal: 24, textAlign: 'center' }}>
             {hint}
@@ -99,7 +100,7 @@ export function QrScanner({ onScanned, onCancel }: { onScanned: (target: Target)
         ) : null}
       </View>
       <View style={{ position: 'absolute', width: 160, right: insets.right + 24, bottom: insets.bottom + 24 }}>
-        <TextButton label="取消" onPress={onCancel} />
+        <TextButton label={t('取消')} onPress={onCancel} />
       </View>
     </View>
   );

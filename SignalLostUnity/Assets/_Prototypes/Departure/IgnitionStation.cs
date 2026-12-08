@@ -1,3 +1,4 @@
+using SignalLost.Core.Audio;
 using UnityEngine;
 
 namespace SignalLost.Prototypes.Departure
@@ -48,18 +49,26 @@ namespace SignalLost.Prototypes.Departure
         {
             if(stage==0)
             {
-                if(pressed && Near(hand,hose.Position,.75f)) { hose.Grab(); startHand=hand; }
+                if (pressed && hose.Current == FuelHose.State.Waiting && Near(hand, hose.Position, .75f))
+                {
+                    hose.Grab();
+                    startHand = hand;
+                    StationAudio.Play(StationCue.Grip, .46f, -.40f);
+                }
                 if(hose.Current == FuelHose.State.Swinging && !grip)
                 {
-                    if (released && arm.Tracking) hose.Throw();
+                    if (released && arm.Tracking) { hose.Throw(); StationAudio.Play(StationCue.Release, .36f); }
                     else hose.Reset();
                 }
                 var result = hose.Advance(dt,lean,hand-startHand);
+                if (hose.Current is FuelHose.State.Flying or FuelHose.State.Swinging)
+                    StationAudio.Drive(StationCue.CableAir, .5f * Mathf.Clamp01(hose.Velocity.magnitude / 9f),
+                        .83f + Mathf.Clamp01(hose.Velocity.magnitude / 15f), Mathf.Clamp(hose.Position.x * .22f, -.7f, .7f));
                 releaseWindow = hose.CanRelease();
                 if (result == FuelHose.ThrowResult.TooFast || result == FuelHose.ThrowResult.Missed)
                 {
                     samples = 0;
-                    Report(result == FuelHose.ThrowResult.TooFast ? "接头撞开了。重新抓住，减小摆幅再抛。" : "接头已收回。重新抓住，朝右摆到绿色提示时松手。", "warn");
+                    Report(result == FuelHose.ThrowResult.TooFast ? "接头撞开了。重新抓住，减小摆幅再抛。" : "接头已收回。重新抓住，朝右摆到绿色提示时松手。", "warn", result == FuelHose.ThrowResult.TooFast ? StationCue.Knockback : StationCue.Release);
                 }
                 hint = hose.Current switch
                 {
@@ -84,7 +93,7 @@ namespace SignalLost.Prototypes.Departure
                     stage=1; foreach(var t in new[]{plug,cable,socket}) t.gameObject.SetActive(false);
                     SetConsole(true);
                     Phase("06　点火控制台","反向倾斜稳住圆点，再抓住亮起的闸，下拉到底并顺时针拧 90°。");
-                    Report("燃料线接通","confirm");
+                    Report("燃料线接通","confirm", StationCue.Seat);
                 }
             }
             else if(stage==1)
@@ -93,12 +102,23 @@ namespace SignalLost.Prototypes.Departure
                 hand+=new Vector2(Mathf.Sin(age*19),Mathf.Cos(age*16))*error.magnitude*.28f;
                 bool steady=error.magnitude<=.33f;
                 if(pressed && steady && Near(hand,Gate,.65f)) { caught=true; lastY=hand.y; }
-                if(caught && !steady) Report("偏出稳定区，点火闸脱手","warn");
+                if(caught && !steady) Report("偏出稳定区，点火闸脱手","warn", StationCue.Spring);
                 if(!grip || !steady) caught=false;
                 if(caught)
                 {
-                    if(pull<1.2f) pull=Mathf.Clamp(pull+lastY-hand.y,0,1.2f);
-                    else twist+=Mathf.Max(0,turn);
+                    if (pull < 1.2f)
+                    {
+                        float previous = pull;
+                        pull = Mathf.Clamp(pull + lastY - hand.y, 0, 1.2f);
+                        if (dt > 0) StationAudio.Drive(StationCue.Hydraulic, .38f * Mathf.Clamp01(Mathf.Abs(pull - previous) / dt), .89f);
+                        if (pull >= 1.2f) StationAudio.Play(StationCue.Endstop, .43f);
+                    }
+                    else
+                    {
+                        int tooth = Mathf.FloorToInt(twist / 18f);
+                        twist += Mathf.Max(0, turn);
+                        if (Mathf.FloorToInt(twist / 18f) > tooth) StationAudio.Play(StationCue.Tooth, .30f, cooldown: .06f);
+                    }
                     lastY=hand.y;
                 }
                 else pull=Mathf.MoveTowards(pull,Mathf.Min(pull,.64f),dt*.35f);
@@ -111,18 +131,19 @@ namespace SignalLost.Prototypes.Departure
                 if(twist>=90)
                 {
                     Tint(gate,aqua); Tint(lamps[locked],aqua);
-                    locked++; caught=false; pull=twist=0; Report("点火闸锁定","confirm");
+                    locked++; caught=false; pull=twist=0; Report("点火闸锁定","confirm", StationCue.LargeLatch);
                     if(locked==3)
                     {
                         stage=2; SetConsole(false); impactAt=Time.time;
                         earth.gameObject.SetActive(true);
                         Phase("06　脱离轨道","倾斜控制推力十字，追踪窗口。碎片掠过时暂时避开航线。");
-                        Report("主推进器点火","impact");
+                        Report("主推进器点火","impact", StationCue.Ignite);
                     }
                 }
             }
             else if(stage==2)
             {
+                StationAudio.Drive(StationCue.Turbine, .45f, .87f + lean.magnitude * .24f);
                 velocity=Vector2.Lerp(velocity,lean*1.8f,1-Mathf.Exp(-dt*3));
                 aim=Vector2.ClampMagnitude(aim+velocity*dt,3f);
                 if(age<60) window=Disturbance(age*.55f,.94f);
@@ -134,7 +155,7 @@ namespace SignalLost.Prototypes.Departure
                 debris.gameObject.SetActive(warning);
                 if(warning)
                 {
-                    if(!alerted) { Report("碎片进入轨道窗口","warn"); alerted=true; }
+                    if(!alerted) { Report("碎片进入轨道窗口","warn", StationCue.Alert); alerted=true; }
                     float remaining=arrivals[obstacle]-age;
                     debris.position=window+Vector2.right*remaining*2;
                     if(remaining<=0)
@@ -143,7 +164,12 @@ namespace SignalLost.Prototypes.Departure
                         {
                             escape=Mathf.Max(0,escape-.06f);
                             impactAt=Time.time;
-                            Report("撞击 · 航线偏移","impact");
+                            Report("撞击 · 航线偏移","impact", StationCue.Wall);
+                        }
+                        else
+                        {
+                            float side = Mathf.Clamp((window.x - aim.x) / 2f, -.8f, .8f);
+                            StationAudio.Play(StationCue.DebrisPass, .52f, side, cooldown: .34f);
                         }
                         obstacle++; alerted=false;
                     }
@@ -161,7 +187,7 @@ namespace SignalLost.Prototypes.Departure
             debris.gameObject.SetActive(false);
             readings="逃逸 100%　任务完成";
             Finish("轨道脱离完成","Level4Docking","从第四关再玩");
-            Report("已脱离地球轨道","confirm");
+            Report("已脱离地球轨道","confirm", StationCue.Transfer);
         }
         void SetConsole(bool visible)
         {

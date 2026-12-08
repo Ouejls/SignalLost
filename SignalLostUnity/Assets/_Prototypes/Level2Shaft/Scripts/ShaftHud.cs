@@ -1,3 +1,4 @@
+using static SignalLost.Core.UI.ExhibitLanguage;
 // 关卡 2 的主画面 HUD：保留顶部单行扫描任务栏（MaintenanceTaskBanner），取消多余的中央弧形指示器，
 // 将半透明全息俯视雷达与紧凑 B612 Mono 读数翼置于屏幕底部居中挑台区（零遮挡主画面且位于中央视线正下方）。
 // 工作人员调试状态与快捷键栏默认按 H 键隐藏。
@@ -74,8 +75,8 @@ namespace SignalLost.Prototypes.Level2Shaft
             root.Find("Feedback").gameObject.SetActive(false);
 
             taskBanner = core.Header.gameObject.AddComponent<MaintenanceTaskBanner>();
-            taskBanner.LevelTitle = "第二关 · 竖井接线";
-            taskBanner.CalibrationTitle = "GRV-02 / 重力中立校准";
+            taskBanner.LevelTitle = Local("第二关 · 竖井接线");
+            taskBanner.CalibrationTitle = Local("GRV-02 / 重力中立校准");
             taskBanner.Initialize();
 
             BuildRadar(root);
@@ -107,7 +108,7 @@ namespace SignalLost.Prototypes.Level2Shaft
             caption.rectTransform.pivot = new Vector2(0.5f, 1f);
             caption.rectTransform.anchoredPosition = new Vector2(-232f, 118f);
             AddShadow(caption, 1.2f);
-            caption.text = "俯视雷达 · ↑ 前方";
+            caption.text = Local("俯视雷达 · ↑ 前方");
             radarCaptionObject = caption.gameObject;
 
             if (pendulum == null) return;
@@ -332,7 +333,7 @@ namespace SignalLost.Prototypes.Level2Shaft
 
             helpText = Label(root, "Help", 17, TextAnchor.LowerCenter, new Color(0.61f, 0.73f, 0.77f, 0.85f), Vector2.zero, new Vector2(1320f, 36f));
             Anchor(helpText.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 8f));
-            helpText.text = "H 调试信息 · Tab 切换输入 · 方向键倾斜 · C 校准 · R 重置 · Shift+K 跳步 · F8 跳关 · F10 待机";
+            helpText.text = Local("H 调试信息 · Tab 切换输入 · 方向键倾斜 · C 校准 · R 重置 · Shift+K 跳步 · F8 跳关 · F10 待机");
 
             core.StaffOnly(staffPanel);
             core.StaffOnly(helpText.gameObject);
@@ -398,7 +399,7 @@ namespace SignalLost.Prototypes.Level2Shaft
             var targetLat = level != null ? level.TargetLatitude(socket) : 0f;
             completionLeft = targetLat;
             completionRight = targetLat;
-            completionMessage = $"{socket.DisplayName} 已接通";
+            completionMessage = string.Format(Local("{0} 已接通"), socket.DisplayName);
             completionUntil = Time.unscaledTime + 0.65f;
             toast = null;
             toastUntil = 0f;
@@ -416,8 +417,8 @@ namespace SignalLost.Prototypes.Level2Shaft
 
             var bannerCalibrating = step == ShaftLevel.Step.Waiting;
             if (bannerCalibrating)
-                taskBanner.CalibrationTitle = Terminal.IsOnline ? "GRV-02 / 重力中立校准" : "GRV-02 / 等待终端接入";
-            taskBanner.Present(bannerCalibrating, taskKey ?? step.ToString(), objective ?? "竖井接线", paused ? 0f : Time.unscaledDeltaTime);
+                taskBanner.CalibrationTitle = Terminal.IsOnline ? Local("GRV-02 / 重力中立校准") : Local("GRV-02 / 等待终端接入");
+            taskBanner.Present(bannerCalibrating, taskKey ?? step.ToString(), objective ?? Local("竖井接线"), paused ? 0f : Time.unscaledDeltaTime);
 
             var calibrationVisible = phoneCalibrating || Time.unscaledTime < calibrationUntil;
             UpdateCalibration(phoneCalibrating, calibrationVisible);
@@ -445,8 +446,8 @@ namespace SignalLost.Prototypes.Level2Shaft
             {
                 var t = Terminal.Instance;
                 connectionText.text = t == null
-                    ? "终端服务未启动"
-                    : $"终端：{(Terminal.IsOnline ? "在线" : "待接入")} · IP {t.Host ?? "无"}:{t.Port} · 配对码 {t.Code}";
+                    ? Local("终端服务未启动")
+                    : string.Format(Local("终端：{0} · IP {1}:{2} · 配对码 {3}"), (Terminal.IsOnline ? Local("在线") : Local("待接入")), t.Host ?? Local("无"), t.Port, t.Code);
             }
         }
 
@@ -462,7 +463,7 @@ namespace SignalLost.Prototypes.Level2Shaft
             var col = done ? Good : Info;
             calibAccent.color = col;
             calibPrompt.color = col;
-            calibPrompt.text = done ? "重力中立姿态已锁定" : "保持手机不动 · 记录重力中立姿态";
+            calibPrompt.text = done ? Local("重力中立姿态已锁定") : Local("保持手机不动 · 记录重力中立姿态");
             calibPercent.color = col;
             calibPercent.text = $"{Mathf.Clamp(Mathf.RoundToInt(p * 100f), 0, 100):000}%";
             calibFill.color = Color.Lerp(Info, Good, p);
@@ -495,8 +496,8 @@ namespace SignalLost.Prototypes.Level2Shaft
 
             if (holdingCompletion)
             {
-                SetWing(leftWingBar, leftWingLabel, leftWingValue, "当前摆角 / DEG", completionLeft, Good);
-                SetWing(rightWingBar, rightWingLabel, rightWingValue, "目标摆角 / DEG", completionRight, Good);
+                SetWing(leftWingBar, leftWingLabel, leftWingValue, Local("当前摆角 / DEG"), completionLeft, Good);
+                SetWing(rightWingBar, rightWingLabel, rightWingValue, Local("目标摆角 / DEG"), completionRight, Good);
                 return;
             }
 
@@ -507,8 +508,8 @@ namespace SignalLost.Prototypes.Level2Shaft
                     var deflection = tilt != null ? tilt.Deflection.magnitude : 0f;
                     var target = level != null ? level.DiscoverDeflection : 15f;
                     var reached = (level != null && level.Discovered) || deflection >= target;
-                    SetWing(leftWingBar, leftWingLabel, leftWingValue, "重力偏转 / DEG", deflection, reached ? Good : Info);
-                    SetWing(rightWingBar, rightWingLabel, rightWingValue, "触发倾角 / DEG", target, Good);
+                    SetWing(leftWingBar, leftWingLabel, leftWingValue, Local("重力偏转 / DEG"), deflection, reached ? Good : Info);
+                    SetWing(rightWingBar, rightWingLabel, rightWingValue, Local("触发倾角 / DEG"), target, Good);
                     break;
                 }
                 case ShaftLevel.Step.Swing:
@@ -522,8 +523,8 @@ namespace SignalLost.Prototypes.Level2Shaft
                     var inBand = Mathf.Abs(angle - target) <= band;
                     var tooFastAtTarget = angle >= target - band && !speedOk;
                     var col = inBand && speedOk ? Good : tooFastAtTarget ? Warn : Info;
-                    SetWing(leftWingBar, leftWingLabel, leftWingValue, "当前摆角 / DEG", angle, col);
-                    SetWing(rightWingBar, rightWingLabel, rightWingValue, "目标摆角 / DEG", target, Good);
+                    SetWing(leftWingBar, leftWingLabel, leftWingValue, Local("当前摆角 / DEG"), angle, col);
+                    SetWing(rightWingBar, rightWingLabel, rightWingValue, Local("目标摆角 / DEG"), target, Good);
                     break;
                 }
                 case ShaftLevel.Step.Circle:
@@ -536,8 +537,8 @@ namespace SignalLost.Prototypes.Level2Shaft
                     var inBand = Mathf.Abs(angle - target) <= band;
                     var tooWide = angle > target + wideMargin;
                     var col = inBand ? Good : tooWide ? Warn : Info;
-                    SetWing(leftWingBar, leftWingLabel, leftWingValue, "当前摆角 / DEG", angle, col);
-                    SetWing(rightWingBar, rightWingLabel, rightWingValue, "目标摆角 / DEG", target, Good);
+                    SetWing(leftWingBar, leftWingLabel, leftWingValue, Local("当前摆角 / DEG"), angle, col);
+                    SetWing(rightWingBar, rightWingLabel, rightWingValue, Local("目标摆角 / DEG"), target, Good);
                     break;
                 }
             }
