@@ -21,6 +21,11 @@ namespace SignalLost.Core.UI
             LanguageChanged = null;
         }
 
+        public static void InitializeExhibition()
+        {
+            if (selected == null) Select(true);
+        }
+
         public static void Select(bool english)
         {
             if (!tables.TryGetValue(english, out var strings))

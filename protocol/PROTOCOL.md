@@ -79,6 +79,7 @@ signallost://connect?host=192.168.1.23&port=8765&code=K7QX
 { "t": "hello", "s": 1, "d": {
   "proto": 1,
   "code": "K7QX",
+  "lang": "zh",
   "device": { "model": "Pixel 7", "os": "android 14", "amplitude": true },
   "screen": { "w": 1080, "h": 2400 }
 } }
@@ -88,6 +89,7 @@ signallost://connect?host=192.168.1.23&port=8765&code=K7QX
 ```
 
 - `amplitude`：手机马达是否支持调强度（Android `Vibrator.hasAmplitudeControl()`）。为 `false` 的手机暂不支持：PC 照常发震动，但强度会被系统当作开 / 关
+- `hello.lang` 可选，值为 `zh` 或 `en`。玩家在手机配对页明确选择语言时随握手发送。展演大厅在开局前应用此选择。缺省时沿用电脑选择；中途加入以当前关卡语言为准。
 - 配对码错或版本不兼容：PC 回 `error` 后关闭连接
 
 **心跳**
@@ -130,7 +132,7 @@ PC 通过 `screen` 决定手机显示什么、用 `set` 更新数值、用 `vibr
 | `welcome` | 握手成功 | 见握手 |  |
 | `error` | 出错时 | `{ "code": "badCode", "msg": "..." }` | `code`：`badCode`、`badProto`、`replaced`（被新连接顶替） |
 | `pong` | 收到 `ping` | 原样带回 `t` |  |
-| `screen` | 进入新关卡、切换界面、重连后 | `{ "id": "maint", "theme": "normal", "widgets": [...], "touch": false }` | 整屏替换；控件定义见「仪表盘控件规范」 |
+| `screen` | 进入新关卡、切换界面、重连后 | `{ "id": "maint", "theme": "normal", "widgets": [...], "touch": false, "lang": "zh" }` | 整屏替换。`lang` 可选，表示电脑当前语言（`zh` 或 `en`），手机据此同步本地界面。控件定义见「仪表盘控件规范」 |
 | `set` | 数值变化时，合并后最多 15Hz | `{ "o2": 0.62, "hullLed": "warn" }` | 控件 id → 新值；一条消息可改多个控件 |
 | `vibrate` | 任意时刻 | 见「震动规范」 |  |
 | `haptic` | 进入触感关卡时 | 见「震动规范」 | 触感地图，手机本地按手指位置震动 |

@@ -44,6 +44,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
         private bool PhoneFresh => Terminal.IsOnline && !Terminal.Instance.PhoneInBackground &&
                                    Time.realtimeSinceStartup - phoneHeardAt < StaleAfter;
         private Vector3 filteredG;
+        private Vector3 latestGravity;
         private bool hasFiltered;
         private float lastMotionAt;
         private float phoneHeardAt = float.NegativeInfinity;
@@ -96,6 +97,13 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             if (tilt != null) tilt.Calibrate();
         }
 
+        public bool TrySetHorizontalReference()
+        {
+            if (!PhoneFresh || !hasFiltered || tilt == null) return false;
+            tilt.SetHorizontalReference(latestGravity);
+            return true;
+        }
+
         /// <summary>阶段 2 的归一化二维倾斜输入（x 右、y 前，范围 -1..1）</summary>
         public Vector2 GetSlewTiltNormalized()
         {
@@ -111,6 +119,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             var now = Time.realtimeSinceStartup;
             if (hasFiltered && now - phoneHeardAt >= StaleAfter) Invalidate();
             phoneHeardAt = now;
+            latestGravity = g;
             var dt = hasFiltered ? Mathf.Clamp(now - lastMotionAt, 0f, 0.5f) : 0f;
             lastMotionAt = now;
 

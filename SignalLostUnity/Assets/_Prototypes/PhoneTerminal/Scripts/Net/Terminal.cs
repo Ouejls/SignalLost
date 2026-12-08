@@ -102,7 +102,11 @@ namespace SignalLost.Prototypes.PhoneTerminal
         // ---------------------------------------------------------------------
 
         /// <summary>整屏替换手机界面</summary>
-        public static void Screen(ScreenData screen) => Send(MsgType.Screen, screen);
+        public static void Screen(ScreenData screen)
+        {
+            screen.Lang = IsEnglish ? "en" : "zh";
+            Send(MsgType.Screen, screen);
+        }
 
         /// <summary>
         /// 控件 id → 新值；值是普通数字、字符串或布尔时更新 value，是对象时当作属性补丁。调用方自己控制频率（最多 15Hz）。

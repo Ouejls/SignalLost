@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Reflection;
 using SignalLost.Core.Arm;
+using SignalLost.Core.Narrative;
 using SignalLost.Prototypes.Level1Maintenance;
 using SignalLost.Prototypes.Level2Shaft;
 using SignalLost.Prototypes.PhoneTerminal;
@@ -277,8 +278,16 @@ namespace SignalLost.Prototypes.Level6ArkBurn.Editor
             var originalSmoothing = smoothing.GetValue(tilt);
             var originalKeyboard = level.phoneInput.UsingKeyboard;
             var fixture = new GameObject("SteeringPhysicsValidation").AddComponent<ArkBurnLevel>();
+            // Queue the stage cues on the fixture so this Edit Mode check never starts a persistent audio director.
+            var director = fixture.gameObject.AddComponent<NarrativeDirector>();
+            var activeDirector = typeof(NarrativeDirector).GetField("active", BindingFlags.NonPublic | BindingFlags.Static);
+            var previousDirector = activeDirector.GetValue(null);
             try
             {
+                Invoke(director, "LoadDialogueTable");
+                var lines = (System.Collections.IDictionary)typeof(NarrativeDirector).GetField("entries", Private).GetValue(director);
+                typeof(NarrativeDirector).GetField("current", Private).SetValue(director, lines["SYS_L4_SLEW"]);
+                activeDirector.SetValue(null, director);
                 smoothing.SetValue(tilt, 0f);
                 // Exercise the existing sensor mapping for several natural handset poses.
                 foreach (var neutralPitch in new[] { 0f, 32f, 65f })
@@ -295,6 +304,18 @@ namespace SignalLost.Prototypes.Level6ArkBurn.Editor
                         Check(command.y * forward > .1f && Mathf.Abs(command.x) < .001f, "Forward/back phone gravity must reach the pitch input with independent sign.");
                     }
                 }
+                // A manual zero works immediately even when the phone is pitched and rolled.
+                var grip = new Vector3(-3, 2, -8).normalized * 9.81f;
+                tilt.SetHorizontalReference(grip);
+                Check(tilt.PhoneCalibrated && tilt.PhoneTilt == Vector2.zero, "The current grip must immediately become horizontal.");
+                void Sample(Vector3 g) => typeof(ShaftTilt).GetMethod("OnMotion", Private).Invoke(tilt,
+                    new object[] { new MotionData { Gx = g.x, Gy = g.y, Gz = g.z } });
+                Sample(grip);
+                Check(tilt.PhoneTilt.sqrMagnitude < .001f, "Holding the new reference must command zero thrust.");
+                Sample(grip + Vector3.down * 3f);
+                Check(tilt.PhoneTilt.x > 2f, "Right tilt after re-zeroing must still produce rightward thrust.");
+                Sample(grip + Vector3.up * 3f);
+                Check(tilt.PhoneTilt.x < -2f, "The opposite tilt must supply the counter-thrust.");
                 // The same target must move vertically at all headings, including 90 degrees.
                 foreach (var yaw in new[] { 0f, 90f, 118f })
                 {
@@ -372,6 +393,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn.Editor
             }
             finally
             {
+                activeDirector.SetValue(null, previousDirector);
                 smoothing.SetValue(tilt, originalSmoothing);
                 typeof(ShaftTilt).GetProperty("Deflection").SetValue(tilt, Vector2.zero);
                 typeof(ArkBurnPhoneInput).GetProperty("UsingKeyboard").SetValue(level.phoneInput, originalKeyboard);

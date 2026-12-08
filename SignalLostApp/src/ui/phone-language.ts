@@ -38,6 +38,7 @@ const englishCopy: Record<string, string> = {
 };
 
 let english = true;
+let pairingPreference: boolean | null = null;
 const listeners = new Set<() => void>();
 const subscribe = (listener: () => void) => {
   listeners.add(listener);
@@ -51,6 +52,26 @@ export function selectPhoneLanguage(useEnglish: boolean) {
   if (english === useEnglish) return;
   english = useEnglish;
   listeners.forEach((notify) => notify());
+}
+
+export function choosePairingLanguage(useEnglish: boolean) {
+  pairingPreference = useEnglish;
+  selectPhoneLanguage(useEnglish);
+}
+
+export function pairingLanguage(): 'en' | 'zh' | undefined {
+  if (pairingPreference === null) return undefined;
+  return pairingPreference ? 'en' : 'zh';
+}
+
+/** A choice on the pairing page applies once, when the PC first sends its lobby. */
+export function acceptScreenLanguage(inLobby: boolean, hostEnglish: boolean | null): string | null {
+  const preferred = pairingPreference;
+  pairingPreference = null;
+  if (hostEnglish === null) return null;
+  if (inLobby && preferred !== null && preferred !== hostEnglish) return preferred ? 'language-en' : 'language-zh';
+  selectPhoneLanguage(hostEnglish);
+  return null;
 }
 
 export function usePhoneLanguage() {

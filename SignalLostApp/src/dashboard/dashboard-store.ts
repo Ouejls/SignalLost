@@ -2,6 +2,7 @@
 // 放在组件外面：welcome 之后 screen 往往紧接着到，这时仪表盘组件可能还没挂载。
 
 import { connection } from '../net/connection';
+import { acceptScreenLanguage } from '../ui/phone-language';
 import { isRecord, warnNet, warnOnce } from '../net/net-log';
 import type { LogWidget, ScreenData, SetData, Theme, Widget, WidgetType } from '../net/protocol';
 
@@ -180,7 +181,16 @@ function applySet(prev: DashboardState, d: SetData): DashboardState {
 export function startDashboard(): () => void {
   return connection.subscribe((msg) => {
     if (msg.t === 'welcome') commit(EMPTY);
-    else if (msg.t === 'screen') commit(applyScreen(msg.d));
+    else if (msg.t === 'screen') {
+      const next = applyScreen(msg.d);
+      let hostEnglish: boolean | null = null;
+      if (msg.d.lang === 'en' || msg.d.lang === 'zh') hostEnglish = msg.d.lang === 'en';
+      else if (next.widgets['language-zh']) hostEnglish = true;
+      else if (next.widgets['language-en']) hostEnglish = false;
+      const request = acceptScreenLanguage(next.screen?.id === 'ark-standby', hostEnglish);
+      if (request) connection.send('input', { w: request, v: 1 });
+      commit(next);
+    }
     else if (msg.t === 'set') commit(applySet(state, msg.d));
   });
 }

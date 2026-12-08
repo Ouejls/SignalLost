@@ -4,6 +4,7 @@
 import { Dimensions, PixelRatio, Platform, type AppStateStatus } from 'react-native';
 
 import { hasAmplitudeControl } from '../../modules/vibrator';
+import { pairingLanguage } from '../ui/phone-language';
 import { wsUrl, type Target } from './connect-url';
 import { isRecord, logRecv, logSent, truncate, warnNet, warnOnce } from './net-log';
 import {
@@ -35,7 +36,7 @@ const KNOWN_FIELDS: Partial<Record<PcMessageType, readonly string[]>> = {
   welcome: ['proto', 'motionHz', 'touchHz'],
   error: ['code', 'msg'],
   pong: ['t'],
-  screen: ['id', 'theme', 'widgets', 'touch'],
+  screen: ['id', 'theme', 'widgets', 'touch', 'lang'],
   vibrate: ['preset', 'wave', 'repeat', 'prio', 'stop'],
   haptic: ['base', 'zones'],
   fx: ['kind', 'ms'],
@@ -312,6 +313,7 @@ class Connection {
     this.send('hello', {
       proto: PROTO_VERSION,
       code: target.code,
+      lang: pairingLanguage(),
       // 马达能不能调强度（震动走 modules/vibrator；不能调的手机暂不支持）
       device: { ...device, amplitude: hasAmplitudeControl() },
       screen: { w: Math.round(width * scale), h: Math.round(height * scale) },

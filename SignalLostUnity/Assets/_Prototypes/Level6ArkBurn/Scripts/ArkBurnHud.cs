@@ -25,6 +25,10 @@ namespace SignalLost.Prototypes.Level6ArkBurn
         private MaintenanceTaskBanner taskBanner;
         private ArkBurnInstrument instrument;
         private ArkBurnFlightDemo flightDemo;
+        private RectTransform slewCalibrate;
+        private Text slewCalibrateLabel;
+        private float calibrationMessageUntil;
+        private ExhibitionPage completionPage;
         private bool settingsOpen, connectionOpen, gameplayVisible = true;
         private bool focused, held, flywheelVisible, slewVisible, throttleVisible, showTrim, showGuide, calibratingBefore;
         private string targetName, taskKey, objective, interruption;
@@ -54,6 +58,15 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             BuildInstrument();
             BuildControls();
             flightDemo = ArkBurnFlightDemo.Create(root);
+            slewCalibrate = CoreHud.Plate(root, "CalibrateSlew", new Vector2(.81f, .121f), new Vector2(.975f, .18f));
+            var surface = slewCalibrate.GetComponent<Image>();
+            surface.color = new Color(.07f, .21f, .24f, .96f);
+            surface.raycastTarget = true;
+            var calibrate = slewCalibrate.gameObject.AddComponent<Button>();
+            calibrate.targetGraphic = surface;
+            calibrate.onClick.AddListener(level.RecalibratePhone);
+            slewCalibrateLabel = CoreHud.Label(slewCalibrate, "Label", 23, CoreHud.Cyan, Vector2.zero, Vector2.one);
+            slewCalibrate.gameObject.SetActive(false);
             BuildEndingLayer();
         }
 
@@ -180,6 +193,8 @@ namespace SignalLost.Prototypes.Level6ArkBurn
         public void SetGameplayVisible(bool visible)
         {
             gameplayVisible = visible;
+            slewCalibrate.gameObject.SetActive(false);
+            if (completionPage != null) completionPage.gameObject.SetActive(false);
             core.Header.gameObject.SetActive(visible);
             instrumentRoot.gameObject.SetActive(visible);
             if (visible)
@@ -414,8 +429,25 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             endingSubText.text = subtitle ?? "";
         }
 
+        public void ShowCompletion()
+        {
+            SetEndingTitle(false, "", "", EvaPalette.White);
+            if (completionPage == null) completionPage = ExhibitionPage.Completion(root, level.FinishRun, level.ReturnToLobby != null);
+            completionPage.RefreshLanguage();
+            completionPage.gameObject.SetActive(true);
+        }
+
+        public void ShowCalibrationResult(string message)
+        {
+            slewCalibrateLabel.text = message;
+            calibrationMessageUntil = Time.unscaledTime + 1.5f;
+        }
+
         private void LateUpdate()
         {
+            var showCalibrate = gameplayVisible && level.CurrentStage == ArkBurnLevel.Stage.Slew;
+            if (slewCalibrate.gameObject.activeSelf != showCalibrate) slewCalibrate.gameObject.SetActive(showCalibrate);
+            if (showCalibrate && Time.unscaledTime >= calibrationMessageUntil) slewCalibrateLabel.text = Local("校准手机");
             if (!core.StaffVisible && (settingsOpen || connectionOpen))
             {
                 settingsOpen = connectionOpen = false;

@@ -18,7 +18,7 @@ const TIMEOUT_MS = 6000;
 
 /** 用来发现未知字段（只警告，不影响处理） */
 const KNOWN_FIELDS: Record<PhoneMessageType, readonly string[]> = {
-  hello: ['proto', 'code', 'device', 'screen'],
+  hello: ['proto', 'code', 'device', 'screen', 'lang'],
   motion: ['g', 'r'],
   touch: ['id', 'p', 'x', 'y'],
   input: ['w', 'v'],
