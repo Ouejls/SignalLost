@@ -24,13 +24,21 @@ namespace SignalLost.Core.Arm
 
         public void Reset()
         {
-            Calibrated = Tracking = Grabbing = wasTracking = rollSeeded = false;
+            Calibrated = false;
+            ResetTracking();
+        }
+
+        // A new scene needs a fresh grip and wrist sample, even when the same visitor is still playing.
+        public void ResetTracking()
+        {
+            Tracking = Grabbing = wasTracking = rollSeeded = false;
             stableSince = lostSince = -1;
-            CalibrationProgress = LostFor = 0;
+            CalibrationProgress = Calibrated ? 1f : 0f;
+            LostFor = 0f;
             RollDegrees = unwrappedRoll = 0;
             pendingGrip = false;
             pendingSince = 0;
-            Position = new Vector2(0.5f, 0.5f);
+            if (!Calibrated) Position = new Vector2(0.5f, 0.5f);
         }
         public void Step(HandPointData[] hands, float cameraAspect, float now, float dt)
         {

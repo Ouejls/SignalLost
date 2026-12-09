@@ -7,7 +7,7 @@ import { connection, type LinkState } from '../net/connection';
 import { useLinkState } from '../net/hooks';
 import { loadTarget } from '../net/saved-target';
 import { colors, mono } from '../theme';
-import { connectionReason, selectPhoneLanguage, usePhoneLanguage } from '../ui/phone-language';
+import { choosePairingLanguage, connectionReason, usePhoneLanguage } from '../ui/phone-language';
 import { TextButton } from '../ui/text-button';
 import { useNow } from '../use-now';
 import { QrScanner } from './qr-scanner';
@@ -115,7 +115,10 @@ export function ConnectScreen() {
           <Text style={{ color: colors.dim, fontFamily: mono, fontSize: 11, marginTop: 20 }}>
             {t('将手机和电脑连到同一网络。')}
           </Text>
-          <TextButton label={en ? '中文' : 'English'} onPress={() => selectPhoneLanguage(!en)} />
+          <View style={{ flexDirection: 'row', gap: 8, marginTop: 6 }}>
+            <TextButton label="English" selected={en} primary={en} onPress={() => choosePairingLanguage(true)} />
+            <TextButton label="中文" selected={!en} primary={!en} onPress={() => choosePairingLanguage(false)} />
+          </View>
         </View>
 
         {/* 右栏：扫码和手动输入 */}

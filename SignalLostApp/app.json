@@ -2,13 +2,14 @@
   "expo": {
     "name": "Signal Lost",
     "slug": "SignalLostApp",
-    "version": "1.0.0",
+    "version": "1.0.2",
     "orientation": "landscape",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "backgroundColor": "#e8ebea",
     "android": {
       "package": "com.signallost.terminal",
+      "versionCode": 3,
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -19,7 +20,8 @@
     "plugins": [
       "expo-sqlite",
       ["expo-camera", { "recordAudioAndroid": false }],
-      "./plugins/with-cmake-object-path-max"
+      "./plugins/with-cmake-object-path-max",
+      "./plugins/with-game-websocket"
     ]
   }
 }

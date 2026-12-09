@@ -673,6 +673,14 @@ namespace SignalLost.Prototypes.Level4Eva
 
         private void Enter(Step step)
         {
+            if (step == Step.ArmCalibrate)
+            {
+                if (!Input.HasCarriedHandCalibration) Input.Recalibrate();
+                else if (Input.Ready) step = Step.Knobs;
+                Input.RequireRelease();
+                lastGrip = false;
+                resync = true;
+            }
             var from = Current;
             Current = step;
             StepTime = 0f;
@@ -692,12 +700,6 @@ namespace SignalLost.Prototypes.Level4Eva
                         l3StartAnnounced = true;
                         NarrativeDirector.Play("GND_L3_START");
                     }
-                    break;
-                case Step.ArmCalibrate:
-                    // 在这里才校准手势：之前玩家的右手可能不在摄像头前，提前校准的活动框会偏
-                    Input.Recalibrate();
-                    lastGrip = false;
-                    resync = true;
                     break;
                 case Step.Link:
                     Haptic(VibratePreset.Confirm);

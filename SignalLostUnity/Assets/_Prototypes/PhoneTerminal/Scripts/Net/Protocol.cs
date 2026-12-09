@@ -61,7 +61,7 @@ namespace SignalLost.Prototypes.PhoneTerminal
         /// <summary>手机发来的消息类型 → 已知的 d 字段（用来发现未知字段，只警告）</summary>
         public static readonly Dictionary<string, string[]> PhoneFields = new()
         {
-            [Hello] = new[] { "proto", "code", "device", "screen" },
+            [Hello] = new[] { "proto", "code", "device", "screen", "lang" },
             [Motion] = new[] { "g", "r" },
             [Touch] = new[] { "id", "p", "x", "y" },
             [Input] = new[] { "w", "v" },
@@ -94,6 +94,7 @@ namespace SignalLost.Prototypes.PhoneTerminal
     {
         public int Proto;
         public string Code;
+        public string Lang;
         public DeviceInfo Device;
         public ScreenSize Screen;
 
@@ -189,6 +190,7 @@ namespace SignalLost.Prototypes.PhoneTerminal
     public class ScreenData
     {
         public string Id;
+        public string Lang;
         public string Theme = PhoneTerminal.Theme.Normal;
         public List<Widget> Widgets = new();
         public bool? Touch;

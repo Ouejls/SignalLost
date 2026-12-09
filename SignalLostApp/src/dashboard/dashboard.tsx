@@ -1,10 +1,10 @@
-import { useEffect, useSyncExternalStore } from 'react';
+import { useSyncExternalStore } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useLinkState } from '../net/hooks';
 import type { Widget } from '../net/protocol';
-import { selectPhoneLanguage, usePhoneLanguage } from '../ui/phone-language';
+import { usePhoneLanguage } from '../ui/phone-language';
 import { colors, mono } from '../theme';
 import { getDashboard, subscribeDashboard } from './dashboard-store';
 import { isScrollLocked, subscribeScrollLock } from './scroll-lock';
@@ -71,11 +71,6 @@ export function Dashboard() {
   const insets = useSafeAreaInsets();
   const { screen } = state;
   const { t } = usePhoneLanguage();
-  useEffect(() => {
-    if (screen?.id !== 'ark-standby') return;
-    if (state.widgets['language-zh']) selectPhoneLanguage(true);
-    if (state.widgets['language-en']) selectPhoneLanguage(false);
-  }, [screen, state.widgets]);
   const sides = { paddingLeft: insets.left + 10, paddingRight: insets.right + 10 };
 
   return (

@@ -2028,6 +2028,79 @@ MonoBehaviour:
     m_Localized: Module C
     m_Metadata:
       m_Items: []
+  - m_Id: 476
+    m_Localized: SL-1  /  EARTH ORBIT
+    m_Metadata:
+      m_Items: []
+  - m_Id: 477
+    m_Localized: Connect your phone
+    m_Metadata:
+      m_Items: []
+  - m_Id: 478
+    m_Localized: Open Signal Lost on your phone and tap Scan QR code.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 479
+    m_Localized: PC address
+    m_Metadata:
+      m_Items: []
+  - m_Id: 480
+    m_Localized: Pairing code
+    m_Metadata:
+      m_Items: []
+  - m_Id: 481
+    m_Localized: Waiting for a phone
+    m_Metadata:
+      m_Items: []
+  - m_Id: 482
+    m_Localized: FINAL TRANSMISSION  /  SECOND LIFE
+    m_Metadata:
+      m_Items: []
+  - m_Id: 483
+    m_Localized: Mission complete!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 484
+    m_Localized: The main engine is online. The Ark is on its way. Congratulations,
+      operator.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 485
+    m_Localized: Return to lobby
+    m_Metadata:
+      m_Items: []
+  - m_Id: 486
+    m_Localized: Play again
+    m_Metadata:
+      m_Items: []
+  - m_Id: 487
+    m_Localized: Calibrate phone
+    m_Metadata:
+      m_Items: []
+  - m_Id: 488
+    m_Localized: This grip is now level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 489
+    m_Localized: Waiting for motion. Tap again.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 490
+    m_Localized: Proceed to the Sector 4 shaft
+    m_Metadata:
+      m_Items: []
+  - m_Id: 491
+    m_Localized: Airlock depressurizing. Prepare for EVA.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 492
+    m_Localized: Departure authorized. Proceed to main propulsion control.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 493
+    m_Localized: Impact detected. Proceed to the shaft.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

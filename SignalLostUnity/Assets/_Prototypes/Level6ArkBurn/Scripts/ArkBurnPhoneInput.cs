@@ -44,6 +44,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
         private bool PhoneFresh => Terminal.IsOnline && !Terminal.Instance.PhoneInBackground &&
                                    Time.realtimeSinceStartup - phoneHeardAt < StaleAfter;
         private Vector3 filteredG;
+        private Vector3 latestGravity;
         private bool hasFiltered;
         private float lastMotionAt;
         private float phoneHeardAt = float.NegativeInfinity;
@@ -96,11 +97,23 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             if (tilt != null) tilt.Calibrate();
         }
 
+        public bool TrySetHorizontalReference()
+        {
+            if (!PhoneFresh || !hasFiltered || tilt == null) return false;
+            tilt.SetHorizontalReference(latestGravity);
+            return true;
+        }
+
         /// <summary>阶段 2 的归一化二维倾斜输入（x 右、y 前，范围 -1..1）</summary>
         public Vector2 GetSlewTiltNormalized()
         {
             if (tilt == null || tilt.MaxDeflection <= 0.01f) return Vector2.zero;
-            return Vector2.ClampMagnitude(tilt.Deflection / tilt.MaxDeflection, 1f);
+            var command = Vector2.ClampMagnitude(tilt.Deflection / tilt.MaxDeflection, 1f);
+            // Apply the original noise floor before shaping so tiny intentional corrections still work.
+            if (command.sqrMagnitude <= .004f) return Vector2.zero;
+            if (tilt.ActiveSource != ShaftTilt.Source.Phone) return command;
+            // Ease in around the calibrated grip. Full deflection still gives full counter-thrust.
+            return command * Mathf.Lerp(.25f, 1f, command.magnitude);
         }
 
         private void OnMotion(MotionData m)
@@ -111,6 +124,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             var now = Time.realtimeSinceStartup;
             if (hasFiltered && now - phoneHeardAt >= StaleAfter) Invalidate();
             phoneHeardAt = now;
+            latestGravity = g;
             var dt = hasFiltered ? Mathf.Clamp(now - lastMotionAt, 0f, 0.5f) : 0f;
             lastMotionAt = now;
 

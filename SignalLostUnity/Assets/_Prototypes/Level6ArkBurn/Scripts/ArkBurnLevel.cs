@@ -88,7 +88,10 @@ namespace SignalLost.Prototypes.Level6ArkBurn
 
         public Stage CurrentStage { get; private set; }
         public System.Action ReturnToLobby { get; set; }
-        private bool throttlePickup, leftDetent, finalTitleShown;
+        private bool throttlePickup, leftDetent, finalTitleShown, completionPageShown, leavingCompletion;
+        private const string CalibrateWidget = "calibrate-slew";
+        private const string ReturnWidget = "finish-run";
+        private const float CompletionPageAt = 6f;
         private float resumeLeverAt = -1f;
 
         private const string OriginTitle = "SIGNAL LOST";
@@ -138,6 +141,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
         private bool recoilFlipped;
         private float lastBurnVibAt = -10f;
         private float phoneSetAt;
+        private float restoreSlewStatusAt;
         private int lastSentThrustPct = -1;
 
         private float endingTimer;
@@ -157,11 +161,13 @@ namespace SignalLost.Prototypes.Level6ArkBurn
         private void OnEnable()
         {
             Terminal.Connected += PushPhoneScreen;
+            Terminal.InputReceived += OnPhoneButton;
             if (phoneInput != null) phoneInput.Interrupted += PhoneInterrupted;
         }
         private void OnDisable()
         {
             Terminal.Connected -= PushPhoneScreen;
+            Terminal.InputReceived -= OnPhoneButton;
             if (phoneInput != null) phoneInput.Interrupted -= PhoneInterrupted;
             Terminal.StopVibration();
         }
@@ -193,8 +199,35 @@ namespace SignalLost.Prototypes.Level6ArkBurn
 
         public void RecalibratePhone()
         {
+            if (CurrentStage == Stage.Slew)
+            {
+                bool captured = phoneInput != null && phoneInput.TrySetHorizontalReference();
+                var message = captured ? Local("已将当前握姿设为水平") : Local("等待手机姿态，请稍后再点");
+                hud?.ShowCalibrationResult(message);
+                if (Terminal.IsOnline)
+                {
+                    Terminal.Set("status", message);
+                    restoreSlewStatusAt = Time.unscaledTime + 1.5f;
+                }
+                return;
+            }
             phoneInput?.CalibrateSlew();
             ShowToast(Local("手机倾斜中立姿态已重新校准"), EvaPalette.Info);
+        }
+
+        private void OnPhoneButton(InputData input)
+        {
+            if (!input.IsPress) return;
+            if (input.Widget == CalibrateWidget && CurrentStage == Stage.Slew) RecalibratePhone();
+            else if (input.Widget == ReturnWidget && CurrentStage == Stage.EndingTitle && completionPageShown) FinishRun();
+        }
+
+        public void FinishRun()
+        {
+            if (CurrentStage != Stage.EndingTitle || !completionPageShown || leavingCompletion) return;
+            leavingCompletion = true;
+            if (ReturnToLobby != null) ReturnToLobby();
+            else Restart();
         }
 
         public void Restart()
@@ -240,7 +273,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             lastSentThrustPct = -1;
             endingTimer = 0f;
             prevGrab = false;
-            throttlePickup = leftDetent = finalTitleShown = false;
+            throttlePickup = leftDetent = finalTitleShown = completionPageShown = leavingCompletion = false;
 
             visuals?.ResetVisuals();
             sounds?.RestoreAudio();
@@ -259,6 +292,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
         private void EnterStage(Stage next)
         {
             CurrentStage = next;
+            restoreSlewStatusAt = 0f;
             stageAge = 0f;
             if (next != Stage.ThrottleMaxQ) throttlePickup = false;
             resumeLeverAt = -1f;
@@ -396,6 +430,11 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             stageAge += dt;
 
             HandleHotkeys();
+            if (restoreSlewStatusAt > 0f && Time.unscaledTime >= restoreSlewStatusAt)
+            {
+                restoreSlewStatusAt = 0f;
+                if (Terminal.IsOnline) Terminal.Set("status", Local("轻推加速 · 提前反打刹停"));
+            }
             visuals?.UpdateTruss(dt);
             hud?.UpdateStatusPanels(arm, phoneInput);
 
@@ -431,8 +470,8 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             if (k == null) return;
             var shift = k.leftShiftKey.isPressed || k.rightShiftKey.isPressed;
 
-            if (CurrentStage == Stage.EndingTitle && finalTitleShown && k.enterKey.wasPressedThisFrame && ReturnToLobby != null)
-            { ReturnToLobby(); return; }
+            if (CurrentStage == Stage.EndingTitle && completionPageShown && k.enterKey.wasPressedThisFrame)
+            { FinishRun(); return; }
             if (k.rKey.wasPressedThisFrame) { Restart(); return; }
             if (k.tabKey.wasPressedThisFrame && arm != null)
             {
@@ -665,8 +704,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             }
             else
             {
-                if (tiltNorm.sqrMagnitude > 0.004f)
-                    stationAngularVel += tiltNorm * slewTorqueAccel * dt;
+                stationAngularVel += tiltNorm * slewTorqueAccel * dt;
 
                 stationAngularVel = Vector2.ClampMagnitude(stationAngularVel, 28f);
             }
@@ -741,7 +779,8 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             float thrust = blowoutCooldownTimer > 0f ? 0f : Mathf.Clamp01(tiltNorm.magnitude);
             StationAudio.Drive(StationCue.Thruster, thrust * .43f, .83f + thrust * .39f, tiltNorm.x * .50f);
             StationAudio.Drive(StationCue.Flywheel, Mathf.Clamp01(speed / 35f) * .23f, .72f + Mathf.Clamp01(speed / 42f) * .37f);
-            hud?.SetSlewHud(true, errVec.normalized, errDeg, speed, lock01, stressLoad01, blowoutCooldownTimer > 0f, effTolerance, effMaxSpeed);
+            hud?.SetSlewHud(true, errVec.normalized, errDeg, speed, lock01, stressLoad01,
+                blowoutCooldownTimer > 0f, effTolerance, effMaxSpeed, stationAngularVel);
             hud?.SetScreenFx(0.09f + stressLoad01 * 0.12f, 0f, 0f);
 
             if (stageAge >= 14f)
@@ -1193,7 +1232,14 @@ namespace SignalLost.Prototypes.Level6ArkBurn
                     StationAudio.EndTexture(StationCue.Reply, .40f);
                     Terminal.Set("status", FinalTitle);
                 }
-                hud?.SetEndingTitle(true, FinalTitle, ReturnToLobby != null ? Local("按 Enter 回到大厅，开始下一轮") : Local("按 R 重新试玩终局"), EvaPalette.Info);
+                if (endingTimer < CompletionPageAt)
+                    hud?.SetEndingTitle(true, FinalTitle, "", EvaPalette.Info);
+                else if (!completionPageShown)
+                {
+                    completionPageShown = true;
+                    hud?.ShowCompletion();
+                    PushPhoneScreen();
+                }
             }
         }
 
@@ -1294,6 +1340,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
                         {
                             Widget.Text("status", Local("整站真空转向 · 阶段 2/3"), Local("轻推加速 · 提前反打刹停"), span: 3),
                             Widget.Led("led", Local("应力"), "blink"),
+                            Widget.Button(CalibrateWidget, Local("校准手机"), span: 4),
                         },
                     });
                     break;
@@ -1371,6 +1418,18 @@ namespace SignalLost.Prototypes.Level6ArkBurn
                     });
                     break;
                 case Stage.EndingTitle:
+                    if (completionPageShown)
+                    {
+                        Terminal.Screen(new ScreenData
+                        {
+                            Id = "ark_complete", Theme = Theme.Normal,
+                            Widgets = {
+                                Widget.Text("status", "SECOND LIFE", Local("恭喜通关！"), 4),
+                                Widget.Button(ReturnWidget, ReturnToLobby != null ? Local("返回大厅") : Local("再玩一次"), 4)
+                            }
+                        });
+                        break;
+                    }
                     Terminal.Screen(new ScreenData
                     {
                         Id = "ark_lost",

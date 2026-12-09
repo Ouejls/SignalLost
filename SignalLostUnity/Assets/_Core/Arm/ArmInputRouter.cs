@@ -26,7 +26,9 @@ namespace SignalLost.Core.Arm
         public event Action SourceChanged;
         public Func<Vector2, Vector2> MousePositionMapper;
         public HandInputFilter HandFilter => hand;
-        private readonly HandInputFilter hand = new();
+        private HandInputFilter hand = new();
+        private bool usingExhibitionHand, calibratedOnEntry;
+        public bool HasCarriedHandCalibration => calibratedOnEntry && hand.Calibrated;
         private Vector2 phonePosition = new(0.5f, 0.5f);
         private int touchId = -1;
         private bool phoneGrab, phoneRollSeeded, forceRelease;
@@ -49,6 +51,15 @@ namespace SignalLost.Core.Arm
             Terminal.LifecycleChanged -= OnLifecycle;
             Terminal.Connected -= OnPhoneConnected;
         }
+        public void UseExhibitionHand(HandInputFilter runHand)
+        {
+            hand = runHand;
+            usingExhibitionHand = true;
+            calibratedOnEntry = hand.Calibrated;
+            hand.ResetTracking();
+            forceRelease = true;
+        }
+
         public void SelectSource(InputSource value)
         {
             if (source == value) return;
@@ -56,7 +67,11 @@ namespace SignalLost.Core.Arm
             Grabbing = phoneGrab = false;
             touchId = -1;
             forceRelease = true;
-            if (value == InputSource.Hand) hand.Reset();
+            if (value == InputSource.Hand)
+            {
+                if (usingExhibitionHand) hand.ResetTracking();
+                else hand.Reset();
+            }
             SourceChanged?.Invoke();
         }
         public void Recalibrate()

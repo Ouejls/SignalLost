@@ -7,11 +7,13 @@ export function TextButton({
   label,
   onPress,
   primary,
+  selected,
   disabled,
 }: {
   label: string;
   onPress: () => void;
   primary?: boolean;
+  selected?: boolean;
   disabled?: boolean;
 }) {
   return (
@@ -19,6 +21,7 @@ export function TextButton({
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
+      accessibilityState={{ disabled: !!disabled, selected }}
       style={({ pressed }) => ({
         minHeight: 44,
         paddingHorizontal: 20,

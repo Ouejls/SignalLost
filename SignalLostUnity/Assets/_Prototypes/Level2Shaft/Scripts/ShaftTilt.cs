@@ -92,6 +92,16 @@ namespace SignalLost.Prototypes.Level2Shaft
             PhoneTilt = Vector2.zero;
         }
 
+        /// <summary>Use a fresh phone gravity sample as zero for both steering axes.</summary>
+        public void SetHorizontalReference(Vector3 gravity)
+        {
+            filtered = gravity;
+            hasFiltered = true;
+            PhoneTilt = phoneDeflection = Vector2.zero;
+            if (ActiveSource == Source.Phone) Deflection = Vector2.zero;
+            SetNeutral(gravity.normalized);
+        }
+
         /// <summary>自动测试：f(秒) → 重力偏转（度，x 右 y 前）；传 null 取消</summary>
         public void SetAutopilot(Func<float, Vector2> f)
         {

@@ -30,6 +30,7 @@ export type Vec3 = [number, number, number];
 export interface HelloData {
   proto: number;
   code: string;
+  lang?: 'en' | 'zh';
   device: {
     model: string;
     os: string;
@@ -126,6 +127,7 @@ export type Theme = 'normal' | 'alert' | 'dark';
  */
 export interface ScreenData {
   id: string;
+  lang?: 'en' | 'zh';
   theme: Theme;
   widgets: Widget[];
   touch?: boolean;
