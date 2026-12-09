@@ -118,7 +118,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn.Editor
                 Check(instrument.DisplayedReading.Fill == 1, "Automatic release must retain green completion.");
 
                 Stage(ArkBurnLevel.Stage.Slew);
-                hud.SetSlewHud(true, new Vector2(1, .1f).normalized, 30, 12.3f, 0, .55f, false, 12, 6);
+                hud.SetSlewHud(true, new Vector2(1, .1f).normalized, 30, 12.3f, 0, .55f, false, 12, 6, Vector2.left * 12.3f);
                 hud.SetFlightDemo(ArkBurnLevel.Stage.Slew, 7);
                 Draw("04-slew");
                 Check(instrument.DisplayedReading.HalfSeparation == 0, "Only flywheel mode widens the arcs.");
@@ -128,8 +128,23 @@ namespace SignalLost.Prototypes.Level6ArkBurn.Editor
                 var load = instrument.materialForRendering.GetVector("_InnerLoad");
                 Check(load.x == 1 && Mathf.Abs(load.y - .55f) < .001f, "The inner arcs must receive actual load.");
                 Check(root.Find("EscapeDirection").gameObject.activeSelf, "Direction guide must show outside the real tolerance.");
+                var map = root.Find("SteeringMap");
+                string MapText(string child) => map.Find(child).GetComponent<Text>().text;
+                Check(map.gameObject.activeSelf && MapText("TurnValue") == "向左" && MapText("TargetValue") == "向右",
+                    "A coasting station can turn away from its target; the two markers must be independent.");
+                SignalLost.Core.UI.ExhibitLanguage.Select(true);
+                hud.SetHeader("", 0);
+                hud.SetFlightDemo(ArkBurnLevel.Stage.Slew, 7);
+                Draw("04b-slew-en");
+                Check(MapText("Title") == "Steering guide" && MapText("TurnValue") == "Left" && MapText("TargetValue") == "Right",
+                    "Switching language during steering must refresh the visible map.");
+                Capture(camera, Path.Combine(output, "04c-slew-en-720.png"), 1280, 720);
+                SignalLost.Core.UI.ExhibitLanguage.Select(false);
+                hud.SetHeader("", 0);
+                hud.SetFlightDemo(ArkBurnLevel.Stage.Slew, 7);
                 hud.SetSlewHud(true, Vector2.right, 11, 5, .5f, .3f, false, 12, 6);
                 Draw("05-locking");
+                Check(MapText("TargetValue") == "已入窗", "The marker must use the actual assisted angle tolerance.");
                 Check(instrument.DisplayedReading.Fill == .5f && !root.Find("EscapeDirection").gameObject.activeSelf, "Lock fill and arrow use the actual assisted window.");
                 hud.SetSlewHud(true, Vector2.right, 5, 7, 0, 1, true, 12, 6);
                 Draw("06-overload");
@@ -231,6 +246,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn.Editor
                 Check(root.Find("InputInterrupted").gameObject.activeSelf, "Interrupted input must be readable.");
                 Stage(ArkBurnLevel.Stage.SilenceBeat);
                 hud.SetGameplayVisible(false);
+                Check(!map.gameObject.activeSelf, "The steering map must leave the screen with its flight stage.");
                 Check(instrument.gameObject.activeSelf && instrument.DisplayedReading.Fill == 1, "The existing silence must show the final full thrust feedback.");
                 Capture(camera, Path.Combine(output, "14a-full-thrust-red.png"), 1920, 1080, pixels =>
                 {
@@ -289,6 +305,34 @@ namespace SignalLost.Prototypes.Level6ArkBurn.Editor
                 typeof(NarrativeDirector).GetField("current", Private).SetValue(director, lines["SYS_L4_SLEW"]);
                 activeDirector.SetValue(null, director);
                 smoothing.SetValue(tilt, 0f);
+                var source = typeof(ShaftTilt).GetProperty("ActiveSource");
+                var deflection = typeof(ShaftTilt).GetProperty("Deflection");
+                var previousSource = tilt.ActiveSource;
+                var previousDeflection = tilt.Deflection;
+                try
+                {
+                    source.SetValue(tilt, ShaftTilt.Source.Phone);
+                    Vector2 Command(Vector2 degrees)
+                    {
+                        deflection.SetValue(tilt, tilt.MapTilt(degrees));
+                        return level.phoneInput.GetSlewTiltNormalized();
+                    }
+                    var small = Command(Vector2.right * 10);
+                    var diagonal = new Vector2(-1, 1).normalized;
+                    Check(Command(Vector2.right * 4) == Vector2.zero && small.x > .11f && small.x < .12f,
+                        "At 10 degrees the phone must request about 11.5% thrust; idle grip noise must be silent.");
+                    Check(Vector2.Distance(Command(diagonal * 10), diagonal * small.x) < .0001f &&
+                          Vector2.Distance(Command(Vector2.left * 10), -small) < .0001f,
+                        "Fine corrections must be symmetric along every axis.");
+                    Check(Vector2.Distance(Command(diagonal * 30), diagonal) < .0001f, "Full reverse thrust must remain available.");
+                    source.SetValue(tilt, ShaftTilt.Source.Keyboard);
+                    Check(Mathf.Abs(Command(Vector2.right * 10).x - 7f / 27f) < .0001f, "Keyboard input keeps its original linear response.");
+                }
+                finally
+                {
+                    source.SetValue(tilt, previousSource);
+                    deflection.SetValue(tilt, previousDeflection);
+                }
                 // Exercise the existing sensor mapping for several natural handset poses.
                 foreach (var neutralPitch in new[] { 0f, 32f, 65f })
                 {

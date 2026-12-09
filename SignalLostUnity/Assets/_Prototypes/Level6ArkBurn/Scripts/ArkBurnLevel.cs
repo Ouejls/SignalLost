@@ -704,8 +704,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             }
             else
             {
-                if (tiltNorm.sqrMagnitude > 0.004f)
-                    stationAngularVel += tiltNorm * slewTorqueAccel * dt;
+                stationAngularVel += tiltNorm * slewTorqueAccel * dt;
 
                 stationAngularVel = Vector2.ClampMagnitude(stationAngularVel, 28f);
             }
@@ -780,7 +779,8 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             float thrust = blowoutCooldownTimer > 0f ? 0f : Mathf.Clamp01(tiltNorm.magnitude);
             StationAudio.Drive(StationCue.Thruster, thrust * .43f, .83f + thrust * .39f, tiltNorm.x * .50f);
             StationAudio.Drive(StationCue.Flywheel, Mathf.Clamp01(speed / 35f) * .23f, .72f + Mathf.Clamp01(speed / 42f) * .37f);
-            hud?.SetSlewHud(true, errVec.normalized, errDeg, speed, lock01, stressLoad01, blowoutCooldownTimer > 0f, effTolerance, effMaxSpeed);
+            hud?.SetSlewHud(true, errVec.normalized, errDeg, speed, lock01, stressLoad01,
+                blowoutCooldownTimer > 0f, effTolerance, effMaxSpeed, stationAngularVel);
             hud?.SetScreenFx(0.09f + stressLoad01 * 0.12f, 0f, 0f);
 
             if (stageAge >= 14f)

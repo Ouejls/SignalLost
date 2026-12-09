@@ -108,7 +108,12 @@ namespace SignalLost.Prototypes.Level6ArkBurn
         public Vector2 GetSlewTiltNormalized()
         {
             if (tilt == null || tilt.MaxDeflection <= 0.01f) return Vector2.zero;
-            return Vector2.ClampMagnitude(tilt.Deflection / tilt.MaxDeflection, 1f);
+            var command = Vector2.ClampMagnitude(tilt.Deflection / tilt.MaxDeflection, 1f);
+            // Apply the original noise floor before shaping so tiny intentional corrections still work.
+            if (command.sqrMagnitude <= .004f) return Vector2.zero;
+            if (tilt.ActiveSource != ShaftTilt.Source.Phone) return command;
+            // Ease in around the calibrated grip. Full deflection still gives full counter-thrust.
+            return command * Mathf.Lerp(.25f, 1f, command.magnitude);
         }
 
         private void OnMotion(MotionData m)

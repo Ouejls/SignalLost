@@ -25,6 +25,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
         private MaintenanceTaskBanner taskBanner;
         private ArkBurnInstrument instrument;
         private ArkBurnFlightDemo flightDemo;
+        private ArkBurnSteeringMap steeringMap;
         private RectTransform slewCalibrate;
         private Text slewCalibrateLabel;
         private float calibrationMessageUntil;
@@ -36,6 +37,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
         private float tolerance, maxLockSpeed, completionUntil, calibrationUntil;
         private bool cooldown, engaged, waitingPin;
         private Vector2 escapeDirection;
+        private Vector2 angularVelocity;
         private ArkBurnInstrument.Reading completion;
         private RawImage noiseOverlay;
         private Texture2D noiseTexture;
@@ -58,6 +60,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             BuildInstrument();
             BuildControls();
             flightDemo = ArkBurnFlightDemo.Create(root);
+            steeringMap = ArkBurnSteeringMap.Create(root);
             slewCalibrate = CoreHud.Plate(root, "CalibrateSlew", new Vector2(.81f, .121f), new Vector2(.975f, .18f));
             var surface = slewCalibrate.GetComponent<Image>();
             surface.color = new Color(.07f, .21f, .24f, .96f);
@@ -193,6 +196,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn
         public void SetGameplayVisible(bool visible)
         {
             gameplayVisible = visible;
+            steeringMap.gameObject.SetActive(false);
             slewCalibrate.gameObject.SetActive(false);
             if (completionPage != null) completionPage.gameObject.SetActive(false);
             core.Header.gameObject.SetActive(visible);
@@ -264,11 +268,13 @@ namespace SignalLost.Prototypes.Level6ArkBurn
         }
 
         public void SetSlewHud(bool visible, Vector2 dirToEscape, float angleErrorDeg, float speed,
-            float lockProgress01, float stressLoad01, bool blowoutCooldown, float lockTolerance = 8.5f, float lockMaxSpeed = 4.2f)
+            float lockProgress01, float stressLoad01, bool blowoutCooldown, float lockTolerance = 8.5f,
+            float lockMaxSpeed = 4.2f, Vector2 angularVelocityDegPerSec = default)
         {
             slewVisible = visible;
             if (!visible) return;
             escapeDirection = dirToEscape;
+            angularVelocity = angularVelocityDegPerSec;
             angleError = angleErrorDeg;
             angularSpeed = speed;
             lockProgress = lockProgress01;
@@ -477,6 +483,9 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             }
             instrument.Present(value, Time.unscaledDeltaTime);
             var liveSlew = slewVisible && !calibrationVisible && Time.unscaledTime >= completionUntil;
+            var showMap = liveSlew && level.CurrentStage == ArkBurnLevel.Stage.Slew;
+            if (steeringMap.gameObject.activeSelf != showMap) steeringMap.gameObject.SetActive(showMap);
+            if (showMap) steeringMap.Present(angularVelocity, escapeDirection * angleError, tolerance);
             var trimming = throttleVisible && showTrim && !calibrationVisible;
             var arrow = liveSlew && angleError > tolerance && escapeDirection.sqrMagnitude > .0001f;
             SyncAuxiliaryVisibility(trimming, throttleVisible && showGuide && !calibrationVisible && string.IsNullOrEmpty(interruption), arrow);
