@@ -22,6 +22,7 @@ namespace SignalLost.Prototypes.ProtoB
         public const string Exhibition = "Assets/_Prototypes/protoBplayTesting/ArkExhibition.unity";
         public const string Finale = "Assets/_Prototypes/Level6ArkBurn/Level6ArkBurn.unity";
         private bool exhibition, changingScene;
+        private readonly HandInputFilter exhibitionHand = new();
         private ArmInputRouter currentArm;
         private ArmInputRouter.InputSource armSource, lastMobileArm;
         private Coroutine pendingTransition;
@@ -51,8 +52,7 @@ namespace SignalLost.Prototypes.ProtoB
                         if (exhibition) PlayCutscene(CutsceneId.CorridorImpact, Shaft);
                         else Load(Shaft);
                     };
-                    currentArm = maintenance.Input;
-                    if (exhibition) currentArm.SourceChanged += RememberArm;
+                    if (exhibition) BindExhibitionArm(maintenance.Input);
                     break;
                 case Shaft:
                     var shaft = FindFirstObjectByType<ShaftLevel>();
@@ -72,9 +72,8 @@ namespace SignalLost.Prototypes.ProtoB
                     if (exhibition)
                     {
                         eva.Exhibition = true;
-                        currentArm = eva.Input;
-                        currentArm.SelectSource(armSource);
-                        currentArm.SourceChanged += RememberArm;
+                        eva.Input.SelectSource(armSource);
+                        BindExhibitionArm(eva.Input);
                         eva.Completed += () => StartTransitionAfterVoice("SYS_L3_DONE", 2.4f, 6.0f, () => PlayCutscene(CutsceneId.RedAlertDeparture, Finale));
                     }
                     else eva.RestartPlaytest = StartRound;
@@ -84,12 +83,21 @@ namespace SignalLost.Prototypes.ProtoB
                 case Finale when exhibition:
                     var finale = FindFirstObjectByType<ArkBurnLevel>();
                     finale.arm.SelectSource(armSource);
+                    BindExhibitionArm(finale.arm);
                     finale.ReturnToLobby = ReturnToLobby;
                     break;
                 default:
                     Destroy(gameObject);
                     break;
             }
+        }
+
+        private void BindExhibitionArm(ArmInputRouter arm)
+        {
+            currentArm = arm;
+            arm.UseExhibitionHand(exhibitionHand);
+            RememberArm();
+            arm.SourceChanged += RememberArm;
         }
 
         private void RememberArm()

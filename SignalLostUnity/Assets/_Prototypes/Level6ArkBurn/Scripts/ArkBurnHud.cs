@@ -20,12 +20,12 @@ namespace SignalLost.Prototypes.Level6ArkBurn
         private Image trimDot;
         private const float TrimWidth = 760f;
         private const float TrimHeight = 44f;
-        private RectTransform trimZone, direction;
+        private RectTransform trimZone;
         private ArkBurnPhoneGuideGraphic phoneGuide;
         private MaintenanceTaskBanner taskBanner;
         private ArkBurnInstrument instrument;
         private ArkBurnFlightDemo flightDemo;
-        private ArkBurnSteeringMap steeringMap;
+        private ArkBurnDirectionGraphic steeringDirections;
         private RectTransform slewCalibrate;
         private Text slewCalibrateLabel;
         private float calibrationMessageUntil;
@@ -60,7 +60,6 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             BuildInstrument();
             BuildControls();
             flightDemo = ArkBurnFlightDemo.Create(root);
-            steeringMap = ArkBurnSteeringMap.Create(root);
             slewCalibrate = CoreHud.Plate(root, "CalibrateSlew", new Vector2(.81f, .121f), new Vector2(.975f, .18f));
             var surface = slewCalibrate.GetComponent<Image>();
             surface.color = new Color(.07f, .21f, .24f, .96f);
@@ -117,10 +116,10 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             trimZone.GetComponent<Image>().color = new Color(.4f, 1, .55f, .32f);
             trimDot = Panel(trimLane, "ActualTrim", new Vector2(.5f, .5f), Vector2.zero, new Vector2(10, 64)).GetComponent<Image>();
             trimText = InstrumentLabel(root, "TrimLabel", new Vector2(0, 291), new Vector2(800, 38));
-            direction = Node(root, "EscapeDirection", Vector2.zero, new Vector2(48, 52));
-            var arrow = direction.gameObject.AddComponent<ArkBurnDirectionGraphic>();
-            arrow.raycastTarget = false;
-            arrow.color = MaintenanceHud.Cyan;
+            var directions = Node(root, "SteeringDirections", Vector2.zero, new Vector2(400, 400));
+            steeringDirections = directions.gameObject.AddComponent<ArkBurnDirectionGraphic>();
+            steeringDirections.raycastTarget = false;
+            directions.gameObject.SetActive(false);
             guideRoot = Node(root, "PhonePickupGuide", new Vector2(0, -320), new Vector2(190, 115));
             guideRoot.gameObject.AddComponent<CanvasRenderer>();
             phoneGuide = guideRoot.gameObject.AddComponent<ArkBurnPhoneGuideGraphic>();
@@ -196,7 +195,6 @@ namespace SignalLost.Prototypes.Level6ArkBurn
         public void SetGameplayVisible(bool visible)
         {
             gameplayVisible = visible;
-            steeringMap.gameObject.SetActive(false);
             slewCalibrate.gameObject.SetActive(false);
             if (completionPage != null) completionPage.gameObject.SetActive(false);
             core.Header.gameObject.SetActive(visible);
@@ -392,12 +390,12 @@ namespace SignalLost.Prototypes.Level6ArkBurn
             };
         }
 
-        private void SyncAuxiliaryVisibility(bool trimming, bool guide, bool arrow)
+        private void SyncAuxiliaryVisibility(bool trimming, bool guide, bool showSteering)
         {
             trimLane.gameObject.SetActive(trimming);
             trimText.gameObject.SetActive(trimming);
             guideRoot.gameObject.SetActive(guide);
-            direction.gameObject.SetActive(arrow);
+            steeringDirections.gameObject.SetActive(showSteering);
         }
 
         public void SetScreenFx(float noiseAlpha, float flashAlpha, float blackAlpha)
@@ -482,18 +480,12 @@ namespace SignalLost.Prototypes.Level6ArkBurn
                 value.HalfSeparation = 0;
             }
             instrument.Present(value, Time.unscaledDeltaTime);
-            var liveSlew = slewVisible && !calibrationVisible && Time.unscaledTime >= completionUntil;
-            var showMap = liveSlew && level.CurrentStage == ArkBurnLevel.Stage.Slew;
-            if (steeringMap.gameObject.activeSelf != showMap) steeringMap.gameObject.SetActive(showMap);
-            if (showMap) steeringMap.Present(angularVelocity, escapeDirection * angleError, tolerance);
+            var liveSlew = slewVisible && level.CurrentStage == ArkBurnLevel.Stage.Slew &&
+                !calibrationVisible && Time.unscaledTime >= completionUntil;
             var trimming = throttleVisible && showTrim && !calibrationVisible;
-            var arrow = liveSlew && angleError > tolerance && escapeDirection.sqrMagnitude > .0001f;
-            SyncAuxiliaryVisibility(trimming, throttleVisible && showGuide && !calibrationVisible && string.IsNullOrEmpty(interruption), arrow);
-            if (arrow)
-            {
-                direction.anchoredPosition = escapeDirection.normalized * 170;
-                direction.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(escapeDirection.y, escapeDirection.x) * Mathf.Rad2Deg - 90);
-            }
+            SyncAuxiliaryVisibility(trimming, throttleVisible && showGuide && !calibrationVisible && string.IsNullOrEmpty(interruption), liveSlew);
+            if (liveSlew)
+                steeringDirections.Present(angularVelocity, angleError > tolerance ? escapeDirection : Vector2.zero);
             if (trimming)
             {
                 // Fixed scale: the visible green zone is exactly the simulation's effective tolerance.

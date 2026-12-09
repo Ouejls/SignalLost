@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Reflection;
 using SignalLost.Core.Arm;
+using SignalLost.Core.UI;
 using SignalLost.Core.Narrative;
 using SignalLost.Prototypes.Level1Maintenance;
 using SignalLost.Prototypes.Level2Shaft;
@@ -127,25 +128,31 @@ namespace SignalLost.Prototypes.Level6ArkBurn.Editor
                 Check(root.Find("StructuralLoad") == null && root.Find("StructuralLoadLabel") == null, "Structural load must use the inner arcs, not a separate bar.");
                 var load = instrument.materialForRendering.GetVector("_InnerLoad");
                 Check(load.x == 1 && Mathf.Abs(load.y - .55f) < .001f, "The inner arcs must receive actual load.");
-                Check(root.Find("EscapeDirection").gameObject.activeSelf, "Direction guide must show outside the real tolerance.");
-                var map = root.Find("SteeringMap");
-                string MapText(string child) => map.Find(child).GetComponent<Text>().text;
-                Check(map.gameObject.activeSelf && MapText("TurnValue") == "向左" && MapText("TargetValue") == "向右",
-                    "A coasting station can turn away from its target; the two markers must be independent.");
+                var directions = root.Find("SteeringDirections").GetComponent<ArkBurnDirectionGraphic>();
+                Check(root.Find("SteeringMap") == null && root.Find("EscapeDirection") == null &&
+                    directions.rectTransform.anchoredPosition == Vector2.zero && !directions.raycastTarget,
+                    "Only the two centered, non-interactive steering symbols belong on the HUD.");
+                Check(MarkerBounds(directions, CoreHud.Cyan) is Bounds left && left.min.x < -30 && Mathf.Abs(left.max.x) < .01f &&
+                    MarkerBounds(directions, CoreHud.Amber) is Bounds right && right.center.x > 160 && right.center.y > 10,
+                    "Opposite bearings must show a leftward motion arrow and an independent target to the right.");
                 SignalLost.Core.UI.ExhibitLanguage.Select(true);
                 hud.SetHeader("", 0);
                 hud.SetFlightDemo(ArkBurnLevel.Stage.Slew, 7);
+                hud.SetSlewHud(true, new Vector2(-1, -.25f).normalized, 30, 12.3f, 0, .55f, false, 12, 6, new Vector2(1, 1).normalized * 12.3f);
                 Draw("04b-slew-en");
-                Check(MapText("Title") == "Steering guide" && MapText("TurnValue") == "Left" && MapText("TargetValue") == "Right",
-                    "Switching language during steering must refresh the visible map.");
+                Check(banner.DisplayedText == "Tilt the phone to align the Ark with its target heading." &&
+                    MarkerBounds(directions, CoreHud.Cyan) is Bounds upRight && upRight.max.x > 20 && upRight.max.y > 20 &&
+                    MarkerBounds(directions, CoreHud.Amber) is Bounds downLeft && downLeft.center.x < -160 && downLeft.center.y < -35,
+                    "English uses the same screen axes for velocity and target as Chinese.");
                 Capture(camera, Path.Combine(output, "04c-slew-en-720.png"), 1280, 720);
                 SignalLost.Core.UI.ExhibitLanguage.Select(false);
                 hud.SetHeader("", 0);
                 hud.SetFlightDemo(ArkBurnLevel.Stage.Slew, 7);
-                hud.SetSlewHud(true, Vector2.right, 11, 5, .5f, .3f, false, 12, 6);
+                hud.SetSlewHud(true, Vector2.right, 11, 5, .5f, .3f, false, 12, 6, Vector2.down * 5);
                 Draw("05-locking");
-                Check(MapText("TargetValue") == "已入窗", "The marker must use the actual assisted angle tolerance.");
-                Check(instrument.DisplayedReading.Fill == .5f && !root.Find("EscapeDirection").gameObject.activeSelf, "Lock fill and arrow use the actual assisted window.");
+                Check(instrument.DisplayedReading.Fill == .5f && !MarkerBounds(directions, CoreHud.Amber).HasValue &&
+                    MarkerBounds(directions, CoreHud.Cyan) is Bounds down && down.min.y < -20,
+                    "Entering the assisted lock window clears the target cue while real motion remains visible.");
                 hud.SetSlewHud(true, Vector2.right, 5, 7, 0, 1, true, 12, 6);
                 Draw("06-overload");
                 Check(instrument.DisplayedReading.Cooling && instrument.DisplayedReading.Caption.Contains("冷却"), "Overload must remain explicit.");
@@ -166,6 +173,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn.Editor
                 }, () => instrument.canvasRenderer.GetMaterial().SetVector("_Alarm", new Vector4(1, ArkBurnInstrument.AlarmBrightness(.2f), 0, 0)));
                 hud.SetSlewHud(true, Vector2.right, 1, 0, 1, .1f, false, 12, 6);
                 Draw("06b-locked");
+                Check(!MarkerBounds(directions, CoreHud.Cyan).HasValue, "A stationary Ark must not indicate motion.");
                 Check(instrument.DisplayedReading.Fill == 1, "Completed lock must retain a full instrument.");
 
                 Stage(ArkBurnLevel.Stage.SafetyLatch);
@@ -246,7 +254,7 @@ namespace SignalLost.Prototypes.Level6ArkBurn.Editor
                 Check(root.Find("InputInterrupted").gameObject.activeSelf, "Interrupted input must be readable.");
                 Stage(ArkBurnLevel.Stage.SilenceBeat);
                 hud.SetGameplayVisible(false);
-                Check(!map.gameObject.activeSelf, "The steering map must leave the screen with its flight stage.");
+                Check(!directions.gameObject.activeSelf, "Steering symbols must leave the screen with their flight stage.");
                 Check(instrument.gameObject.activeSelf && instrument.DisplayedReading.Fill == 1, "The existing silence must show the final full thrust feedback.");
                 Capture(camera, Path.Combine(output, "14a-full-thrust-red.png"), 1920, 1080, pixels =>
                 {
@@ -284,6 +292,25 @@ namespace SignalLost.Prototypes.Level6ArkBurn.Editor
                 if (Application.isBatchMode) EditorApplication.Exit(1);
                 else throw;
             }
+        }
+
+        private static Bounds? MarkerBounds(ArkBurnDirectionGraphic directions, Color32 tint)
+        {
+            using var mesh = new VertexHelper();
+            typeof(ArkBurnDirectionGraphic).GetMethod("OnPopulateMesh", Private, null, new[] { typeof(VertexHelper) }, null)
+                .Invoke(directions, new object[] { mesh });
+            var vertex = UIVertex.simpleVert;
+            var bounds = new Bounds();
+            bool found = false;
+            for (int i = 0; i < mesh.currentVertCount; i++)
+            {
+                mesh.PopulateUIVertex(ref vertex, i);
+                if (!vertex.color.Equals(tint)) continue;
+                if (found) bounds.Encapsulate(vertex.position);
+                else bounds = new Bounds(vertex.position, Vector3.zero);
+                found = true;
+            }
+            return found ? bounds : (Bounds?)null;
         }
 
         private static void ValidateSteering(ArkBurnLevel level)

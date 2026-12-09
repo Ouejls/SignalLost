@@ -37,6 +37,12 @@ namespace SignalLost.Core.Arm.Editor
             Check(!f.Grabbing && f.Calibrated, "One second loss releases without recalibration");
             hand.Grip = 0; Tick(3.1f, hand);
             Check(f.Tracking && f.Calibrated, "Reacquisition uses the original calibrated frame");
+            var calibratedCenter = f.Center;
+            var calibratedSize = f.FrameSize;
+            f.ResetTracking();
+            Check(f.Calibrated && f.CalibrationProgress == 1f && f.Center == calibratedCenter && f.FrameSize == calibratedSize,
+                "An exhibition scene change preserves the completed calibration");
+            Check(!f.Tracking && !f.Grabbing && f.RollDegrees == 0, "New scenes must acquire fresh tracking, grip and wrist samples");
             f.Reset();
             Check(!f.Calibrated && !f.Grabbing, "Explicit recalibration resets the input state");
             return results.ToArray();
