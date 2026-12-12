@@ -224,8 +224,33 @@ namespace SignalLost.Prototypes.Level1Maintenance
             if (Terminal.IsOnline && Time.unscaledTime - phoneEchoAt > 0.5f)
             { phoneEchoAt = Time.unscaledTime; Terminal.Set("status", Objective()); }
         }
-        public Vector3 WorkPosition(Vector2 normalized, float z) => new(Mathf.Lerp(workMin.x, workMax.x, normalized.x), Mathf.Lerp(workMax.y, workMin.y, normalized.y), z);
-        public Vector2 Normalize(Vector3 local) => new(Mathf.InverseLerp(workMin.x, workMax.x, local.x), Mathf.InverseLerp(workMax.y, workMin.y, local.y));
+        private bool CameraHand => Input != null && Input.Source == ArmInputRouter.InputSource.Hand;
+        public Vector3 WorkPosition(Vector2 normalized, float z) => WorkPosition(normalized, z, false);
+        private Vector3 WorkPosition(Vector2 normalized, float z, bool keepClawVisible)
+        {
+            if (CameraHand)
+            {
+                var ray = viewCamera.ViewportPointToRay(new Vector3(normalized.x, 1f - normalized.y, 0));
+                var plane = new Plane(station.forward, station.TransformPoint(new Vector3(0, 0, z)));
+                if (plane.Raycast(ray, out var distance))
+                {
+                    // The bench lip can hide the claw near the bottom of the view.
+                    if (keepClawVisible && Physics.Raycast(ray, out var hit, distance, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                        distance = Mathf.Max(0.05f, hit.distance - 0.25f);
+                    return station.InverseTransformPoint(ray.GetPoint(distance));
+                }
+            }
+            return new Vector3(Mathf.Lerp(workMin.x, workMax.x, normalized.x), Mathf.Lerp(workMax.y, workMin.y, normalized.y), z);
+        }
+        public Vector2 Normalize(Vector3 local)
+        {
+            if (CameraHand)
+            {
+                var viewport = viewCamera.WorldToViewportPoint(station.TransformPoint(local));
+                return new Vector2(viewport.x, 1f - viewport.y);
+            }
+            return new Vector2(Mathf.InverseLerp(workMin.x, workMax.x, local.x), Mathf.InverseLerp(workMax.y, workMin.y, local.y));
+        }
         private Vector2 ScreenToWork(Vector2 screen)
         {
             var ray = viewCamera.ScreenPointToRay(screen);
@@ -240,7 +265,9 @@ namespace SignalLost.Prototypes.Level1Maintenance
             foreach (var part in Current == Stage.Unbolt ? bolts : modules)
             {
                 if (part.ReleasedBolt || (part.kind == MaintenancePart.PartKind.Replacement && Current != Stage.Replace)) continue;
-                var delta = p - part.transform.localPosition;
+                var at = part.transform.localPosition;
+                var pointer = CameraHand ? WorkPosition(Input.Position, at.z) : p;
+                var delta = pointer - at;
                 if (Mathf.Abs(delta.x) > part.pickHalfSize.x || Mathf.Abs(delta.y) > part.pickHalfSize.y) continue;
                 var score = new Vector2(delta.x, delta.y).sqrMagnitude;
                 if (score < distance) { best = part; distance = score; }
@@ -286,7 +313,8 @@ namespace SignalLost.Prototypes.Level1Maintenance
             var slotIndex = part.kind == MaintenancePart.PartKind.Replacement ? 1 : part.index;
             var slot = slots[slotIndex];
             var slotLocal = station.InverseTransformPoint(slot.position);
-            var proximity = Vector2.Distance(new Vector2(p.x, p.y), new Vector2(slotLocal.x, slotLocal.y));
+            var atSlotDepth = CameraHand ? WorkPosition(Input.Position, slotLocal.z) : p;
+            var proximity = Vector2.Distance(new Vector2(atSlotDepth.x, atSlotDepth.y), new Vector2(slotLocal.x, slotLocal.y));
             if (proximity > 0.32f) dockArmed = true;
             var angle = Mathf.DeltaAngle(0, part.Roll + delta);
             if (!Input.TwistEnabled) angle = Mathf.MoveTowardsAngle(part.Roll, 0, 80f * Time.deltaTime);
@@ -303,6 +331,7 @@ namespace SignalLost.Prototypes.Level1Maintenance
                 }
                 if (!aligned) p.z -= 0.12f * Mathf.Sin(Mathf.Clamp01((Time.unscaledTime - lastReject) / 0.25f) * Mathf.PI);
             }
+            if (CameraHand) p = WorkPosition(Input.Position, p.z);
             part.MoveHeld(p, angle);
             if (dockArmed && !occupied && aligned && proximity <= insertionRadius && Mathf.Abs(part.transform.localPosition.z - slotLocal.z) < 0.18f)
             {
@@ -324,7 +353,10 @@ namespace SignalLost.Prototypes.Level1Maintenance
             if (Held != null) point = Held.transform.localPosition + Vector3.back * 0.29f;
             else if (Hovered != null) point.z = Hovered.transform.localPosition.z - 0.28f;
             point.z -= 0.06f;
-            gripper.localPosition = Vector3.Lerp(gripper.localPosition, point, 1 - Mathf.Exp(-Time.unscaledDeltaTime / 0.045f));
+            // The camera hand has already been smoothed. Keep the open claw and the hit test on the same screen ray.
+            gripper.localPosition = CameraHand && Held == null
+                ? WorkPosition(Input.Position, point.z, true)
+                : Vector3.Lerp(gripper.localPosition, point, 1 - Mathf.Exp(-Time.unscaledDeltaTime / 0.045f));
             var angle = Held != null ? Held.kind == MaintenancePart.PartKind.Bolt ? Held.BoltAngle : Held.Roll : -Input.RollDegrees;
             gripper.localRotation = Quaternion.Euler(0, 0, angle);
             fingers = Mathf.MoveTowards(fingers, Held != null || Input.Grabbing ? 0 : 1, Time.unscaledDeltaTime * 10);
