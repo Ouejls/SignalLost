@@ -70,6 +70,7 @@ namespace SignalLost.Prototypes.Level1Maintenance.Editor
                 ValidateTaskBanner();
                 Capture(output);
                 ValidateSceneHud(output);
+                ValidateHandProjection();
                 File.WriteAllText(Path.Combine(output, "validation.txt"), "PASS: large cyan one-line task banner; calibration title; fade/180-degree turn/split/scan; delayed level-title reversal; queued stage transitions; live task counts; angle difference and tolerance in shared arcs; aligned green completion; removed inspection card; focus reveal/retraction; calibration percentages; green bolt target; B612 Mono; rendered fill and voltage colors; scene wiring and animation capture.\n");
                 Debug.Log("[L1 HUD] PASS: doubled B612 instrument, analytic arcs, rendered states and scene wiring.");
                 EditorApplication.Exit(0);
@@ -350,6 +351,51 @@ namespace SignalLost.Prototypes.Level1Maintenance.Editor
             text.rectTransform.sizeDelta = new Vector2(width, 40); text.rectTransform.anchoredPosition = at;
             text.font = CoreHud.Typeface; text.fontSize = size; text.text = value; text.color = color;
             text.alignment = TextAnchor.MiddleCenter;
+        }
+
+        public static void ValidateHandProjection()
+        {
+            EditorSceneManager.OpenScene(MaintenanceBuilder.ScenePath);
+            var level = Object.FindFirstObjectByType<MaintenanceLevel>();
+            Invoke(level, "Awake");
+            level.Input.SelectSource(SignalLost.Core.Arm.ArmInputRouter.InputSource.Hand);
+            var camera = level.viewCamera;
+            var privateMethod = BindingFlags.Instance | BindingFlags.NonPublic;
+            var updateClaw = typeof(MaintenanceLevel).GetMethod("UpdateGripper", privateMethod);
+            var findPart = typeof(MaintenanceLevel).GetMethod("FindPart", privateMethod);
+            foreach (var aspect in new[] { 4f / 3f, 16f / 10f, 16f / 9f })
+            {
+                camera.aspect = aspect;
+                foreach (var hand in new[] { Vector2.zero, Vector2.right, Vector2.one, Vector2.up, new Vector2(.5f, .5f), new Vector2(.25f, .9f) })
+                {
+                    Set(level.Input, "Position", hand);
+                    var target = level.WorkPosition(hand, -.64f);
+                    updateClaw.Invoke(level, new object[] { target });
+                    var screen = camera.WorldToViewportPoint(level.gripper.position);
+                    Require(screen.z > 0f && Vector2.Distance(new Vector2(screen.x, 1f - screen.y), hand) < .0005f,
+                        "Free claw misses camera palm " + hand + " at display aspect " + aspect);
+                }
+                void CheckPick(MaintenancePart part)
+                {
+                    var screen = camera.WorldToViewportPoint(part.transform.position);
+                    var hand = new Vector2(screen.x, 1f - screen.y);
+                    Set(level.Input, "Position", hand);
+                    var picked = findPart.Invoke(level, new object[] { level.WorkPosition(hand, -.64f) });
+                    Require(ReferenceEquals(picked, part), "Palm over " + part.name + " must pick it at its own depth");
+                }
+                Set(level, "Current", MaintenanceLevel.Stage.Unbolt);
+                foreach (var bolt in level.bolts) CheckPick(bolt);
+                Set(level, "Current", MaintenanceLevel.Stage.Replace);
+                foreach (var part in level.modules) CheckPick(part);
+            }
+            foreach (var source in new[] { SignalLost.Core.Arm.ArmInputRouter.InputSource.KeyboardMouse, SignalLost.Core.Arm.ArmInputRouter.InputSource.PhoneTouch })
+            {
+                level.Input.SelectSource(source);
+                var corner = level.WorkPosition(Vector2.one, -.64f);
+                Require(Mathf.Approximately(corner.x, level.workMax.x) && Mathf.Approximately(corner.y, level.workMin.y),
+                    "Existing workbench coordinates changed for " + source);
+            }
+            Debug.Log("[L1] Hand projection passed at 4:3, 16:10 and 16:9, including all three bolts and four modules.");
         }
 
         private static void ValidateSceneHud(string output)

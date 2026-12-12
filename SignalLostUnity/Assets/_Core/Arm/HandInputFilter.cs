@@ -15,10 +15,11 @@ namespace SignalLost.Core.Arm
         public float CalibrationProgress { get; private set; }
         public float LostFor { get; private set; }
         public Vector2 Center { get; private set; }
+        // Size reference for identifying a distant second hand. Pointer travel uses the entire image.
         public Vector2 FrameSize { get; private set; }
         public float EnterThreshold = 0.7f, ExitThreshold = 0.5f, Debounce = 0.1f, LostRelease = 1f, Smoothing = 0.065f;
         private Vector2 candidate, lastHand;
-        private float stableSince = -1, lostSince = -1, pendingSince, lastRoll, unwrappedRoll, sizeSum;
+        private float stableSince = -1, lostSince = -1, pendingSince, lastRoll, unwrappedRoll, sizeSum, calibratedPalmSize;
         private int calibrationSamples;
         private bool rollSeeded, pendingGrip, wasTracking;
 
@@ -45,12 +46,16 @@ namespace SignalLost.Core.Arm
             hands ??= Array.Empty<HandPointData>();
             HandPointData chosen = null;
             var best = float.PositiveInfinity;
-            var reference = Calibrated && wasTracking ? lastHand : Calibrated ? Center : new Vector2(0.5f, 0.5f);
+            var reference = Calibrated ? lastHand : new Vector2(0.5f, 0.5f);
             foreach (var hand in hands)
             {
                 if (hand == null || !hand.IsFinite || hand.Size <= 0) continue;
                 var p = new Vector2(hand.X, hand.Y);
-                if (Calibrated && (Mathf.Abs(p.x - Center.x) > FrameSize.x * 0.75f || Mathf.Abs(p.y - Center.y) > FrameSize.y * 0.75f)) continue;
+                // A much smaller hand jumping in from far away can be a spectator.
+                // Compare with the last palm location so the player's reach follows them to every edge.
+                if (Calibrated && hand.Size < calibratedPalmSize * 0.5f &&
+                    (Mathf.Abs(p.x - reference.x) > FrameSize.x * 0.75f ||
+                     Mathf.Abs(p.y - reference.y) > FrameSize.y * 0.75f)) continue;
                 var distance = (p - reference).sqrMagnitude;
                 if (distance < best) { best = distance; chosen = hand; }
             }
@@ -66,7 +71,7 @@ namespace SignalLost.Core.Arm
             }
             LostFor = 0;
             lostSince = -1;
-            var point = new Vector2(chosen.X, chosen.Y);
+            var point = new Vector2(Mathf.Clamp01(chosen.X), Mathf.Clamp01(chosen.Y));
             if (!Calibrated)
             {
                 if (stableSince < 0 || Vector2.Distance(candidate, point) >= 0.02f)
@@ -76,15 +81,16 @@ namespace SignalLost.Core.Arm
                 CalibrationProgress = Mathf.Clamp01(now - stableSince);
                 if (CalibrationProgress < 1f) return;
                 Center = point;
-                var size = Mathf.Clamp(sizeSum / Mathf.Max(1, calibrationSamples), 0.02f, 0.5f);
-                FrameSize = new Vector2(5f * size / Mathf.Max(0.1f, cameraAspect), 4f * size);
+                calibratedPalmSize = Mathf.Clamp(sizeSum / calibrationSamples, 0.02f, 0.5f);
+                FrameSize = new Vector2(5f * calibratedPalmSize / Mathf.Max(0.1f, cameraAspect), 4f * calibratedPalmSize);
+                Position = point;
                 lastHand = point;
                 Calibrated = true;
                 rollSeeded = false;
                 pendingSince = now;
             }
-            var mapped = new Vector2(Mathf.Clamp01((point.x - Center.x) / FrameSize.x + 0.5f), Mathf.Clamp01((point.y - Center.y) / FrameSize.y + 0.5f));
-            Position = Vector2.Lerp(Position, mapped, 1f - Mathf.Exp(-Mathf.Max(0, dt) / Mathf.Max(0.001f, Smoothing)));
+            // x and y already describe the mirrored camera preview in normalized, top-left coordinates.
+            Position = Vector2.Lerp(Position, point, 1f - Mathf.Exp(-Mathf.Max(0, dt) / Mathf.Max(0.001f, Smoothing)));
             var degrees = chosen.Roll * Mathf.Rad2Deg;
             if (!rollSeeded) { lastRoll = degrees; unwrappedRoll = degrees; rollSeeded = true; }
             else
